@@ -34,8 +34,8 @@ make install    # install workbook, cell and geld under ~/.local
 
 ## Pins
 
-- Ziran toolchain: `fe57aa00fe91541afd347d3be0aad7fcf8d3044f`
-- Kryon: `289f3daba4214dfa33dadd6981ea2339cbcd0757`
+- Ziran toolchain: `bbaac5e493973e616e90f1f7ac84dfeb32134194`
+- Kryon: `258150772d7d55f07140e4d5676adeebbc258d8c`
 - mingcute: `9cc6872f75447c3a24c16764f9829d0f58751cb0`
 
 Commit as Waozi <waozi@proton.me>; ordinary changes stay in CHANGELOG's
