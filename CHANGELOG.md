@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Snapshot sheet names before hosted metadata requests so tab labels remain
+  distinct and formula-reference actions keep valid text.
+
 - Pin Ziran fe57aa00 and Kryon 0724d828 so current desktop and hosted apps keep one Kryon in the graph.
 
 - Use public Kryon TSX components throughout the editor, read-only grid and

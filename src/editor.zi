@@ -1470,9 +1470,12 @@ SheetTabsBounds :: (editor: *Editor, bounds: Rectangle) -> Rectangle {
     return Rectangle.{bounds.x + left_offset, bounds.y + bounds.height - TabsBottom, MinFloat(available, 104.0 * cast(float32)count), 28.0}
 }
 
+EditorTabName :: struct { bytes: [128]u8; }
+
 EditorTabList :: struct {
     sheets: [64]s32;
     tabs: [MaxShownTabs]TabBar.Tab;
+    names: [MaxShownTabs]EditorTabName;
 }
 
 EditorShownSheets :: (editor: *Editor, shown: []s32) -> s32 {
@@ -1526,8 +1529,16 @@ EditorPaintSheetTabLabel :: (session: Session, editor: *Editor, sheet: s32, rect
     }
 }
 
-EditorSheetTabName :: (editor: *Editor, sheet: s32) -> string {
-    return EditorString(Engine.WorkbookSheetName(editor.workbook, sheet))
+EditorReadTabNames :: (editor: *Editor, visible: *EditorTabList, count: s32) {
+    for index: 0..count - 1 {
+        sheet := visible.sheets[editor.tab_scroll + index]
+        name := EditorString(Engine.WorkbookSheetName(editor.workbook, sheet))
+        SetText(visible.names[index].bytes[:], name)
+    }
+}
+
+EditorSheetTabName :: (names: []EditorTabName, index: s32) -> string {
+    return TextUntilNul(names[index].bytes[:])
 }
 
 EditorPickSheet :: (editor: *Editor, picked: s32) {
@@ -2743,7 +2754,16 @@ SelectAllCells :: (editor: *Editor) {
     }
     EditorClipboardHasText :: () -> bool { return AppService("input.v1", "clipboard-has-text") == "true" }
     EditorString :: (value: string) -> string { return value }
-    EditorSheetPrefix :: (editor: *Editor, sheet: s32, out: []u8) { unused Engine.FormulaSheetPrefix(Engine.WorkbookSheetName(editor.workbook, sheet), out) }
+    EditorSheetPrefix :: (editor: *Editor, sheet: s32, out: []u8) {
+        name: [128]u8
+        {
+            // The prefix request refreshes the host's sheet metadata cache.
+            // Keep the selected name in caller storage before that request.
+            value := Engine.WorkbookSheetName(editor.workbook, sheet)
+            SetText(name[:], value)
+        }
+        unused Engine.FormulaSheetPrefix(TextUntilNul(name[:]), out)
+    }
     EditorCellDisplay :: (editor: *Editor, row: s32, col: s32, out: []u8) { Engine.WorkbookCellDisplay(editor.workbook, editor.sheet_index, row, col, out, cast(s32)out.count) }
     EditorGlyphWidth :: (text: string) -> s32 {
         bytes: Vec(u8)

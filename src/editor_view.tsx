@@ -277,11 +277,12 @@ function SheetTabs(view: EditorInputRegion): void {
     }
     const count = Model.Min(shown - editor.tab_scroll, s32(16));
     if (ColoredTabs(view, nativeSlice(visible.sheets), count)) { return; }
+    Model.EditorReadTabNames(editor, nativeRef(visible), count);
     let selected = s32(0);
     for (let index = s32(0); index < count; index += s32(1)) {
         const sheet = nativeAt(visible.sheets, editor.tab_scroll + index);
         nativeSet(visible.tabs, index, {key: editor.key_base + u64(1100) + u64(index),
-            label: Model.EditorSheetTabName(editor, sheet)});
+            label: Model.EditorSheetTabName(nativeSlice(visible.names), index)});
         if (sheet === editor.sheet_index) { selected = index; }
     }
     const bar: NativeTabs.Props = {
