@@ -522,7 +522,7 @@ EditorClipboardAvailable :: () -> bool {
         input.wheel = ifx blocked then 0.0 else PointerWheelTake(session, bounds)
         if editor == null || blocked { return input }
         clicking_inside: bool = (input.pointer.pressed || input.secondary.pressed) &&
-            PointInBounds(input.pointer.x, input.pointer.y, bounds)
+        PointInBounds(input.pointer.x, input.pointer.y, bounds)
         if editor.focused || clicking_inside {
             input.key = KeyboardTake(session)
             input.modifiers = KeyboardModifiers(session)
