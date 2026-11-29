@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Use the compiler fix that stores TS and TSX exports as checked `.zir` modules
+  in published ZX libraries.
+
 - Snapshot sheet names before hosted metadata requests so tab labels remain
   distinct and formula-reference actions keep valid text.
 
