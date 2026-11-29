@@ -5,7 +5,10 @@
 - Snapshot sheet names before hosted metadata requests so tab labels remain
   distinct and formula-reference actions keep valid text.
 
-- Pin Ziran bbaac5e4 and Kryon 25815077 so the standalone and hosted editors share the published TSX runtime.
+- Pin Ziran bbaac5e4 and Kryon 71a62c5a so the standalone and hosted editors
+  share the published TSX runtime. Kryon 71a62c5a keeps native widget and
+  container composition package-private behind the typed TSX component
+  boundary that Workbook already uses.
 
 - Use public Kryon TSX components throughout the editor, read-only grid and
   menus, retaining native chart rendering and the embedded editor API. Use TSX
