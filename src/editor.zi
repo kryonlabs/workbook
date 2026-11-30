@@ -2040,8 +2040,10 @@ EditorReadGridCell :: (editor: *Editor, table: Rectangle, grid: EditorGrid, row:
     }
     text := TextUntilNul(cell.display[:])
     has_style := Engine.WorkbookCellStyle(editor.workbook, editor.sheet_index, src_row, src_col, *cell.style) != 0
-    fill: Color = ifx grid.is_ods then Color.{255, 255, 255, 255} else Grid.GridCellBackground()
-    if has_style && cell.style.has_bg != 0 { fill = ColorFromPacked(cell.style.bg_rgba) }
+    // The document keeps semantic colors; ordinary white paper follows the theme.
+    themed_paper := grid.is_ods && (!has_style || cell.style.has_bg == 0 || cell.style.bg_rgba == 0xffffffff)
+    fill: Color = Grid.GridCellBackground()
+    if has_style && cell.style.has_bg != 0 && !themed_paper { fill = ColorFromPacked(cell.style.bg_rgba) }
     active: bool = row == editor.selected_row && column == editor.selected_column
     in_rows: bool = editor.selection_axis == 2 || (row >= grid.first_row && row <= grid.last_row)
     in_columns: bool = editor.selection_axis == 1 || (column >= grid.first_column && column <= grid.last_column)
@@ -2063,12 +2065,13 @@ EditorReadGridCell :: (editor: *Editor, table: Rectangle, grid: EditorGrid, row:
     if has_style {
         if cell.style.has_fg != 0 {
             fg = ColorFromPacked(cell.style.fg_rgba)
+            if themed_paper && fg.r < 40 && fg.g < 40 && fg.b < 40 { fg = AutoContrastInk(fill) }
             has_fg = true
         } else if cell.style.has_bg != 0 {
             fg = AutoContrastInk(fill)
             has_fg = true
         } else if grid.is_ods {
-            fg = Color.{17, 24, 39, 255}
+            fg = AutoContrastInk(fill)
             has_fg = true
         }
         bold = cell.style.bold != 0
@@ -2083,10 +2086,10 @@ EditorReadGridCell :: (editor: *Editor, table: Rectangle, grid: EditorGrid, row:
             if font_size > 22 { font_size = 22 }
         }
     } else if grid.is_ods {
-        fg = Color.{17, 24, 39, 255}
+        fg = AutoContrastInk(fill)
         has_fg = true
     }
-    cell_grid_line := ifx grid.is_ods || (has_style && cell.style.has_bg != 0 && AutoContrastInk(fill).r < 128) then Color.{217, 225, 235, 255} else Grid.GridLineColor()
+    cell_grid_line := ifx (grid.is_ods && !themed_paper) || (has_style && cell.style.has_bg != 0 && AutoContrastInk(fill).r < 128) then Color.{217, 225, 235, 255} else Grid.GridLineColor()
     cell.bounds = Rectangle.{ColumnX(editor, table, column), y, cell_w, cell_h}
     cell.fill = fill
     cell.line = cell_grid_line

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Preserve optional ODS decimal places, including inherited column formats, across opening and saving. Display quantities without trailing decimal zeros while preserving explicit money formats.
+
+- Open the canonical Geld portfolio by default and refresh its exchange rates at
+  startup. Let ordinary ODS cells follow the desktop theme while retaining colored
+  section formatting. Compact empty ODS grid tails before
+  loading and after saving to prevent excessive memory use on large sheets.
+
 - Align the standalone and hosted editors with published Ziran `52aa4063`
   and Kryon `5a08a314`.
 

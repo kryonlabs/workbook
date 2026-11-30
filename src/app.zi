@@ -375,6 +375,12 @@ UpdateDocumentTitle :: () {
             legacy_profile = true
             SetText(path_buffer[:], TextFromCString(override))
             AppendText(path_buffer[:], "/workbook.gnumeric")
+        } else if application == "geld" {
+            // Geld and the finance workflow share the owner's one source file.
+            legacy_profile = false
+            home := EnvironmentValue(CPath("HOME"))
+            if home != null { SetText(path_buffer[:], TextFromCString(home)) }
+            AppendText(path_buffer[:], "/Documents/Geld/Geld_Portfolio.ods")
         } else if application == "workbook" && FileExists("workbook.gnumeric") {
             SetText(path_buffer[:], "workbook.gnumeric")
         } else {
@@ -409,7 +415,7 @@ UpdateDocumentTitle :: () {
                 imported = LoadLegacyJson(book, *legacy[0])
             }
         }
-        failed: bool = false
+        failed: bool = application == "geld" && !explicit_document && !legacy_profile && PathAccess(*path_buffer[0], 0) != 0
         if !imported && PathAccess(*path_buffer[0], 0) == 0 {
             failed = Engine.WorkbookLoadFile(book, Engine.CText(path)) == 0
         }
@@ -421,11 +427,10 @@ UpdateDocumentTitle :: () {
         editor = *editor_storage
         EditorSetFocused(editor, true)
         // The geld profile keeps its own presentation and refreshes the
-        // rates its rows name once at open; an explicitly opened document
-        // is not the profile workbook.
-        finance_profile = profile_name == "geld" && !explicit_document
+        // rates once at open, including the canonical document opened explicitly.
+        finance_profile = profile_name == "geld" && (!explicit_document || FileName(path) == "Geld_Portfolio.ods")
         if finance_profile && !failed {
-            if Geld.GeldStyleSheet(editor) > 0 { unused EditorSave(editor, true) }
+            if Engine.WorkbookIsOds(book) == 0 && Geld.GeldStyleSheet(editor) > 0 { unused EditorSave(editor, true) }
             Geld.GeldStartRates(editor)
         }
         if failed {

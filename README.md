@@ -133,7 +133,7 @@ source values change.
 ## profiles
 
 `workbook` is the generic profile. `geld` is a link to the same program; it
-opens the finance profile, with an independent data directory, because of the
+opens the current finance portfolio because of the
 name it is started under (`WORKBOOK_PROFILE=geld workbook` does the same).
 `WORKBOOK_PROFILE=NAME workbook` opens any other profile the same way, with its
 data in `$XDG_DATA_HOME/NAME`; a name uses lowercase letters, digits, `-` and
@@ -172,10 +172,12 @@ first of:
     workbook.gnumeric in the current directory
     ~/.local/share/workbook/workbook.gnumeric
 
-Geld always uses `GELD_DIR` when set, or `$XDG_DATA_HOME/geld` (default
-`~/.local/share/geld`). A workbook in the directory Geld was launched from
-does not replace its finance profile. Missing data directories are created
-automatically. Named profiles and explicit data-directory overrides import
+Geld opens `~/Documents/Geld/Geld_Portfolio.ods` by default and attempts an
+exchange-rate refresh once at startup. Its application chrome follows the desktop
+theme, including ordinary ODS cells; colored sections keep their formatting. `GELD_DIR`, when explicitly set,
+selects a separate `workbook.gnumeric` for legacy profile use. A workbook in the
+launch directory does not replace the finance portfolio. Missing generic and
+explicit profile data directories are created automatically. Named profiles and explicit data-directory overrides import
 legacy `workbook.json` files when no `workbook.gnumeric` exists beside them; subsequent changes go to
 `workbook.gnumeric`, keeping the original JSON intact. Ordinary Workbook launches leave the former
 finance JSON untouched and start with an empty sheet when no saved document exists.
@@ -305,3 +307,5 @@ Gnumeric document metadata are not preserved by the built-in document reader.
 
 The native menu bar contains File, Edit, View, Insert and Sheet. Ctrl+O opens
 a document, Ctrl+Shift+S saves a copy, and F10 or Alt+F focuses the menus.
+
+ODS import and export preserve optional decimal places in plain number styles, including inherited row and column formats. For example, units formatted as `0.##` display as `11` or `0.4`, while fixed currency formats retain two decimals. Stored values and formulas keep their full precision.

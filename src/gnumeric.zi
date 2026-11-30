@@ -496,6 +496,404 @@ NativeSubtotal :: (eval_info: *NativeFunctionEvalInfo, argc: s32, argv: **void) 
     return native_new_float(result)
 }
 
+// Keep empty Calc-grid padding out of Gnumeric's row/style allocations.
+// Unrelated ZIP members, including charts and assets, retain their bytes.
+OdsNs :: struct { next: *OdsNs; kind: s32; href: *s8; prefix: *s8; private_data: *void; context: *void; }
+OdsAttr :: struct { private_data: *void; kind: s32; name: *s8; children: *OdsNode; last: *OdsNode; parent: *OdsNode; next: *OdsAttr; previous: *OdsAttr; doc: *void; ns: *OdsNs; }
+OdsNode :: struct { private_data: *void; kind: s32; name: *s8; children: *OdsNode; last: *OdsNode; parent: *OdsNode; next: *OdsNode; previous: *OdsNode; doc: *void; ns: *OdsNs; content: *s8; properties: *OdsAttr; }
+ods_table_ns :: "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
+ods_tried: bool;
+ods_ready: bool;
+ods_zip_in_fn :: #type (*void, **void) -> *void #c_call;
+ods_zip_in: ods_zip_in_fn;
+ods_zip_out_fn :: #type (*void, **void) -> *void #c_call;
+ods_zip_out: ods_zip_out_fn;
+ods_child_count_fn :: #type (*void) -> s32 #c_call;
+ods_child_count: ods_child_count_fn;
+ods_child_fn :: #type (*void, s32) -> *void #c_call;
+ods_child: ods_child_fn;
+ods_name_fn :: #type (*void) -> *s8 #c_call;
+ods_name: ods_name_fn;
+ods_size_fn :: #type (*void) -> s64 #c_call;
+ods_size: ods_size_fn;
+ods_read_fn :: #type (*void, u64, *u8) -> *u8 #c_call;
+ods_read: ods_read_fn;
+ods_new_child_fn :: #type (*void, *s8, s32, *s8, s32, *void) -> *void #c_call;
+ods_new_child: ods_new_child_fn;
+ods_copy_fn :: #type (*void, *void) -> s32 #c_call;
+ods_copy: ods_copy_fn;
+ods_write_fn :: #type (*void, u64, *u8) -> s32 #c_call;
+ods_write: ods_write_fn;
+ods_xml_read_fn :: #type (*u8, s32, *void, *void, s32) -> *void #c_call;
+ods_xml_read: ods_xml_read_fn;
+ods_xml_root_fn :: #type (*void) -> *OdsNode #c_call;
+ods_xml_root: ods_xml_root_fn;
+ods_xml_get_fn :: #type (*OdsNode, *s8, *s8) -> *s8 #c_call;
+ods_xml_get: ods_xml_get_fn;
+ods_xml_dump_fn :: #type (*void, **u8, *s32, *s8) #c_call;
+ods_xml_dump: ods_xml_dump_fn;
+ods_xml_unlink_fn :: #type (*OdsNode) #c_call;
+ods_xml_unlink: ods_xml_unlink_fn;
+ods_xml_free_node_fn :: #type (*OdsNode) #c_call;
+ods_xml_free_node: ods_xml_free_node_fn;
+ods_xml_free_doc_fn :: #type (*void) #c_call;
+ods_xml_free_doc: ods_xml_free_doc_fn;
+OdsReady :: () -> bool {
+    if ods_tried { return ods_ready }; ods_tried = true
+    ods_ready = NativeResolve(cast(*void)*ods_zip_in,"gsf_infile_zip_new") &&
+        NativeResolve(cast(*void)*ods_zip_out,"gsf_outfile_zip_new") &&
+        NativeResolve(cast(*void)*ods_child_count,"gsf_infile_num_children") &&
+        NativeResolve(cast(*void)*ods_child,"gsf_infile_child_by_index") &&
+        NativeResolve(cast(*void)*ods_name,"gsf_input_name") &&
+        NativeResolve(cast(*void)*ods_size,"gsf_input_size") &&
+        NativeResolve(cast(*void)*ods_read,"gsf_input_read") &&
+        NativeResolve(cast(*void)*ods_new_child,"gsf_outfile_new_child_full") &&
+        NativeResolve(cast(*void)*ods_copy,"gsf_input_copy") &&
+        NativeResolve(cast(*void)*ods_write,"gsf_output_write") &&
+        NativeResolve(cast(*void)*ods_xml_read,"xmlReadMemory") &&
+        NativeResolve(cast(*void)*ods_xml_root,"xmlDocGetRootElement") &&
+        NativeResolve(cast(*void)*ods_xml_get,"xmlGetNsProp") &&
+        NativeResolve(cast(*void)*ods_xml_dump,"xmlDocDumpMemoryEnc") &&
+        NativeResolve(cast(*void)*ods_xml_unlink,"xmlUnlinkNode") &&
+        NativeResolve(cast(*void)*ods_xml_free_node,"xmlFreeNode") &&
+        NativeResolve(cast(*void)*ods_xml_free_doc,"xmlFreeDoc")
+    return ods_ready
+}
+OdsIs :: (node: *OdsNode, name: string) -> bool {
+    return node != null && node.kind==1 && node.ns!=null && TextCompareLiteral(node.ns.href,ods_table_ns)==0 && TextCompareLiteral(node.name,name)==0
+}
+OdsRepeat :: (node: *OdsNode, name: string) -> s64 {
+    text:=ods_xml_get(node,CText(name),CText(ods_table_ns)); if text==null { return 1 }
+    end: *s8; value:=ParseLong(text,*end,10); native_free(cast(*void)text); return value
+}
+OdsBlank :: (node: *OdsNode) -> bool {
+    if !OdsIs(node,"table-cell") { return false }
+    attr:=node.properties
+    while attr!=null {
+        if attr.ns==null || TextCompareLiteral(attr.ns.href,ods_table_ns)!=0 ||
+        (TextCompareLiteral(attr.name,"style-name")!=0 && TextCompareLiteral(attr.name,"number-columns-repeated")!=0) { return false }
+        attr=attr.next
+    }
+    child:=node.children
+    while child!=null {
+        if child.kind==1 { return false }
+        p:=child.content
+        while p!=null && p.*!=0 { if p.*!=32 && p.*!=9 && p.*!=10 && p.*!=13 { return false }; p=*p[1] }
+        child=child.next
+    }
+    return true
+}
+OdsDrop :: (node: *OdsNode) { ods_xml_unlink(node); ods_xml_free_node(node) }
+OdsTrim :: (node: *OdsNode) {
+    if node==null { return }
+    child:=node.children
+    while child!=null { next:=child.next; OdsTrim(child); child=next }
+    if OdsIs(node,"table-row") {
+        last:=node.last
+        while last!=null && last.kind!=1 { last=last.previous }
+        if last!=null && OdsRepeat(last,"number-columns-repeated")>1000 && OdsBlank(last) { OdsDrop(last) }
+    }
+    // Only trailing siblings can be dropped; interior empty ranges retain indices.
+    last_row: *OdsNode; last_col: *OdsNode
+    child=node.children
+    while child!=null {
+        if OdsIs(child,"table-row") { last_row=child }
+        if OdsIs(child,"table-column") { last_col=child }
+        child=child.next
+    }
+    if OdsIs(node,"table") {
+        // Calc can put a final ordinary blank row after the million-row repeat.
+        // Inspect the entire blank suffix, retaining its small styled spacers.
+        row:=last_row
+        while row!=null {
+            previous:=row.previous
+            if row.kind!=1 { row=previous; continue }
+            if !OdsIs(row,"table-row") { break }
+            blank:=true; child=row.children
+            while child!=null { if child.kind==1 && !OdsBlank(child) { blank=false }; child=child.next }
+            attr:=row.properties
+            while attr!=null {
+                if attr.ns==null || TextCompareLiteral(attr.ns.href,ods_table_ns)!=0 ||
+                (TextCompareLiteral(attr.name,"style-name")!=0 && TextCompareLiteral(attr.name,"number-rows-repeated")!=0) { blank=false }
+                attr=attr.next
+            }
+            if !blank { break }
+            if OdsRepeat(row,"number-rows-repeated")>10000 { OdsDrop(row) }
+            row=previous
+        }
+    }
+    if OdsIs(node,"table") && last_col!=null && OdsRepeat(last_col,"number-columns-repeated")>1000 {
+        attr:=last_col.properties; blank:=true
+        while attr!=null {
+            if attr.ns==null || TextCompareLiteral(attr.ns.href,ods_table_ns)!=0 ||
+            (TextCompareLiteral(attr.name,"style-name")!=0 && TextCompareLiteral(attr.name,"default-cell-style-name")!=0 && TextCompareLiteral(attr.name,"number-columns-repeated")!=0) { blank=false }
+            attr=attr.next
+        }
+        if blank { OdsDrop(last_col) }
+    }
+}
+OdsCopyZip :: (source: *void, target: *void, depth: s32, saved: *OdsSavedFormat=null) -> bool {
+    if depth>32 { return false }
+    count:=ods_child_count(source)
+    for index: 0..count-1 {
+        child:=ods_child(source,index); if child==null { return false }; defer native_release(child)
+        name:=ods_name(child); directory:=ods_child_count(child)>=0
+        output:=ods_new_child(target,name,ifx directory then 1 else 0,CText("compression-level"),ifx TextCompareLiteral(name,"mimetype")==0 then 0 else 8,null)
+        if output==null { return false }; defer native_release(output)
+        ok: bool
+        if directory { ok=OdsCopyZip(child,output,depth+1,saved) }
+        else if depth==0 && (TextCompareLiteral(name,"content.xml")==0 || (saved!=null && TextCompareLiteral(name,"styles.xml")==0)) {
+            size:=ods_size(child); if size<1 || size>134217728 { return false }
+            bytes:=ods_read(child,cast(u64)size,null); if bytes==null { return false }
+            doc:=ods_xml_read(bytes,cast(s32)size,null,null,2048); if doc==null { return false }; defer ods_xml_free_doc(doc)
+            if TextCompareLiteral(name,"content.xml")==0 { OdsTrim(ods_xml_root(doc)) }; if saved!=null { OdsPatchFormats(ods_xml_root(doc),saved) }; data: *u8; length: s32
+            ods_xml_dump(doc,*data,*length,CText("UTF-8")); if data==null { return false }; defer native_free(cast(*void)data)
+            ok=ods_write(output,cast(u64)length,data)!=0
+        } else { ok=ods_copy(child,output)!=0 }
+        if native_output_close(output)==0 { ok=false }
+        if !ok { return false }
+    }
+    return true
+}
+NativeOdsRepack :: (bytes: *u8, count: s64, output: *void, view: *void=null) -> bool {
+    if !OdsReady() { return false }
+    input:=native_input_memory(bytes,count,0); if input==null { return false }; defer native_release(input)
+    error: *void
+    source:=ods_zip_in(input,*error); if source==null { if error!=null { native_error_release(error) }; return false }; defer native_release(source)
+    target:=ods_zip_out(output,*error); if target==null { if error!=null { native_error_release(error) }; return false }; defer native_release(target)
+    saved: *OdsSavedFormat
+    defer { while saved!=null { next:=saved.next; MemoryFree(cast(*void)saved.name); MemoryFree(cast(*void)saved); saved=next } }
+    if view!=null {
+        if !NativeResolve(cast(*void)*ods_xml_set,"xmlSetNsProp") || !NativeResolve(cast(*void)*ods_format_string,"go_format_as_XL") || !NativeResolve(cast(*void)*ods_style_format_get,"gnm_style_get_format") || !NativeResolve(cast(*void)*ods_format_new,"go_format_new_from_XL") || !NativeResolve(cast(*void)*ods_format_unref,"go_format_unref") { return false }
+        doc:=OdsXmlMember(source,"content.xml"); if doc==null { return false }; defer ods_xml_free_doc(doc)
+        styles:=OdsXmlMember(source,"styles.xml"); defer { if styles!=null { ods_xml_free_doc(styles) } }
+        numbers: *OdsNumberFormat; cells: *OdsCellFormat
+        defer {
+            while numbers!=null { next:=numbers.next; native_free(cast(*void)numbers.name); ods_format_unref(numbers.format); MemoryFree(cast(*void)numbers); numbers=next }
+            while cells!=null { next:=cells.next; native_free(cast(*void)cells.name); if cells.data!=null { native_free(cast(*void)cells.data) }; if cells.parent!=null { native_free(cast(*void)cells.parent) }; MemoryFree(cast(*void)cells); cells=next }
+        }
+        if styles!=null { OdsCollectFormats(ods_xml_root(styles),*numbers,*cells) }; OdsCollectFormats(ods_xml_root(doc),*numbers,*cells)
+        index: s32=0; OdsSavedTables(ods_xml_root(doc),native_book(view),*index,cells,*saved)
+    }
+    ok:=OdsCopyZip(source,target,0,saved)
+    if native_output_close(target)==0 { ok=false }
+    return ok
+}
+
+// Gnumeric's ODF reader ignores number:min-decimal-places. Restore the
+// optional digits from plain ODF number styles after its native import.
+ods_number_ns :: "urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0";
+ods_style_ns :: "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
+OdsNumberFormat :: struct { next: *OdsNumberFormat; name: *s8; format: *void; }
+OdsCellFormat :: struct { next: *OdsCellFormat; name: *s8; data: *s8; parent: *s8; }
+ods_format_new_fn :: #type (*s8) -> *void #c_call;
+ods_format_new: ods_format_new_fn;
+ods_format_unref_fn :: #type (*void) #c_call;
+ods_format_unref: ods_format_unref_fn;
+ods_style_format_fn :: #type (*void, *void) #c_call;
+ods_style_format: ods_style_format_fn;
+ods_format_string_fn :: #type (*void) -> *s8 #c_call;
+ods_format_string: ods_format_string_fn;
+OdsNamed :: (node: *OdsNode, ns: string, name: string) -> bool {
+    return node!=null && node.kind==1 && node.ns!=null && TextCompareLiteral(node.ns.href,ns)==0 && TextCompareLiteral(node.name,name)==0
+}
+OdsProperty :: (node: *OdsNode, ns: string, name: string) -> *s8 { return ods_xml_get(node,CText(name),CText(ns)) }
+OdsInteger :: (node: *OdsNode, ns: string, name: string, missing: s32) -> s32 {
+    text:=OdsProperty(node,ns,name); if text==null { return missing }; defer native_free(cast(*void)text)
+    end: *s8; result:=ParseLong(text,*end,10); if end==text || end.*!=0 || result<0 || result>30 { return missing }; return cast(s32)result
+}
+OdsCollectFormats :: (node: *OdsNode, numbers: **OdsNumberFormat, cells: **OdsCellFormat) {
+    if node==null { return }
+    if OdsNamed(node,ods_number_ns,"number-style") {
+        number: *OdsNode; simple:=true; child:=node.children
+        while child!=null { if child.kind==1 { if OdsNamed(child,ods_number_ns,"number") && number==null { number=child } else { simple=false } }; child=child.next }
+        if simple && number!=null {
+            minimum:=OdsInteger(number,ods_number_ns,"min-decimal-places",-1); maximum:=OdsInteger(number,ods_number_ns,"decimal-places",-1)
+            integer:=OdsInteger(number,ods_number_ns,"min-integer-digits",1)
+            if minimum>=0 && maximum>minimum && integer>=1 {
+                pattern: [96]s8; length: s32=0
+                grouping:=OdsProperty(number,ods_number_ns,"grouping"); defer { if grouping!=null { native_free(cast(*void)grouping) } }
+                if grouping!=null && TextCompareLiteral(grouping,"true")==0 { pattern[0]=35; pattern[1]=44; pattern[2]=35; pattern[3]=35; length=4 }
+                for index: 0..integer-1 { pattern[length]=48; length+=1 }
+                pattern[length]=46; length+=1
+                for index: 0..maximum-1 { pattern[length]=ifx index<minimum then 48 else 35; length+=1 }; pattern[length]=0
+                name:=OdsProperty(node,ods_style_ns,"name"); format:=ods_format_new(*pattern[0])
+                if name!=null && format!=null {
+                    item:=cast(*OdsNumberFormat)MemoryAllocateZeroed(1,size_of(OdsNumberFormat)); item.next=numbers[0]; item.name=name; item.format=format; numbers[0]=item
+                } else { if name!=null { native_free(cast(*void)name) }; if format!=null { ods_format_unref(format) } }
+            }
+        }
+    } else if OdsNamed(node,ods_style_ns,"style") {
+        name:=OdsProperty(node,ods_style_ns,"name"); data:=OdsProperty(node,ods_style_ns,"data-style-name"); parent:=OdsProperty(node,ods_style_ns,"parent-style-name")
+        if name!=null && (data!=null || parent!=null) {
+            item:=cast(*OdsCellFormat)MemoryAllocateZeroed(1,size_of(OdsCellFormat)); item.next=cells[0]; item.name=name; item.data=data; item.parent=parent; cells[0]=item
+        } else { if name!=null { native_free(cast(*void)name) }; if data!=null { native_free(cast(*void)data) }; if parent!=null { native_free(cast(*void)parent) } }
+    }
+    child:=node.children; while child!=null { OdsCollectFormats(child,numbers,cells); child=child.next }
+}
+OdsFindFormat :: (name: *s8, numbers: *OdsNumberFormat, cells: *OdsCellFormat, format_defined: *bool=null) -> *void {
+    if format_defined!=null { format_defined[0]=false }
+    current:=name
+    for depth: 0..63 {
+        if current==null { return null }; cell:=cells; found: *OdsCellFormat
+        while cell!=null { if TextCompare(cell.name,current)==0 { found=cell; break }; cell=cell.next }
+        if found==null { return null }
+        number:=numbers
+        if found.data!=null { if format_defined!=null { format_defined[0]=true }; while number!=null { if TextCompare(number.name,found.data)==0 { return number.format }; number=number.next }; return null }
+        current=found.parent
+    }
+    return null
+}
+OdsColumnFormat :: struct { next: *OdsColumnFormat; start: s64; end: s64; format: *void; }
+OdsColumns :: (node: *OdsNode, column: *s64, columns: **OdsColumnFormat, numbers: *OdsNumberFormat, cells: *OdsCellFormat) {
+    if OdsIs(node,"table-column") {
+        width:=OdsRepeat(node,"number-columns-repeated"); name:=OdsProperty(node,ods_table_ns,"default-cell-style-name"); defer { if name!=null { native_free(cast(*void)name) } }
+        format:=OdsFindFormat(name,numbers,cells)
+        if format!=null { item:=cast(*OdsColumnFormat)MemoryAllocateZeroed(1,size_of(OdsColumnFormat)); item.next=columns[0]; item.start=column.*; item.end=column.*+width; item.format=format; columns[0]=item }; column.*+=width; return
+    }
+    if OdsIs(node,"table-row") { return }
+    child:=node.children; while child!=null { OdsColumns(child,column,columns,numbers,cells); child=child.next }
+}
+OdsApplyFormat :: (sheet: *void, row: s32, repeated: s64, start: s64, end: s64, format: *void) {
+    if format==null || repeated<=0 || end<=start || row<0 || cast(s64)row+repeated>WB_MAX_ROWS || end>WB_MAX_COLS { return }
+    style:=native_style_new(); ods_style_format(style,format)
+    range: NativeRange; range.start.row=row; range.start.col=cast(s32)start; range.end.row=row+cast(s32)repeated-1; range.end.col=cast(s32)(end-1)
+    native_style_apply_range(sheet,*range,style)
+}
+OdsFormatRows :: (container: *OdsNode, sheet: *void, row: *s32, numbers: *OdsNumberFormat, cells: *OdsCellFormat, columns: *OdsColumnFormat) {
+    node:=container.children
+    while node!=null {
+        if OdsIs(node,"table-row") {
+            repeated:=OdsRepeat(node,"number-rows-repeated"); column: s64=0; cell:=node.children
+            row_style:=OdsProperty(node,ods_table_ns,"default-cell-style-name"); defer { if row_style!=null { native_free(cast(*void)row_style) } }
+            while cell!=null {
+                if OdsIs(cell,"table-cell") || OdsIs(cell,"covered-table-cell") {
+                    width:=OdsRepeat(cell,"number-columns-repeated"); name:=OdsProperty(cell,ods_table_ns,"style-name"); defer { if name!=null { native_free(cast(*void)name) } }
+                    format_defined:=false; format:=OdsFindFormat(name,numbers,cells,*format_defined)
+                    if !format_defined { format=OdsFindFormat(row_style,numbers,cells,*format_defined) }
+                    if format_defined { OdsApplyFormat(sheet,row.*,repeated,column,column+width,format) }
+                    else {
+                        entry:=columns
+                        while entry!=null { start:=ifx column>entry.start then column else entry.start; end:=ifx column+width<entry.end then column+width else entry.end; OdsApplyFormat(sheet,row.*,repeated,start,end,entry.format); entry=entry.next }
+                    }
+                    column+=width
+                }
+                cell=cell.next
+            }
+            row.*+=cast(s32)repeated
+        } else if node.kind==1 { OdsFormatRows(node,sheet,row,numbers,cells,columns) }
+        node=node.next
+    }
+}
+OdsFormatTables :: (node: *OdsNode, book: *void, index: *s32, numbers: *OdsNumberFormat, cells: *OdsCellFormat) {
+    if node==null { return }
+    if OdsIs(node,"table") {
+        sheet:=native_sheet(book,index.*); index.*+=1; row: s32=0; column: s64=0; columns: *OdsColumnFormat
+        defer { while columns!=null { next:=columns.next; MemoryFree(cast(*void)columns); columns=next } }
+        OdsColumns(node,*column,*columns,numbers,cells)
+        if sheet!=null { OdsFormatRows(node,sheet,*row,numbers,cells,columns) }; return
+    }
+    child:=node.children; while child!=null { OdsFormatTables(child,book,index,numbers,cells); child=child.next }
+}
+OdsXmlMember :: (source: *void, name: string) -> *void {
+    for index: 0..ods_child_count(source)-1 {
+        child:=ods_child(source,index); if child==null { continue }; defer native_release(child)
+        if TextCompareLiteral(ods_name(child),name)!=0 { continue }
+        count:=ods_size(child); if count<1 || count>134217728 { return null }; bytes:=ods_read(child,cast(u64)count,null); if bytes==null { return null }
+        return ods_xml_read(bytes,cast(s32)count,null,null,2048)
+    }
+    return null
+}
+OdsRestoreFormats :: (view: *void, bytes: *u8, count: s64) -> bool {
+    if !NativeResolve(cast(*void)*ods_format_string,"go_format_as_XL") || !NativeResolve(cast(*void)*ods_format_new,"go_format_new_from_XL") || !NativeResolve(cast(*void)*ods_format_unref,"go_format_unref") || !NativeResolve(cast(*void)*ods_style_format,"gnm_style_set_format") || native_style_new==null || native_style_apply_range==null { return false }
+    input:=native_input_memory(bytes,count,0); if input==null { return false }; defer native_release(input)
+    error: *void; source:=ods_zip_in(input,*error); if source==null { if error!=null { native_error_release(error) }; return false }; defer native_release(source)
+    content:=OdsXmlMember(source,"content.xml"); if content==null { return false }; defer ods_xml_free_doc(content)
+    styles:=OdsXmlMember(source,"styles.xml"); defer { if styles!=null { ods_xml_free_doc(styles) } }
+    numbers: *OdsNumberFormat; cells: *OdsCellFormat
+    defer {
+        while numbers!=null { next:=numbers.next; native_free(cast(*void)numbers.name); ods_format_unref(numbers.format); MemoryFree(cast(*void)numbers); numbers=next }
+        while cells!=null { next:=cells.next; native_free(cast(*void)cells.name); if cells.data!=null { native_free(cast(*void)cells.data) }; if cells.parent!=null { native_free(cast(*void)cells.parent) }; MemoryFree(cast(*void)cells); cells=next }
+    }
+    if styles!=null { OdsCollectFormats(ods_xml_root(styles),*numbers,*cells) }; OdsCollectFormats(ods_xml_root(content),*numbers,*cells)
+    if numbers!=null { index: s32=0; OdsFormatTables(ods_xml_root(content),native_book(view),*index,numbers,cells) }
+    return true
+}
+
+// Goffice exports optional decimal places as just their mandatory minimum.
+// Write both standard ODF bounds back from the native style before persisting.
+OdsSavedFormat :: struct { next: *OdsSavedFormat; name: *s8; minimum: s32; maximum: s32; }
+ods_xml_set_fn :: #type (*OdsNode, *OdsNs, *s8, *s8) -> *OdsAttr #c_call;
+ods_xml_set: ods_xml_set_fn;
+ods_style_format_get_fn :: #type (*void) -> *void #c_call;
+ods_style_format_get: ods_style_format_get_fn;
+OdsDataName :: (name: *s8, cells: *OdsCellFormat) -> *s8 {
+    current:=name
+    for depth: 0..63 {
+        if current==null { return null }; entry:=cells; found: *OdsCellFormat
+        while entry!=null { if TextCompare(entry.name,current)==0 { found=entry; break }; entry=entry.next }
+        if found==null { return null }; if found.data!=null { return found.data }; current=found.parent
+    }
+    return null
+}
+OdsRememberFormat :: (node: *OdsNode, sheet: *void, row: s32, column: s32, cells: *OdsCellFormat, saved: **OdsSavedFormat) {
+    name:=OdsProperty(node,ods_table_ns,"style-name"); if name==null { return }; defer native_free(cast(*void)name)
+    data:=OdsDataName(name,cells); if data==null { return }; entry:=saved[0]
+    while entry!=null { if TextCompare(entry.name,data)==0 { return }; entry=entry.next }
+    style:=native_style_get(sheet,column,row); if style==null { return }
+    pattern:=ods_format_string(ods_style_format_get(style)); if pattern==null { return }
+    point:=false; minimum: s32=0; maximum: s32=0; index: s32=0
+    while pattern[index]!=0 {
+        c:=pattern[index]
+        if c==46 && !point { point=true }
+        else if c==48 || c==35 { if point { maximum+=1; if c==48 { minimum+=1 } } }
+        else if c!=44 || point { return }
+        index+=1
+    }
+    if !point || maximum<=minimum || maximum>30 { return }
+    item:=cast(*OdsSavedFormat)MemoryAllocateZeroed(1,size_of(OdsSavedFormat)); item.name=cast(*s8)MemoryAllocate(TextLength(data)+1); unused MemoryCopy(cast(*void)item.name,cast(*void)data,TextLength(data)+1)
+    item.minimum=minimum; item.maximum=maximum; item.next=saved[0]; saved[0]=item
+}
+OdsSavedRows :: (container: *OdsNode, sheet: *void, row: *s32, cells: *OdsCellFormat, saved: **OdsSavedFormat) {
+    node:=container.children
+    while node!=null {
+        if OdsIs(node,"table-row") {
+            column: s64=0; cell:=node.children
+            while cell!=null {
+                if OdsIs(cell,"table-cell") || OdsIs(cell,"covered-table-cell") {
+                    if row.*>=0 && row.*<WB_MAX_ROWS && column<WB_MAX_COLS { OdsRememberFormat(cell,sheet,row.*,cast(s32)column,cells,saved) }
+                    column+=OdsRepeat(cell,"number-columns-repeated")
+                }; cell=cell.next
+            }
+            row.*+=cast(s32)OdsRepeat(node,"number-rows-repeated")
+        } else if node.kind==1 { OdsSavedRows(node,sheet,row,cells,saved) }
+        node=node.next
+    }
+}
+OdsSavedTables :: (node: *OdsNode, book: *void, index: *s32, cells: *OdsCellFormat, saved: **OdsSavedFormat) {
+    if node==null { return }
+    if OdsIs(node,"table") { sheet:=native_sheet(book,index.*); index.*+=1; row: s32=0; if sheet!=null { OdsSavedRows(node,sheet,*row,cells,saved) }; return }
+    child:=node.children; while child!=null { OdsSavedTables(child,book,index,cells,saved); child=child.next }
+}
+OdsPatchFormats :: (node: *OdsNode, saved: *OdsSavedFormat) {
+    if node==null { return }
+    if OdsNamed(node,ods_number_ns,"number-style") {
+        name:=OdsProperty(node,ods_style_ns,"name"); defer { if name!=null { native_free(cast(*void)name) } }; entry:=saved
+        while name!=null && entry!=null {
+            if TextCompare(entry.name,name)==0 {
+                child:=node.children
+                while child!=null {
+                    if OdsNamed(child,ods_number_ns,"number") {
+                        minimum: [16]s8; maximum: [16]s8; FormatText(*minimum[0],16,CText("%d"),entry.minimum); FormatText(*maximum[0],16,CText("%d"),entry.maximum)
+                        unused ods_xml_set(child,child.ns,CText("decimal-places"),*maximum[0]); unused ods_xml_set(child,child.ns,CText("min-decimal-places"),*minimum[0])
+                    }; child=child.next
+                }; break
+            }; entry=entry.next
+        }
+    }
+    child:=node.children; while child!=null { OdsPatchFormats(child,saved); child=child.next }
+}
+
 #scope_export
 NativeReady :: () -> bool {
     #if #defined(ANDROID_BUILD) || #defined(PLATFORM_WEB) || #defined(WORKBOOK_PORTABLE) {
@@ -674,6 +1072,15 @@ NativeReady :: () -> bool {
 
 NativeRead :: (bytes: *u8, count: s64, uri: *s8 = null, ods: bool = false) -> *void {
     if !NativeReady() { return null }
+    compact: *void
+    if ods {
+        compact = native_output_memory()
+        if compact == null { return null }
+        if !NativeOdsRepack(bytes,count,compact) { native_release(compact); return null }
+        bytes = native_output_bytes(compact)
+        count = native_output_size(compact)
+    }
+    defer { if compact != null { native_release(compact) } }
     input: *void = native_input_memory(bytes, count, 0)
     if input == null { return null }
     io: *void = native_new_io(native_context)
@@ -685,6 +1092,7 @@ NativeRead :: (bytes: *u8, count: s64, uri: *s8 = null, ods: bool = false) -> *v
     native_release(io)
     native_release(input)
     if failed && view != null { native_release(view); view = null }
+    if view!=null && ods && !OdsRestoreFormats(view,bytes,count) { native_release(view); view=null }
     return view
 }
 
@@ -720,7 +1128,7 @@ NativeSave :: (view: *void, path: *s8, csv: bool, ods: bool = false) -> s32 {
     error: *void
     // CSV is also written to pipes such as /dev/stdout. The native file
     // output requires a seekable file; its memory output has no such limit.
-    output: *void = ifx csv then native_output_memory() else native_output_file(path, *error)
+    output: *void = ifx csv || ods then native_output_memory() else native_output_file(path, *error)
     if output == null {
         if error != null { native_error_release(error) }
         return 0
@@ -731,6 +1139,15 @@ NativeSave :: (view: *void, path: *s8, csv: bool, ods: bool = false) -> s32 {
     if csv { format = CText("Gnumeric_stf:stf_csv") }
     else if ods { format = CText("Gnumeric_OpenCalc:odf") }
     ok: bool = NativeWriteOutput(view, output, format)
+    if ods && ok {
+        saved:=native_output_file(path,*error)
+        if saved==null { if error!=null { native_error_release(error) }; ok=false }
+        else {
+            ok=NativeOdsRepack(native_output_bytes(output),native_output_size(output),saved,view)
+            if native_output_closed(saved)==0 && native_output_close(saved)==0 { ok=false }
+            native_release(saved)
+        }
+    }
     if csv {
         native_focus_sheet(view, previous)
         if ok {
@@ -870,11 +1287,25 @@ NativeDisplay :: (wb: *Workbook, index: s32, row: s32, col: s32, out: *s8, cap: 
     if native_value_type(value) == 40 && native_general(native_format(cell)) != 0 {
         FormatNumber(native_number(value), out, cap)
         RoundForDisplay(out, cap)
+        // General quantities are compact; fixed money formats keep their zeros.
+        length:=cast(s32)TextLength(out); point:=false; exponent:=false
+        for index: 0..length-1 { if out[index]==46 { point=true }; if out[index]==101 || out[index]==69 { exponent=true } }
+        if point && !exponent {
+            while length>0 && out[length-1]==48 { length-=1 }
+            if length>0 && out[length-1]==46 { length-=1 }
+            out[length]=0
+        }
         return
     }
     text: *s8 = native_display(cell)
     if text != null {
         FormatText(out, cast(usize)cap, CText("%s"), text)
+        // Optional decimal placeholders can leave an otherwise empty dot.
+        length:=TextLength(out)
+        if length>0 && out[length-1]==46 && ods_format_string!=null {
+            pattern:=ods_format_string(native_format(cell)); digits:=ifx pattern!=null then TextLength(pattern) else 0
+            if digits>0 && pattern[digits-1]==35 { out[length-1]=0 }
+        }
         native_free(cast(*void)text)
     }
 }

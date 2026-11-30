@@ -84,7 +84,7 @@ function FormulaBar(session: Session, bounds: Rectangle, editor: NativeRef<Model
         key: editor.key_base + u64(3), text: "fx", size: NativeText.Text16, disabled: true,
         bounds: {x: bounds.x + float32(8), y: bounds.y + float32(35), width: 24.0, height: 20.0},
     };
-    <Text session={session} props={label}/>;
+    <Text children="" session={session} props={label}/>;
     let result: Model.FormulaFieldResult = {};
     {
         const field = Model.EditorFormulaField(editor, bounds, state);
@@ -136,7 +136,7 @@ function InlineEditor(session: Session, editor: NativeRef<Model.Editor>, table: 
     const accent = Grid.GridAccentColor();
     <Box session={session} props={{key: editor.key_base + u64(400500), bounds: bounds,
         fill: Grid.GridCellBackground(), border: accent}}/>;
-    <Text session={session} props={{
+    <Text children="" session={session} props={{
         key: editor.key_base + u64(400501), text: text, size: NativeText.Text14, wrap: NativeText.Wrap.TextWrapNone,
         bounds: {x: bounds.x + float32(4), y: bounds.y + float32(3),
             width: bounds.width - float32(8), height: bounds.height - float32(4)},
@@ -310,7 +310,7 @@ function EditorStatus(view: EditorRegion): void {
     const bounds = view.bounds;
     const text = TextUntilNul(nativeSlice(view.editor.status));
     if (text.count === s64(0)) { return; }
-    <Text session={view.session} props={{key: view.editor.key_base + u64(5), text: text, size: NativeText.Text14,
+    <Text children="" session={view.session} props={{key: view.editor.key_base + u64(5), text: text, size: NativeText.Text14,
         bounds: {x: bounds.x + float32(180), y: bounds.y + bounds.height - float32(24),
             width: bounds.width - float32(184), height: 20.0},
     }}/>;

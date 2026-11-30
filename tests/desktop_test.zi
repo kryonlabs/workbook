@@ -560,7 +560,8 @@ DriveAutosave :: (directory: string) -> s32 {
     SetEnvironment("WORKBOOK_PROFILE", "geld")
     SetEnvironment("XDG_DATA_HOME", TextUntilNul(xdg[:]))
     UnsetEnvironment("WORKBOOK_DIR")
-    UnsetEnvironment("GELD_DIR")
+    // Synthetic legacy-profile tests explicitly opt into their private data.
+    SetEnvironment("GELD_DIR", TextUntilNul(geld[:]))
     // Launch from beside the generic workbook; it must not become Geld's data.
     working_directory: [4096]u8
     Check(CopyCString(directory, working_directory[:]) &&
