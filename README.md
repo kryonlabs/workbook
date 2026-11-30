@@ -145,6 +145,22 @@ application:
     G = value, e.g. =D1*E1
     H = diff, e.g. =(E1-OLD_RATE)*D1
 
+The geld profile sheet also carries its presentation: section rows draw as
+navy bands with white bold text, and total rows as light blue bands with
+dark bold text, the palette the portfolio documents use. The exchange rates
+its rows name refresh once when the profile starts and are saved back with
+the pct column set against each row's previous rate:
+
+- crypto, by ticker (`XMR`, `BTC`, `ETH`, `LTC`) or coingecko market id:
+  `api.coingecko.com` (simple price, usd)
+- fiat (`EUR`, `USD`, `GBP`, `JPY`, `BRL`, `CHF`, `AUD`, `CAD`, `SGD`,
+  `IDR`, `THB`, `PYG`): `open.er-api.com`, `frankfurter.app` as fallback
+
+Rates are fetched once when the Geld profile starts. They are never fetched
+again while the window stays open, so editing cannot be interrupted by
+network refreshes. A rate cell that holds a formula keeps its own rate, and
+an id a source does not know keeps its last saved rate.
+
 The `profiles/*.json` files are profile metadata, not source code.
 
 ## data

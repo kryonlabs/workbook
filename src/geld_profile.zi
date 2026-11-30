@@ -1,0 +1,443 @@
+// The geld finance profile's own behavior: the profile sheet carries its
+// presentation — navy section bands with white bold text and banded total
+// rows — and the exchange rates its rows name refresh once when the profile
+// opens, never again while the window stays open. Crypto ids go to coingecko
+// and fiat codes to the same keyless forex tables the profile always used;
+// an id a source does not know keeps its last saved rate.
+Engine :: #import "engine"
+EditorModel :: #import "editor"
+Http :: #import "kryon/http_transfer"
+Json :: #import "std/json_scan"
+Time :: #import "std/date_time_linux"
+#import "std/byte_text_linux"
+#import "std/float_text"
+#import "std/net_http"
+#import "std/text_buffer"
+
+#scope_file
+libc :: #system_library "libc";
+FormatBytes :: (output: *u8, capacity: u64, format: *u8, args: ..any) -> s32 #foreign libc "snprintf";
+
+// The finance table's width and scan bounds, and the band palette the
+// portfolio documents use: navy sections with white bold text, light blue
+// totals with dark bold text.
+GELD_COLUMNS :: 8;
+GELD_SCAN_ROWS :: 256;
+GELD_SECTION_BACK :: 0x182b49ff;
+GELD_SECTION_INK :: 0xffffffff;
+GELD_TOTAL_BACK :: 0xddebf7ff;
+GELD_TOTAL_INK :: 0x17233bff;
+GELD_IDS :: 24;
+GELD_RATES :: 48;
+GELD_ID_BYTES :: 48;
+GELD_FIAT_BYTES :: 8;
+GELD_TIMEOUT :: 8000;
+
+GeldRate :: struct {
+    id: [GELD_ID_BYTES]u8;
+    value: float64;
+}
+
+// One refresh, advancing a stage per frame: crypto prices first, then the
+// fiat table, once more through the fallback when the first fiat source
+// answers nothing. Stage four holds the answers while a cell edit finishes.
+GeldFetch :: struct {
+    stage: s32;
+    transfer: Http.HttpTransfer;
+    crypto: [GELD_IDS][GELD_ID_BYTES]u8;
+    crypto_count: s32;
+    fiat: [GELD_IDS][GELD_FIAT_BYTES]u8;
+    fiat_count: s32;
+    rates: [GELD_RATES]GeldRate;
+    rate_count: s32;
+    errors: [192]u8;
+}
+
+geld: GeldFetch;
+response: [131072]u8;
+
+CopyText :: (out: []u8, text: string) {
+    if out.count == 0 { return }
+    at: s32 = 0
+    while at < cast(s32)text.count && at + 1 < cast(s32)out.count {
+        out[at] = text[at]
+        at += 1
+    }
+    out[at] = 0
+}
+
+UpperFold :: (byte: u8) -> u8 {
+    if byte >= cast(u8)97 && byte <= cast(u8)122 { return byte - cast(u8)32 }
+    return byte
+}
+
+StartsFold :: (text: string, prefix: string) -> bool {
+    if text.count < prefix.count { return false }
+    at: s32 = 0
+    while at < cast(s32)prefix.count {
+        if UpperFold(text[at]) != UpperFold(prefix[at]) { return false }
+        at += 1
+    }
+    return true
+}
+
+EqualsFold :: (text: string, other: string) -> bool {
+    if text.count != other.count { return false }
+    at: s32 = 0
+    while at < cast(s32)text.count {
+        if UpperFold(text[at]) != UpperFold(other[at]) { return false }
+        at += 1
+    }
+    return true
+}
+
+// A row id is a fiat code, a ticker with a coingecko market id, or a plain
+// coingecko id. Returns GELD_NONE when the id names nothing fetchable.
+GELD_NONE :: 0;
+GELD_FIAT :: 1;
+GELD_COIN :: 2;
+
+GeldClassify :: (text: string, out: []u8) -> s32 {
+    fiat_codes: [12]string = .["EUR", "USD", "GBP", "JPY", "BRL", "CHF", "AUD", "CAD", "SGD", "IDR", "THB", "PYG"]
+    tickers: [4]string = .["XMR", "BTC", "ETH", "LTC"]
+    coins: [4]string = .["monero", "bitcoin", "ethereum", "litecoin"]
+    at: s32 = 0
+    end: s32 = cast(s32)text.count
+    while at < end && (text[at] == #char " " || text[at] == #char "\t") { at += 1 }
+    while end > at && (text[end - 1] == #char " " || text[end - 1] == #char "\t") { end -= 1 }
+    if at >= end { return GELD_NONE }
+    trimmed := text[at:end]
+    for fiat: fiat_codes {
+        if EqualsFold(trimmed, fiat) {
+            CopyText(out, fiat)
+            return GELD_FIAT
+        }
+    }
+    for index: 0..tickers.count - 1 {
+        if EqualsFold(trimmed, tickers[index]) {
+            CopyText(out, coins[index])
+            return GELD_COIN
+        }
+    }
+    // Coingecko market ids are lowercase letters, digits and hyphens.
+    for byte: trimmed {
+        if !(byte >= cast(u8)97 && byte <= cast(u8)122) &&
+        !(byte >= cast(u8)48 && byte <= cast(u8)57) && byte != cast(u8)45 {
+            return GELD_NONE
+        }
+    }
+    CopyText(out, trimmed)
+    return GELD_COIN
+}
+
+RowText :: (book: *Engine.Workbook, row: s32, col: s32) -> string {
+    return TextFromCString(cast(*u8)Engine.WorkbookCellText(book, 0, row, col))
+}
+
+// A section row names a group in column A and carries nothing in B; a total
+// row's label in B starts with "total".
+GeldRowSection :: (book: *Engine.Workbook, row: s32) -> bool {
+    return RowText(book, row, 0).count > 0 && RowText(book, row, 1).count == 0
+}
+
+GeldRowTotal :: (book: *Engine.Workbook, row: s32) -> bool {
+    return StartsFold(RowText(book, row, 1), "total")
+}
+
+AppendBytes :: (out: []u8, text: string) {
+    at: s32 = 0
+    while at < cast(s32)out.count { if out[at] == 0 { break }; at += 1 }
+    index: s32 = 0
+    while index < cast(s32)text.count && at + 1 < cast(s32)out.count {
+        out[at] = text[index]
+        at += 1
+        index += 1
+    }
+    if at < cast(s32)out.count { out[at] = 0 }
+}
+
+StoreRate :: (id: string, value: float64) {
+    if geld.rate_count >= GELD_RATES { return }
+    CopyText(geld.rates[geld.rate_count].id[:], id)
+    geld.rates[geld.rate_count].value = value
+    geld.rate_count += 1
+}
+
+FindRate :: (id: string) -> (value: float64, found: bool) {
+    index: s32 = 0
+    while index < geld.rate_count {
+        if EqualsFold(TextFromCString(*geld.rates[index].id[0]), id) {
+            return geld.rates[index].value, true
+        }
+        index += 1
+    }
+    return 0.0, false
+}
+
+// Reads the ids column, C. Unique fetch ids are kept for the requests; a
+// plain USD needs no request at all.
+GeldScanIds :: (book: *Engine.Workbook) -> s32 {
+    geld.crypto_count = 0
+    geld.fiat_count = 0
+    rows := Engine.WorkbookSheetRows(book, 0)
+    if rows > GELD_SCAN_ROWS { rows = GELD_SCAN_ROWS }
+    id: [GELD_ID_BYTES]u8
+    for row: 0..rows - 1 {
+        if GeldRowSection(book, row) || GeldRowTotal(book, row) { continue }
+        text := RowText(book, row, 2)
+        if text.count == 0 { continue }
+        kind := GeldClassify(text, id[:])
+        if kind == GELD_FIAT {
+            code := TextFromCString(*id[0])
+            if EqualsFold(code, "USD") { continue }
+            known := false
+            for index: 0..geld.fiat_count - 1 {
+                if EqualsFold(TextFromCString(*geld.fiat[index][0]), code) { known = true }
+            }
+            if !known && geld.fiat_count < GELD_IDS {
+                CopyText(geld.fiat[geld.fiat_count][:], code)
+                geld.fiat_count += 1
+            }
+        } else if kind == GELD_COIN {
+            coin := TextFromCString(*id[0])
+            known := false
+            for index: 0..geld.crypto_count - 1 {
+                if TextFromCString(*geld.crypto[index][0]) == coin { known = true }
+            }
+            if !known && geld.crypto_count < GELD_IDS {
+                CopyText(geld.crypto[geld.crypto_count][:], coin)
+                geld.crypto_count += 1
+            }
+        }
+    }
+    StoreRate("USD", 1.0)
+    return geld.crypto_count + geld.fiat_count
+}
+
+StartRequest :: (url: string) -> bool {
+    request: HttpRequest
+    request.method = "GET"
+    request.url = url
+    // The price sources' front doors refuse clients that name no browser.
+    headers: [1]HttpHeader
+    headers[0] = HttpHeader.{"User-Agent", "Mozilla/5.0"}
+    request.headers = headers[:]
+    return Http.HttpTransferStart(*geld.transfer, request, response[:], GELD_TIMEOUT)
+}
+
+ParseCoins :: (text: string) {
+    index: s32 = 0
+    while index < geld.crypto_count {
+        id := TextFromCString(*geld.crypto[index][0])
+        entry := Json.FieldAt(text, 0, id)
+        if entry >= 0 {
+            usd := Json.FieldAt(text, entry, "usd")
+            if usd >= 0 {
+                number: Json.JsonNumber = Json.ReadNumber(text, usd)
+                if number.valid && number.value > 0.0 { StoreRate(id, number.value) }
+            }
+        }
+        index += 1
+    }
+}
+
+// Both fiat tables are per-1-USD, so a unit's USD rate is the inverse.
+// Returns how many of the profile's codes the table answered.
+ParseFiat :: (text: string) -> s32 {
+    table := Json.FieldAt(text, 0, "rates")
+    if table < 0 { return 0 }
+    answered: s32 = 0
+    index: s32 = 0
+    while index < geld.fiat_count {
+        code := TextFromCString(*geld.fiat[index][0])
+        at := Json.FieldAt(text, table, code)
+        if at >= 0 {
+            number: Json.JsonNumber = Json.ReadNumber(text, at)
+            if number.valid && number.value > 0.0 {
+                StoreRate(code, 1.0 / number.value)
+                answered += 1
+            }
+        }
+        index += 1
+    }
+    return answered
+}
+
+#scope_export
+
+// Styles the profile sheet's own rows: navy bands with white bold text for
+// the sections, light blue bands with dark bold text for the totals. A
+// portable sheet keeps whatever it carries. Returns how many rows changed.
+GeldStyleSheet :: (editor: *EditorModel.Editor) -> s32 {
+    book := EditorModel.EditorWorkbook(editor)
+    if book == null || book.native == null { return 0 }
+    if Engine.WorkbookSheetCount(book) < 1 { return 0 }
+    rows := Engine.WorkbookSheetRows(book, 0)
+    if rows > GELD_SCAN_ROWS { rows = GELD_SCAN_ROWS }
+    styled: s32 = 0
+    for row: 0..rows - 1 {
+        if GeldRowSection(book, row) {
+            if Engine.WorkbookStyleRange(book, 0, row, 0, row, GELD_COLUMNS - 1,
+                GELD_SECTION_BACK, GELD_SECTION_INK, 1) != 0 { styled += 1 }
+        } else if GeldRowTotal(book, row) {
+            if Engine.WorkbookStyleRange(book, 0, row, 0, row, GELD_COLUMNS - 1,
+                GELD_TOTAL_BACK, GELD_TOTAL_INK, 1) != 0 { styled += 1 }
+        }
+    }
+    return styled
+}
+
+// Begins the profile's one rate refresh. The window stays responsive: each
+// request runs on Kryon's transfer worker and is polled a stage per frame.
+GeldStartRates :: (editor: *EditorModel.Editor) {
+    book := EditorModel.EditorWorkbook(editor)
+    if book == null { return }
+    geld.stage = 0
+    geld.rate_count = 0
+    geld.errors[0] = 0
+    if GeldScanIds(book) < 1 { return }
+    EditorModel.EditorSetStatus(editor, "Fetching rates…")
+    if geld.crypto_count > 0 {
+        url: [640]u8
+        CopyText(url[:], "https://api.coingecko.com/api/v3/simple/price?ids=")
+        index: s32 = 0
+        while index < geld.crypto_count {
+            if index > 0 { AppendBytes(url[:], ",") }
+            AppendBytes(url[:], TextFromCString(*geld.crypto[index][0]))
+            index += 1
+        }
+        AppendBytes(url[:], "&vs_currencies=usd")
+        if StartRequest(TextFromCString(*url[0])) {
+            geld.stage = 1
+            EditorModel.EditorSetStatus(editor, "Fetching rates…")
+            return
+        }
+        AppendBytes(geld.errors[:], "coingecko unavailable")
+    }
+    GeldStartFiat(editor)
+}
+
+GeldStartFiat :: (editor: *EditorModel.Editor) {
+    if geld.fiat_count < 1 { GeldApply(editor); return }
+    if StartRequest("https://open.er-api.com/v6/latest/USD") {
+        geld.stage = 2
+        return
+    }
+    if StartRequest("https://api.frankfurter.app/latest?from=USD") {
+        geld.stage = 3
+        return
+    }
+    AppendBytes(geld.errors[:], ifx geld.errors[0] != 0 then "; " else "")
+    AppendBytes(geld.errors[:], "fiat rates unavailable")
+    GeldApply(editor)
+}
+
+// One frame of the refresh: consumes a finished answer, starts the next
+// stage, and applies the rates once every stage has ended. An edit in
+// progress is never interrupted; its frame applies the answers instead.
+GeldPoll :: (editor: *EditorModel.Editor) {
+    if geld.stage == 4 {
+        if !EditorModel.EditorEditingCell(editor) { geld.stage = 0; GeldApply(editor) }
+        return
+    }
+    if geld.stage < 1 { return }
+    status: s32
+    length: s64
+    result := Http.HttpTransferPollLength(*geld.transfer, *status, *length)
+    if result == -1 { return }
+    text := ""
+    if result == 1 && status == 200 && length > 0 && length < cast(s64)response.count {
+        text = TextView(response[0:cast(s64)length])
+    }
+    if geld.stage == 1 {
+        if text.count > 0 { ParseCoins(text) }
+        else { AppendBytes(geld.errors[:], "coingecko unavailable") }
+        GeldStartFiat(editor)
+        return
+    }
+    if geld.stage == 2 {
+        if text.count > 0 && ParseFiat(text) > 0 { GeldApply(editor); return }
+        if StartRequest("https://api.frankfurter.app/latest?from=USD") {
+            geld.stage = 3
+            return
+        }
+        AppendBytes(geld.errors[:], ifx geld.errors[0] != 0 then "; " else "")
+        AppendBytes(geld.errors[:], "fiat rates unavailable")
+        GeldApply(editor)
+        return
+    }
+    if geld.stage == 3 {
+        if text.count > 0 { ParseFiat(text) }
+        else {
+            AppendBytes(geld.errors[:], ifx geld.errors[0] != 0 then "; " else "")
+            AppendBytes(geld.errors[:], "fiat rates unavailable")
+        }
+        GeldApply(editor)
+    }
+}
+
+// Drops a refresh in flight: a document opened over the profile workbook is
+// not the profile's to update.
+GeldCancel :: () {
+    Http.HttpTransferCancel(*geld.transfer)
+    geld.stage = 0
+}
+
+// Rewrites the rate column with the fetched prices, the pct column with the
+// move against each row's previous rate, and saves once. Rows whose rate
+// cell is a formula keep their own rate.
+GeldApply :: (editor: *EditorModel.Editor) {
+    // One refresh applies once; the stage ends here whatever happens below.
+    geld.stage = 0
+    if EditorModel.EditorEditingCell(editor) {
+        // Wait for a frame without an active edit; the answers are ready.
+        geld.stage = 4
+        return
+    }
+    book := EditorModel.EditorWorkbook(editor)
+    if book == null { return }
+    changed: s32 = 0
+    id: [GELD_ID_BYTES]u8
+    rows := Engine.WorkbookSheetRows(book, 0)
+    if rows > GELD_SCAN_ROWS { rows = GELD_SCAN_ROWS }
+    cell: [64]u8
+    for row: 0..rows - 1 {
+        if GeldRowSection(book, row) || GeldRowTotal(book, row) { continue }
+        text := RowText(book, row, 2)
+        if text.count == 0 { continue }
+        kind := GeldClassify(text, id[:])
+        if kind == GELD_NONE { continue }
+        rate, found := FindRate(TextFromCString(*id[0]))
+        if !found { continue }
+        current := RowText(book, row, 4)
+        if current.count > 0 && current[0] == #char "=" { continue }
+        previous, had_previous := ParseFloat64(current)
+        if FormatBytes(*cell[0], cast(u64)cell.count, cast(*u8)Engine.CText("%.15g"), rate) > 0 {
+            Engine.WorkbookSetCell(book, 0, row, 4, cast(*s8)*cell[0])
+            changed += 1
+        }
+        pct := RowText(book, row, 5)
+        if had_previous && previous > 0.0 && !(pct.count > 0 && pct[0] == #char "=") {
+            move := (rate - previous) / previous
+            if FormatBytes(*cell[0], cast(u64)cell.count, cast(*u8)Engine.CText("%.15g"), move) > 0 {
+                Engine.WorkbookSetCell(book, 0, row, 5, cast(*s8)*cell[0])
+            }
+        }
+    }
+    if changed > 0 {
+        unused EditorModel.EditorSave(editor, true)
+    }
+    if geld.errors[0] != 0 {
+        EditorModel.EditorSetStatus(editor, TextFromCString(*geld.errors[0]))
+        return
+    }
+    if geld.rate_count < 1 { return }
+    message: [64]u8
+    now := Time.LocalNow()
+    if now.valid && FormatBytes(*message[0], cast(u64)message.count,
+        cast(*u8)Engine.CText("updated %02d:%02d:%02d"), now.hour, now.minute, now.second) > 0 {
+        EditorModel.EditorSetStatus(editor, TextFromCString(*message[0]))
+    } else {
+        EditorModel.EditorSetStatus(editor, "Rates updated")
+    }
+}

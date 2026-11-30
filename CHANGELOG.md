@@ -5,6 +5,20 @@
 - Align the standalone and hosted editors with published Ziran `52aa4063`
   and Kryon `5a08a314`.
 
+- Give the geld finance profile its sheet presentation and its rate refresh:
+  section rows draw as navy bands with white bold text and total rows as
+  light blue bands with dark bold text, written through native sheet styles
+  and saved with the document, and the rates its rows name refresh once at
+  open — coingecko for crypto ids, `open.er-api.com` with `frankfurter.app`
+  as fallback for fiat — with the pct column set against each row's previous
+  rate, never fetched again while the window stays open; a rate cell that
+  holds a formula keeps its own rate.
+
+- Write native sheet styles through `Engine.WorkbookStyleRange`, binding the
+  gnumeric ABI's `gnm_style_*` and `sheet_style_apply_range`, which merges a
+  partial style onto the region's existing elements the way imported styles
+  survive.
+
 - Use the compiler fix that stores TS and TSX exports as checked `.zir` modules
   in published ZX libraries.
 

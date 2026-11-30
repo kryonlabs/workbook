@@ -26,6 +26,7 @@ RowAddIcon :: #import "mingcute/mingcute_extra_table_row_add";
     App :: #import "kryon/app";
     Engine :: #import "engine";
     Desktop :: #import "kryon/desktop_runtime";
+    Geld :: #import "geld_profile";
     Picker :: #import "kryon/file_picker";
     Json :: #import "std/json_scan";
     SystemStyle :: #import "kryon/SystemTheme";
@@ -55,6 +56,7 @@ KeyF10 :: 299;
 editor_storage: Editor;
 editor: *Editor;
 app_started: bool;
+finance_profile: bool;
 menu_state: Menu.MenuState;
 menu_key: s32;
 menu_modifiers: s32;
@@ -111,6 +113,7 @@ dropped_path: [4096]u8;
         viewport := frame.viewport
         FollowSystemTheme()
         if !app_started { LoadWorkbook(); app_started = true }
+        if finance_profile { Geld.GeldPoll(editor) }
         while Desktop.DesktopTakeDroppedFile(dropped_path[:]) { OpenDocument(TextUntilNul(dropped_path[:])) }
         menus_block_input = menu_state.initialized && (menu_state.open_index >= 0 || menu_state.focused)
         if !menus_block_input && !EditorFocused(editor) { EditorSetFocused(editor, true) }
@@ -365,7 +368,8 @@ UpdateDocumentTitle :: () {
         path_buffer: [4096]u8
         directory_buffer: [4096]u8
         explicit: [4096]u8
-        if OpenFileArgument(explicit[:]) {
+        explicit_document := OpenFileArgument(explicit[:])
+        if explicit_document {
             SetText(path_buffer[:], TextUntilNul(explicit[:]))
         } else if override != null && override[0] != 0 {
             legacy_profile = true
@@ -416,6 +420,14 @@ UpdateDocumentTitle :: () {
         EditorInitWithWorkbook(*editor_storage, book, path, failed)
         editor = *editor_storage
         EditorSetFocused(editor, true)
+        // The geld profile keeps its own presentation and refreshes the
+        // rates its rows name once at open; an explicitly opened document
+        // is not the profile workbook.
+        finance_profile = profile_name == "geld" && !explicit_document
+        if finance_profile && !failed {
+            if Geld.GeldStyleSheet(editor) > 0 { unused EditorSave(editor, true) }
+            Geld.GeldStartRates(editor)
+        }
         if failed {
             message: [256]u8
             SetText(message[:], "Could not open ")
@@ -430,6 +442,7 @@ UpdateDocumentTitle :: () {
     // intact.
     OpenDocument :: (path: string) {
         if !EditorOpenPath(editor, path) { return }
+        if finance_profile { finance_profile = false; Geld.GeldCancel() }
         EditorSetFocused(editor, true)
         UpdateDocumentTitle()
     }

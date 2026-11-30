@@ -29620,6 +29620,17 @@ WorkbookCellStyle :: (wb: *Workbook, index: s32, row: s32, col: s32, out: *CellS
     return 0
 }
 
+// Colors one region of a native sheet; the built-in engine has no styles.
+WorkbookStyleRange :: (wb: *Workbook, index: s32, start_row: s32, start_col: s32,
+    end_row: s32, end_col: s32, back_rgba: u32, ink_rgba: u32, bold: s32) -> s32 {
+    if wb == null || index < 0 || index >= wb.sheet_count { return 0 }
+    if wb.native != null {
+        return NativeStyleRange(wb, index, start_row, start_col, end_row, end_col,
+            back_rgba, ink_rgba, bold)
+    }
+    return 0
+}
+
 WorkbookChartCount :: (wb: *Workbook, index: s32) -> s32 {
     if wb == null || index < 0 || index >= wb.sheet_count { return 0 }
     if wb.native != null { return NativeChartCount(wb, index) }

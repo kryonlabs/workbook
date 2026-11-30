@@ -288,6 +288,19 @@ native_style_align_h: NativeFn_style_flag;
 native_style_wrap: NativeFn_style_flag;
 NativeFn_style_font_size :: #type (*void) -> float64 #c_call;
 native_style_font_size: NativeFn_style_font_size;
+NativeFn_style_new :: #type () -> *void #c_call;
+native_style_new: NativeFn_style_new;
+NativeFn_color_new :: #type (u32) -> *NativeColor #c_call;
+native_color_new: NativeFn_color_new;
+NativeFn_style_set_pattern :: #type (*void, s32) #c_call;
+native_style_set_pattern: NativeFn_style_set_pattern;
+NativeFn_style_set_color :: #type (*void, *NativeColor) #c_call;
+native_style_set_back: NativeFn_style_set_color;
+native_style_set_ink: NativeFn_style_set_color;
+NativeFn_style_set_bold :: #type (*void, s32) #c_call;
+native_style_set_bold: NativeFn_style_set_bold;
+NativeFn_style_apply_range :: #type (*void, *NativeRange, *void) #c_call;
+native_style_apply_range: NativeFn_style_apply_range;
 NativeFn_graph_type :: #type () -> usize #c_call;
 native_graph_type: NativeFn_graph_type;
 NativeFn_sheet_objects :: #type (*void, *void, usize) -> *NativeSList #c_call;
@@ -604,6 +617,13 @@ NativeReady :: () -> bool {
         unused NativeResolve(cast(*void)*native_style_align_h, "gnm_style_get_align_h")
         unused NativeResolve(cast(*void)*native_style_wrap, "gnm_style_get_wrap_text")
         unused NativeResolve(cast(*void)*native_style_font_size, "gnm_style_get_font_size")
+        unused NativeResolve(cast(*void)*native_style_new, "gnm_style_new")
+        unused NativeResolve(cast(*void)*native_color_new, "gnm_color_new_go")
+        unused NativeResolve(cast(*void)*native_style_set_pattern, "gnm_style_set_pattern")
+        unused NativeResolve(cast(*void)*native_style_set_back, "gnm_style_set_back_color")
+        unused NativeResolve(cast(*void)*native_style_set_ink, "gnm_style_set_font_color")
+        unused NativeResolve(cast(*void)*native_style_set_bold, "gnm_style_set_font_bold")
+        unused NativeResolve(cast(*void)*native_style_apply_range, "sheet_style_apply_range")
         unused NativeResolve(cast(*void)*native_graph_type, "sheet_object_graph_get_type")
         unused NativeResolve(cast(*void)*native_sheet_objects, "sheet_objects_get")
         unused NativeResolve(cast(*void)*native_slist_free, "g_slist_free")
@@ -1069,6 +1089,43 @@ NativeCellStyle :: (wb: *Workbook, index: s32, row: s32, col: s32, out: *CellSty
     NativeBorderRead(active_style, 4, *out.border_left_rgba, *out.border_left_width)
     NativeBorderRead(active_style, 5, *out.border_right_rgba, *out.border_right_width)
     if overlay != null { native_array_release(cast(*void)overlay) }
+    return 1
+}
+
+// Styles one rectangular region of a native sheet. Colors pack as
+// 0xRRGGBBAA, the same form the editor reads; zero leaves the element at
+// its default. The region's existing elements are kept, the way imported
+// styles survive, and the style with its colors transfers into the sheet.
+NativeStyleRange :: (wb: *Workbook, index: s32, start_row: s32, start_col: s32,
+    end_row: s32, end_col: s32, back_rgba: u32, ink_rgba: u32, bold: s32) -> s32 {
+    if wb == null || wb.native == null || index < 0 || index >= wb.sheet_count ||
+    start_row < 0 || start_col < 0 || end_row < start_row || end_col < start_col ||
+    end_row >= WB_MAX_ROWS || end_col >= WB_MAX_COLS ||
+    native_style_new == null || native_color_new == null ||
+    native_style_set_pattern == null || native_style_set_back == null ||
+    native_style_set_ink == null || native_style_set_bold == null ||
+    native_style_apply_range == null {
+        return 0
+    }
+    sheet: *void = native_sheet(native_book(wb.native), index)
+    if sheet == null { return 0 }
+    style: *void = native_style_new()
+    if style == null { return 0 }
+    if back_rgba != 0 {
+        // A background shows only with a solid pattern on top of it.
+        native_style_set_back(style, native_color_new(back_rgba))
+        native_style_set_pattern(style, 1)
+    }
+    if ink_rgba != 0 {
+        native_style_set_ink(style, native_color_new(ink_rgba))
+    }
+    if bold != 0 { native_style_set_bold(style, 1) }
+    range: NativeRange
+    range.start.col = start_col
+    range.start.row = start_row
+    range.end.col = end_col
+    range.end.row = end_row
+    native_style_apply_range(sheet, *range, style)
     return 1
 }
 

@@ -12,6 +12,7 @@ documents usage, dependencies and the test tooling.
 | `src/editor_api.zi` | Embeddable editor exported as `workbook/editor` (handle, frame, save) |
 | `src/editor_view.tsx`, `src/grid_view.tsx` | Editor and cell composition |
 | `src/desktop.tsx`, `src/app.zi`, `src/app_view.tsx` | Desktop and Werkzeug document hosts, menus and application layout |
+| `src/geld_profile.zi` | The geld profile's sheet styling and one rate refresh at open |
 | `src/engine.zi` | Spreadsheet engine for new workbooks and CSV |
 | `src/cell.zi` | Headless engine driver (`cell eval FILE`) |
 | `src/gnumeric.zi` | Imported-document support through the installed gnumeric library |
