@@ -7,11 +7,11 @@ bridge_modules = ["app"]
 
 [toolchain]
 git = "https://git.waozi.xyz/ziranlang/ziran.git"
-ref = "4d17694ecacb4199ec9fff018a1081a1b97e23e0"
+ref = "52aa406339da1e6d3c064d785f266dc87bdfd57d"
 
 [dependencies.kryon]
 git = "https://git.waozi.xyz/kryonlabs/kryon.git"
-ref = "de391af5e59ed1ff45f3b3ae2bbd14352e986c54"
+ref = "5a08a3141c72cc419c0a4ff87c878ffac077071e"
 
 [dependencies.mingcute]
 git = "https://git.waozi.xyz/kryonlabs/mingcute.git"

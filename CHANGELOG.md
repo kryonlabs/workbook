@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Align the standalone and hosted editors with published Ziran `52aa4063`
+  and Kryon `5a08a314`.
+
 - Use the compiler fix that stores TS and TSX exports as checked `.zir` modules
   in published ZX libraries.
 
