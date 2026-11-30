@@ -29631,6 +29631,10 @@ WorkbookStyleRange :: (wb: *Workbook, index: s32, start_row: s32, start_col: s32
     return 0
 }
 
+WorkbookFormatRange :: (wb: *Workbook,index: s32,r0: s32,c0: s32,r1: s32,c1: s32,command: s32) -> s32 {
+    return NativeFormatRange(wb,index,r0,c0,r1,c1,command)
+}
+
 WorkbookChartCount :: (wb: *Workbook, index: s32) -> s32 {
     if wb == null || index < 0 || index >= wb.sheet_count { return 0 }
     if wb.native != null { return NativeChartCount(wb, index) }

@@ -94,11 +94,11 @@ A run that hangs is killed after `FUZZ_TIMEOUT` seconds (20 by default).
     Esc               leave the formula bar without changing the cell
     Delete            clear the selected cell
     double click      edit the clicked cell in the formula bar
-    right click       open the cell menu, including when activating the window
+    right click       open cell, row-header or column-header actions
     Ctrl+C/X/V        copy, cut, or paste cells through the system clipboard
     Ctrl+Z            undo; while a cell is edited, undo its typing word by word
     Ctrl+Y            redo (also Ctrl+Shift+Z)
-    wheel             scroll rows
+    wheel             scroll rows, including beyond the last populated cell
     Ctrl+S            save
     Chart button       create a linked formula chart from a selected label/value range
 
@@ -309,3 +309,7 @@ The native menu bar contains File, Edit, View, Insert and Sheet. Ctrl+O opens
 a document, Ctrl+Shift+S saves a copy, and F10 or Alt+F focuses the menus.
 
 ODS import and export preserve optional decimal places in plain number styles, including inherited row and column formats. For example, units formatted as `0.##` display as `11` or `0.4`, while fixed currency formats retain two decimals. Stored values and formulas keep their full precision.
+
+The Format, Font and Color menus edit selected imported workbook cells: bold,
+italic, alignment, number formats, font family and size, text color and cell fill.
+Column headers offer insert before/after and delete, with Undo.

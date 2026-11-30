@@ -141,33 +141,35 @@ GridSquareStyled :: (session: Session, key: u64, bounds: Rectangle, right: float
     }
     if text.count == 0 { return }
     size := font_size
-    if size < 11 { size = 11 }
-    if size > 22 { size = 22 }
+    if size < 6 { size = 6 }
+    if size > 96 { size = 96 }
     #if !#defined(KRYON_HOSTED_UI) {
-        if has_fg || bold || italic || size != Text.Text14 || bounds.height > 26.0 {
+        face: string
+        if borders != null { face=TextUntilNul(borders.font_name[:]) }
+        if face.count>0 || has_fg || bold || italic || size != Text.Text14 || bounds.height > 26.0 {
             color := ifx has_fg then fg else ColorFromPacked(KryonTheme.CurrentText())
             inner_x := bounds.x + 4.0
             inner_w := bounds.width - 8.0
             if inner_w <= 1.0 { return }
-            text_w := cast(float32)GlyphWidth(text, size, "")
+            text_w := cast(float32)GlyphWidth(text, size, face)
             tx := inner_x
             if align == 1 {
                 if inner_w > text_w { tx = inner_x + (inner_w - text_w) * 0.5 }
             } else if align == 2 {
                 if inner_w > text_w { tx = inner_x + (inner_w - text_w) }
             }
-            line_h := cast(float32)GlyphLineHeight(size, "")
+            line_h := cast(float32)GlyphLineHeight(size, face)
             if line_h <= 0.0 { line_h = cast(float32)size + 4.0 }
             ty := bounds.y + (bounds.height - line_h) * 0.5
             if ty < bounds.y + 1.0 { ty = bounds.y + 1.0 }
             clip := Rectangle.{bounds.x + 2.0, bounds.y + 1.0, bounds.width - 4.0, bounds.height - 2.0}
             if clip.width <= 0.0 || clip.height <= 0.0 { return }
             if italic {
-                PaintClippedSlanted(session, -1, text, cast(s32)tx, cast(s32)ty, size, color, clip, false)
-                if bold { PaintClippedSlanted(session, -1, text, cast(s32)tx, cast(s32)ty, size, color, clip, true) }
+                PaintClippedSlanted(session, -1, text, cast(s32)tx, cast(s32)ty, size, color, clip, false, face)
+                if bold { PaintClippedSlanted(session, -1, text, cast(s32)tx, cast(s32)ty, size, color, clip, true, face) }
             } else {
-                PaintClippedLabel(session, -1, text, cast(s32)tx, cast(s32)ty, size, color, clip)
-                if bold { PaintClippedEmphasis(session, -1, text, cast(s32)tx, cast(s32)ty, size, color, clip) }
+                PaintClippedLabel(session, -1, text, cast(s32)tx, cast(s32)ty, size, color, clip, face)
+                if bold { PaintClippedEmphasis(session, -1, text, cast(s32)tx, cast(s32)ty, size, color, clip, face) }
             }
             return
         }

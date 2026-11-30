@@ -10,7 +10,7 @@ Workbook :: struct { id: s32; sheets: s32; cells: s32; }
 CellMerge :: struct { start_row: s32; start_col: s32; end_row: s32; end_col: s32; merged: s32; }
 CellStyle :: struct {
     bg_rgba: u32; fg_rgba: u32; has_bg: s32; has_fg: s32;
-    bold: s32; italic: s32; align_h: s32; wrap: s32; font_size: float32;
+    bold: s32; italic: s32; align_h: s32; wrap: s32; font_size: float32; font_name: [128]u8;
     border_top_rgba: u32; border_bottom_rgba: u32; border_left_rgba: u32; border_right_rgba: u32;
     border_top_width: s32; border_bottom_width: s32; border_left_width: s32; border_right_width: s32;
 }

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Scroll past the last populated row without snapping back. Add column-header context actions for inserting and deleting columns, plus Format, Font and Color menus that preserve formulas and other cell styles when saved.
+
 - Preserve optional ODS decimal places, including inherited column formats, across opening and saving. Display quantities without trailing decimal zeros while preserving explicit money formats.
 
 - Open the canonical Geld portfolio by default and refresh its exchange rates at

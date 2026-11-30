@@ -28,6 +28,7 @@ CellStyle :: struct {
     align_h: s32;
     wrap: s32;
     font_size: float32;
+    font_name: [128]u8;
     border_top_rgba: u32;
     border_bottom_rgba: u32;
     border_left_rgba: u32;
@@ -288,6 +289,8 @@ native_style_align_h: NativeFn_style_flag;
 native_style_wrap: NativeFn_style_flag;
 NativeFn_style_font_size :: #type (*void) -> float64 #c_call;
 native_style_font_size: NativeFn_style_font_size;
+NativeFn_style_font_name :: #type (*void) -> *u8 #c_call;
+native_style_font_name: NativeFn_style_font_name;
 NativeFn_style_new :: #type () -> *void #c_call;
 native_style_new: NativeFn_style_new;
 NativeFn_color_new :: #type (u32) -> *NativeColor #c_call;
@@ -1015,6 +1018,7 @@ NativeReady :: () -> bool {
         unused NativeResolve(cast(*void)*native_style_align_h, "gnm_style_get_align_h")
         unused NativeResolve(cast(*void)*native_style_wrap, "gnm_style_get_wrap_text")
         unused NativeResolve(cast(*void)*native_style_font_size, "gnm_style_get_font_size")
+        unused NativeResolve(cast(*void)*native_style_font_name, "gnm_style_get_font_name")
         unused NativeResolve(cast(*void)*native_style_new, "gnm_style_new")
         unused NativeResolve(cast(*void)*native_color_new, "gnm_color_new_go")
         unused NativeResolve(cast(*void)*native_style_set_pattern, "gnm_style_set_pattern")
@@ -1514,6 +1518,10 @@ NativeCellStyle :: (wb: *Workbook, index: s32, row: s32, col: s32, out: *CellSty
     if native_style_align_h != null { out.align_h = native_style_align_h(active_style) }
     if native_style_wrap != null { out.wrap = native_style_wrap(active_style) }
     if native_style_font_size != null { out.font_size = cast(float32)native_style_font_size(active_style) }
+    if native_style_font_name!=null {
+        name:=native_style_font_name(active_style)
+        if name!=null { for i: 0..126 { if name[i]==0 { break }; out.font_name[i]=name[i] } }
+    }
     // MSTYLE_BORDER_TOP=2, BOTTOM=3, LEFT=4, RIGHT=5
     NativeBorderRead(active_style, 2, *out.border_top_rgba, *out.border_top_width)
     NativeBorderRead(active_style, 3, *out.border_bottom_rgba, *out.border_bottom_width)
@@ -1558,6 +1566,41 @@ NativeStyleRange :: (wb: *Workbook, index: s32, start_row: s32, start_col: s32,
     range.end.row = end_row
     native_style_apply_range(sheet, *range, style)
     return 1
+}
+
+#scope_file
+NativeFn_format_size :: #type (*void,float64) #c_call;
+NativeFn_format_text :: #type (*void,*u8) #c_call;
+native_format_flag: NativeFn_style_set_bold;
+native_format_size: NativeFn_format_size;
+native_format_text: NativeFn_format_text;
+
+// Apply only the requested style element; keep existing formulas and other styles.
+#scope_export
+NativeFormatRange :: (wb: *Workbook,index: s32,r0: s32,c0: s32,r1: s32,c1: s32,command: s32) -> s32 {
+    if wb==null || wb.native==null || index<0 || index>=wb.sheet_count || r0<0 || c0<0 || r1<r0 || c1<c0 || r1>=WB_MAX_ROWS || c1>=WB_MAX_COLS { return 0 }
+    if !(command==500 || command==501 || command==503 || command==504 || (command>=510 && command<=512) || (command>=520 && command<=524) || (command>=530 && command<=535) || (command>=540 && command<=545) || (command>=550 && command<=552) || (command>=560 && command<=564)) { return 0 }
+    sheet:=native_sheet(native_book(wb.native),index); if sheet==null { return 0 }
+    current: CellStyle; unused NativeCellStyle(wb,index,r0,c0,*current)
+    symbol: string
+    if command==500 { symbol="gnm_style_set_font_bold" }
+    if command==501 { symbol="gnm_style_set_font_italic" }
+    if command>=510 && command<=512 { symbol="gnm_style_set_align_h" }
+    if symbol.count>0 && !NativeResolve(cast(*void)*native_format_flag,symbol) { return 0 }
+    if (command==503 || command==504 || (command>=560 && command<=564)) && !NativeResolve(cast(*void)*native_format_size,"gnm_style_set_font_size") { return 0 }
+    if ((command>=520 && command<=524) || (command>=550 && command<=552)) && !NativeResolve(cast(*void)*native_format_text,ifx command<550 then "gnm_style_set_format_text" else "gnm_style_set_font_name") { return 0 }
+    style:=native_style_new(); if style==null { return 0 }
+    if command==500 { native_format_flag(style,ifx current.bold==0 then 1 else 0) }
+    if command==501 { native_format_flag(style,ifx current.italic==0 then 1 else 0) }
+    if command>=510 && command<=512 { align:=s32.[2,8,4]; native_format_flag(style,align[command-510]) }
+    if command==503 || command==504 { size:=cast(float64)current.font_size; if size<6 { size=10 }; size+=ifx command==503 then 2.0 else -2.0; if size<6 { size=6 }; if size>72 { size=72 }; native_format_size(style,size) }
+    if command>=560 && command<=564 { sizes:=float64.[10,12,14,18,24]; native_format_size(style,sizes[command-560]) }
+    if command>=520 && command<=524 { formats:=string.["General","0.00","$#,##0.00","0.00%","yyyy-mm-dd"]; native_format_text(style,cast(*u8)CText(formats[command-520])) }
+    if command>=550 && command<=552 { fonts:=string.["Noto Sans","Noto Serif","DejaVu Sans Mono"]; native_format_text(style,cast(*u8)CText(fonts[command-550])) }
+    if command>=530 && command<=535 { colors:=u32.[0x000000ff,0xc62828ff,0x168a42ff,0x2457d6ff,0xffffffff,0x843bb5ff]; native_style_set_ink(style,native_color_new(colors[command-530])) }
+    if command>=540 && command<=545 { colors:=u32.[0xffffffff,0xffec99ff,0xb8e8c4ff,0xb9d8ffff,0xdac5f4ff,0xf7c8c8ff]; native_style_set_back(style,native_color_new(colors[command-540])); native_style_set_pattern(style,ifx command==540 then 0 else 1) }
+    range: NativeRange; range.start.row=r0; range.start.col=c0; range.end.row=r1; range.end.col=c1
+    native_style_apply_range(sheet,*range,style); return 1
 }
 
 NativeChartCount :: (wb: *Workbook, index: s32) -> s32 {

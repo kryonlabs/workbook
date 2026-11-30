@@ -221,6 +221,7 @@ Editor :: struct {
     grid_menu_x: float32;
     grid_menu_y: float32;
     grid_menu_row: bool;
+    grid_menu_column: bool;
     grid_right: float32;
     grid_bottom: float32;
     visible_rows: s32;
@@ -1107,7 +1108,8 @@ HandleGridKeys :: (editor: *Editor, key: s32, control: bool, typed: []u8, typed_
         editor.edit_run = 0
         ChangeEdit(editor, EditTyping, 0, cast(s32)TextUntilNul(editor.edit[:]).count, TextView(typed[0:typed_length]))
     }
-    EnsureVisible(editor)
+    // Idle frames must preserve wheel scrolling independently of selection.
+    if key != 0 || typed_length > 0 { EnsureVisible(editor) }
 }
 
 StartEdit :: (editor: *Editor) {
@@ -1954,13 +1956,7 @@ EditorPrepareGrid :: (editor: *Editor, table: Rectangle, input: EditorInput) -> 
             if input.wheel < 0.0 { editor.scroll_row += 1 }
         }
     }
-    last_start: s32 = rows
-    tail_height: float32 = 0.0
-    while last_start > 0 && tail_height < editor.grid_body_height {
-        last_start -= 1
-        tail_height += GridRowHeight(editor, last_start)
-    }
-    if editor.scroll_row > last_start { editor.scroll_row = last_start }
+    if editor.scroll_row >= MaxRows { editor.scroll_row = MaxRows - 1 }
     if editor.scroll_row < 0 { editor.scroll_row = 0 }
 
     if rows < editor.scroll_row + editor.visible_rows { rows = editor.scroll_row + editor.visible_rows }
@@ -2082,8 +2078,8 @@ EditorReadGridCell :: (editor: *Editor, table: Rectangle, grid: EditorGrid, row:
         else if LooksNumeric(text) { align = 2 }
         if cell.style.font_size > 0.0 {
             font_size = cast(s32)(cell.style.font_size * 1.33 + 0.5)
-            if font_size < 11 { font_size = 11 }
-            if font_size > 22 { font_size = 22 }
+            if font_size < 6 { font_size = 6 }
+            if font_size > 96 { font_size = 96 }
         }
     } else if grid.is_ods {
         fg = AutoContrastInk(fill)
@@ -2200,7 +2196,17 @@ EditorHandleGridPointer :: (editor: *Editor, table: Rectangle, grid: EditorGrid,
             editor.edit_focused = false
             if editor.selection_axis != 1 || row < first_row || row > last_row { SelectCell(editor, row, editor.selected_column) }
             editor.selection_axis = 1; editor.frames_since_click = 1000
-            editor.grid_menu_row = true; editor.grid_menu_open = true; editor.grid_menu_x = pointer.x; editor.grid_menu_y = pointer.y
+            editor.grid_menu_row = true; editor.grid_menu_column=false; editor.grid_menu_open = true; editor.grid_menu_x = pointer.x; editor.grid_menu_y = pointer.y
+        }
+    }
+    if secondary.released && !editor.grid_menu_open && PointInBounds(pointer.x, pointer.y, table) && pointer.y < body.y && pointer.x >= body.x {
+        column:=GridColumnAt(editor,table,pointer.x)
+        if column<columns && column<editor.scroll_column+editor.visible_columns {
+            editor.edit_focused=false
+            if editor.selection_axis!=2 || column<first_column || column>last_column { SelectCell(editor,editor.selected_row,column) }
+            editor.selection_axis=2; editor.frames_since_click=1000
+            editor.grid_menu_row=false; editor.grid_menu_column=true
+            editor.grid_menu_open=true; editor.grid_menu_x=pointer.x; editor.grid_menu_y=pointer.y
         }
     }
     if secondary.released && !editor.grid_menu_open && PointInBounds(pointer.x, pointer.y, body) {
@@ -2213,6 +2219,7 @@ EditorHandleGridPointer :: (editor: *Editor, table: Rectangle, grid: EditorGrid,
             if !inside { SelectCell(editor, row, clicked) }
             editor.grid_menu_open = true
             editor.grid_menu_row = false
+            editor.grid_menu_column = false
             editor.grid_menu_x = pointer.x
             editor.grid_menu_y = pointer.y
         }
@@ -2430,6 +2437,17 @@ EditorGridCommands :: (editor: *Editor, items: []ContextMenu.ContextMenuItem) ->
         items[3].id = 11; items[3].label = "Hide rows"
         count = 4
     }
+    if editor.grid_menu_column {
+        items[0].id=8; items[0].label="Insert column before"
+        items[1].id=12; items[1].label="Insert column after"
+        items[2].id=9; items[2].label="Delete column"; items[2].disabled=false
+        items[3].separator=true
+        items[4].id=1; items[4].label="Cut"; items[4].separator=false
+        items[5].id=2; items[5].label="Copy"
+        items[6].id=3; items[6].label="Paste"; items[6].disabled=!EditorClipboardHasText()
+        items[7].id=4; items[7].label="Clear contents"
+        count=8
+    }
     return count
 }
 
@@ -2467,6 +2485,12 @@ GridCommand :: (editor: *Editor, id: s32) {
         Engine.WorkbookInsertColumn(editor.workbook, editor.sheet_index, editor.selected_column)
         Changed(editor)
     }
+    if id == 12 {
+        RecordChange(editor)
+        Engine.WorkbookInsertColumn(editor.workbook,editor.sheet_index,editor.selected_column+1)
+        editor.selected_column+=1; editor.range_column=editor.selected_column
+        Changed(editor)
+    }
     if id == 9 {
         RecordChange(editor)
         Engine.WorkbookDeleteColumn(editor.workbook, editor.sheet_index, editor.selected_column)
@@ -2475,6 +2499,19 @@ GridCommand :: (editor: *Editor, id: s32) {
 }
 
 #scope_export
+
+EditorFormatSelection :: (editor: *Editor, command: s32) {
+    if editor==null || editor.workbook==null { return }
+    first_row:=SelectionFirstRow(editor); last_row:=SelectionLastRow(editor)
+    first_col:=SelectionFirstColumn(editor); last_col:=SelectionLastColumn(editor)
+    if editor.selection_axis==1 { first_col=0; last_col=Max(0,Engine.WorkbookSheetColumns(editor.workbook,editor.sheet_index)-1) }
+    if editor.selection_axis==2 { first_row=0; last_row=Max(0,Engine.WorkbookSheetRows(editor.workbook,editor.sheet_index)-1) }
+    RecordChange(editor)
+    #if !#defined(KRYON_HOSTED_UI) {
+        if Engine.WorkbookFormatRange(editor.workbook,editor.sheet_index,first_row,first_col,last_row,last_col,command)!=0 { Changed(editor); return }
+    }
+    SetText(editor.status[:],"Formatting is unavailable for this document")
+}
 
 ColumnX :: (editor: *Editor, table: Rectangle, column: s32) -> float32 {
     x: float32 = table.x + Grid.GridRowHeaderWidth

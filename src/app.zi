@@ -233,12 +233,27 @@ DrawMenus :: (session: Session, viewport: Rectangle) {
     sheet[2] = Menu.MenuItem.{.id = 403, .label = "Next sheet", .disabled = EditorSheetIndex(editor) + 1 >= EditorSheetCount(editor)}
     sheet[3] = Menu.MenuItem.{.id = 404, .label = "Recalculate"}
     sheet[4] = Menu.MenuItem.{.id = 405, .label = "Create formula chart from selection"}
-    groups: [5]Menu.MenuGroup
+    formatting: [12]Menu.MenuItem
+    format_ids:=s32.[500,501,503,504,510,511,512,520,521,522,523,524]
+    format_labels:=string.["Bold","Italic","Increase font size","Decrease font size","Align left","Align center","Align right","General number","Two decimal places","USD currency","Percentage","Date"]
+    for i: 0..11 { formatting[i]=Menu.MenuItem.{id=format_ids[i],label=format_labels[i]} }
+    fonts: [8]Menu.MenuItem
+    font_ids:=s32.[550,551,552,560,561,562,563,564]
+    font_labels:=string.["Noto Sans","Noto Serif","DejaVu Sans Mono","10 pt","12 pt","14 pt","18 pt","24 pt"]
+    for i: 0..7 { fonts[i]=Menu.MenuItem.{id=font_ids[i],label=font_labels[i]} }
+    colors: [12]Menu.MenuItem
+    color_ids:=s32.[530,531,532,533,534,535,540,541,542,543,544,545]
+    color_labels:=string.["Text: black","Text: red","Text: green","Text: blue","Text: white","Text: purple","Clear cell fill","Fill: yellow","Fill: green","Fill: blue","Fill: purple","Fill: red"]
+    for i: 0..11 { colors[i]=Menu.MenuItem.{id=color_ids[i],label=color_labels[i]} }
+    groups: [8]Menu.MenuGroup
     groups[0] = Menu.MenuGroup.{"File", file[:file_count]}
     groups[1] = Menu.MenuGroup.{"Edit", edit_items[:]}
     groups[2] = Menu.MenuGroup.{"View", view[:]}
     groups[3] = Menu.MenuGroup.{"Insert", insert[:]}
     groups[4] = Menu.MenuGroup.{"Sheet", sheet[:]}
+    groups[5] = Menu.MenuGroup.{"Format", formatting[:]}
+    groups[6] = Menu.MenuGroup.{"Font", fonts[:]}
+    groups[7] = Menu.MenuGroup.{"Color", colors[:]}
     props: Menu.Props
     props.key = cast(u64)1300
     props.bounds = Rectangle.{viewport.x, viewport.y, viewport.width, MenuBarHeight}
@@ -250,11 +265,12 @@ DrawMenus :: (session: Session, viewport: Rectangle) {
     props.input.enter = menu_key == KeyEnter
     props.input.escape = menu_key == KeyEscape
     #if #defined(KRYON_HOSTED_UI) {
-        items: [9]ContextMenu.ContextMenuItem
+        items: [16]ContextMenu.ContextMenuItem
         id := View.DrawHostedMenu(session, props, groups[:], *menu_state, items[:])
     } else {
         id := DesktopMenuView.DrawMenu(session, props, groups[:], *menu_state)
     }
+    if id>=500 && id<=564 { EditorFormatSelection(editor,id) }
     if id == 101 { PickDocument(false) }
     if id == 102 { unused EditorSave(editor, true) }
     if id == 103 { PickDocument(true) }
