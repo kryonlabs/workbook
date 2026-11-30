@@ -19,6 +19,10 @@ import { Text } from "kryon/tsx/text";
 import { Image } from "kryon/tsx/image";
 import * as NativeImage from "kryon/image";
 
+import { Shape as Bold } from "mingcute/mingcute_regular_bold";
+import { Shape as Italic } from "mingcute/mingcute_regular_italic";
+import { Shape as TextColor } from "mingcute/mingcute_regular_text_color";
+import { Shape as CellFill } from "mingcute/mingcute_regular_paint";
 import { Shape as Save } from "mingcute/mingcute_regular_save_2";
 import { Shape as AddRow } from "mingcute/mingcute_extra_table_row_add";
 import { Shape as RemoveRow } from "mingcute/mingcute_extra_table_row_remove";
@@ -43,9 +47,9 @@ export interface EditorInputRegion {
 }
 
 function IconButton(session: Session, base: s32, id: s32, x: float32, y: float32,
-    icon: string, accent: boolean): boolean {
+    icon: string, accent: boolean, label: string = ""): boolean {
     const button: NativeButton.Props = {
-        id: base + id, icon_shape: icon, icon_only: true,
+        id: base + id, label: label, icon_shape: icon, icon_only: true,
         size: ControlSize.ControlSizeSmall, emphasis: ButtonEmphasis.ButtonEmphasisFilled,
         bounds: {x: x, y: y, width: 28.0, height: 28.0},
     };
@@ -71,21 +75,13 @@ function Toolbar(view: EditorRegion): void {
     const chartPressed = Button({session: session, props: chart});
     if (chartPressed) { Model.EditorCreateFormulaChart(editor); }
     if (view.bounds.width >= float32(600)) {
-        const bold: NativeButton.Props = {id: base + s32(1022), label: "B", size: ControlSize.ControlSizeSmall,
-            bounds: {x: x + float32(214), y: y, width: 28.0, height: 28.0}};
-        if (Button({session: session, props: bold})) { Model.EditorFormatSelection(editor, s32(500)); }
-        const italic: NativeButton.Props = {id: base + s32(1023), label: "I", size: ControlSize.ControlSizeSmall,
-            bounds: {x: x + float32(244), y: y, width: 28.0, height: 28.0}};
-        if (Button({session: session, props: italic})) { Model.EditorFormatSelection(editor, s32(501)); }
-        const textColor: NativeButton.Props = {id: base + s32(1020), label: "Text color", size: ControlSize.ControlSizeSmall,
-            bounds: {x: x + float32(278), y: y, width: 90.0, height: 28.0}};
-        if (Button({session: session, props: textColor})) {
-            editor.format_menu_kind = s32(1); editor.format_menu_x = textColor.bounds.x; editor.format_menu_y = y + float32(30);
+        if (IconButton(session, base, s32(1022), x + float32(214), y, Bold, false, "Bold")) { Model.EditorFormatSelection(editor, s32(500)); }
+        if (IconButton(session, base, s32(1023), x + float32(244), y, Italic, false, "Italic")) { Model.EditorFormatSelection(editor, s32(501)); }
+        if (IconButton(session, base, s32(1020), x + float32(278), y, TextColor, false, "Text color")) {
+            editor.format_menu_kind = s32(1); editor.format_menu_x = x + float32(278); editor.format_menu_y = y + float32(30);
         }
-        const fill: NativeButton.Props = {id: base + s32(1021), label: "Cell fill", size: ControlSize.ControlSizeSmall,
-            bounds: {x: x + float32(372), y: y, width: 78.0, height: 28.0}};
-        if (Button({session: session, props: fill})) {
-            editor.format_menu_kind = s32(2); editor.format_menu_x = fill.bounds.x; editor.format_menu_y = y + float32(30);
+        if (IconButton(session, base, s32(1021), x + float32(308), y, CellFill, false, "Cell fill")) {
+            editor.format_menu_kind = s32(2); editor.format_menu_x = x + float32(308); editor.format_menu_y = y + float32(30);
         }
     }
     if (view.bounds.width < float32(600)) {

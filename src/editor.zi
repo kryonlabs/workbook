@@ -206,10 +206,11 @@ Editor :: struct {
     fill_column: s32;
 
     // Last copied range, for formula reference relocation on paste.
+    copied_native: *void;
     copied_sheet: s32;
     copied_row: s32;
     copied_column: s32;
-    copied_text: [8192]u8;
+    copied_text: Vec(u8);
     copied_length: s32;
 
     // Workbook-level undo/redo.
@@ -262,7 +263,10 @@ Editor :: struct {
 EditorInitWithWorkbook :: (editor: *Editor, book: *Engine.Workbook, path: string, load_failed: bool = false) {
     #if !#defined(KRYON_HOSTED_UI) {
         PollNativeSave(editor,true)
+        Engine.WorkbookFreeClipboard(editor.copied_native)
+        editor.copied_native=null
     }
+    VecFree(editor.copied_text)
     ReleaseChartCache(editor)
     ClearUndoStacks(editor)
     if editor.workbook != null { Engine.WorkbookFree(editor.workbook) }
@@ -344,7 +348,10 @@ EditorDestroy :: (editor: *Editor) {
     if editor == null { return }
     #if !#defined(KRYON_HOSTED_UI) {
         PollNativeSave(editor,true)
+        Engine.WorkbookFreeClipboard(editor.copied_native)
+        editor.copied_native=null
     }
+    VecFree(editor.copied_text)
     ReleaseChartCache(editor)
     ClearUndoStacks(editor)
     if editor.workbook != null {
@@ -1097,7 +1104,7 @@ Min :: (a: s32, b: s32) -> s32 { return ifx a < b then a else b }
 Max :: (a: s32, b: s32) -> s32 { return ifx a > b then a else b }
 MinFloat :: (a: float32, b: float32) -> float32 { return ifx a < b then a else b }
 
-CopyCell :: (editor: *Editor) {
+CopyCell :: (editor: *Editor) -> bool {
     text: Vec(u8); defer { VecFree(text) }
     first_row := SelectionFirstRow(editor)
     last_row := SelectionLastRow(editor)
@@ -1112,30 +1119,54 @@ CopyCell :: (editor: *Editor) {
         }
     }
     copied := TextFromBytes(VecSlice(text, 0, text.count))
-    EditorClipboardSet(copied)
+    #if !#defined(KRYON_HOSTED_UI) {
+        Engine.WorkbookFreeClipboard(editor.copied_native)
+        editor.copied_native=Engine.WorkbookCopyRange(editor.workbook,editor.sheet_index,first_row,first_column,last_row,last_column)
+    }
     editor.copied_sheet = -1
-    if copied.count > editor.copied_text.count { return }
-    for at: 0..cast(s32)copied.count - 1 { editor.copied_text[at] = copied[at] }
+    #if !#defined(KRYON_HOSTED_UI) {
+        if editor.workbook.native!=null && editor.copied_native==null {
+            SetText(editor.status[:],"Cannot copy cell range")
+            return false
+        }
+    }
+    EditorClipboardSet(copied)
+    VecFree(editor.copied_text)
+    for byte: copied { unused VecPush(editor.copied_text,byte) }
     editor.copied_length = cast(s32)copied.count
     editor.copied_sheet = editor.sheet_index
     editor.copied_row = first_row
     editor.copied_column = first_column
+    return true
 }
 
 CutCell :: (editor: *Editor) {
-    CopyCell(editor)
+    if !CopyCell(editor) { return }
     editor.copied_sheet = -1
     ClearCell(editor)
 }
 
 PasteCells :: (editor: *Editor) {
-    clipboard_text: [8192]u8
-    text: string = EditorClipboardText(clipboard_text[:])
-    if text.count == 0 { return }
-    RecordChange(editor)
+    clipboard_text: Vec(u8); defer VecFree(clipboard_text)
+    limit:=Max(8192,editor.copied_length+1)
+    for at: 0..limit-1 { unused VecPush(clipboard_text,cast(u8)0) }
+    text: string = EditorClipboardText(VecSlice(clipboard_text,0,clipboard_text.count))
+    #if !#defined(KRYON_HOSTED_UI) {
+        if text.count==0 && !(editor.copied_native!=null && text==TextFromBytes(VecSlice(editor.copied_text,0,editor.copied_length))) { return }
+    } else { if text.count==0 { return } }
+    if !RecordChange(editor) { return }
     target_row: s32 = SelectionFirstRow(editor)
     target_column: s32 = SelectionFirstColumn(editor)
-    relocate: bool = editor.copied_sheet >= 0 && text == TextView(editor.copied_text[0:editor.copied_length])
+    relocate: bool = editor.copied_sheet >= 0 && text == TextFromBytes(VecSlice(editor.copied_text,0,editor.copied_length))
+    #if !#defined(KRYON_HOSTED_UI) {
+        if editor.copied_native!=null && text==TextFromBytes(VecSlice(editor.copied_text,0,editor.copied_length)) {
+            if Engine.WorkbookPasteRange(editor.workbook,editor.sheet_index,target_row,target_column,editor.copied_native)==0 {
+                SetText(editor.status[:],"Cannot paste cell range")
+                return
+            }
+            Changed(editor); return
+        }
+    }
     row: s32 = 0
     column: s32 = 0
     cell: [256]u8

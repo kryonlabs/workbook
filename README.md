@@ -95,7 +95,7 @@ A run that hangs is killed after `FUZZ_TIMEOUT` seconds (20 by default).
     Delete            clear the selected cell
     double click      edit the clicked cell in the formula bar
     right click       open cell, row-header or column-header actions
-    Ctrl+C/X/V        copy, cut, or paste cells through the system clipboard
+    Ctrl+C/X/V        copy, cut, or paste cells (styles retained inside Workbook)
     Ctrl+Z            undo; while a cell is edited, undo its typing word by word
     Ctrl+Y            redo (also Ctrl+Shift+Z)
     wheel             scroll rows, including beyond the last populated cell
@@ -103,8 +103,11 @@ A run that hangs is killed after `FUZZ_TIMEOUT` seconds (20 by default).
     Chart button       create a linked formula chart from a selected label/value range
 
 Formula cells show their calculated value in the grid and their source in the
-formula bar. The toolbar provides save and row/column insertion and deletion,
-with bold, italic, text color and cell fill controls directly in the top bar.
+formula bar. Imported cell ranges retain colors, fonts, borders, number formats and
+relative formulas when copied and pasted within Workbook. Plain text remains
+available on the system clipboard for other applications. The toolbar uses icons
+for bold, italic, text color and cell fill. It also provides save and row/column
+insertion and deletion.
 The sheet tabs at the bottom switch sheets. Cells accept text, numbers, or
 formulas in the Gnumeric expression language.
 

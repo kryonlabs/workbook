@@ -1723,3 +1723,49 @@ NativeChartRenderRgba :: (wb: *Workbook, index: s32, chart_index: s32, width: s3
     native_cairo_surface_destroy(surface)
     return ok
 }
+
+// Native cell regions snapshot contents and complete styles at copy time.
+#scope_file
+NativePasteTarget :: struct { sheet: *void; range: NativeRange; flags: s32; }
+NativeCellClipboard :: struct { region: *void; view: *void; sheet: *void; rows: s32; columns: s32; }
+NativeFn_copy_range :: #type (*void,*NativeRange) -> *void #c_call;
+NativeFn_paste_region :: #type (*void,*NativePasteTarget,*void) -> s32 #c_call;
+NativeFn_object_ref :: #type (*void) -> *void #c_call;
+native_copy_range: NativeFn_copy_range;
+native_paste_region: NativeFn_paste_region;
+native_cellregion_unref: NativeFn_release;
+native_object_ref: NativeFn_object_ref;
+
+#scope_export
+WorkbookCopyRange :: (wb: *Workbook,index: s32,r0: s32,c0: s32,r1: s32,c1: s32) -> *void {
+    if wb==null || wb.native==null || index<0 || index>=wb.sheet_count || r0<0 || c0<0 || r1<r0 || c1<c0 || r1>=WB_MAX_ROWS || c1>=WB_MAX_COLS { return null }
+    if !NativeResolve(cast(*void)*native_copy_range,"clipboard_copy_range") ||
+        !NativeResolve(cast(*void)*native_paste_region,"clipboard_paste_region") ||
+        !NativeResolve(cast(*void)*native_cellregion_unref,"cellregion_unref") ||
+        !NativeResolve(cast(*void)*native_object_ref,"g_object_ref") { return null }
+    sheet:=native_sheet(native_book(wb.native),index)
+    range:=NativeRange.{NativePosition.{c0,r0},NativePosition.{c1,r1}}
+    region:=native_copy_range(sheet,*range); if region==null { return null }
+    copy:=cast(*NativeCellClipboard)MemoryAllocateZeroed(1,size_of(NativeCellClipboard))
+    if copy==null { native_cellregion_unref(region); return null }
+    copy.region=region; copy.view=native_object_ref(wb.native); copy.sheet=native_object_ref(sheet)
+    copy.rows=r1-r0+1; copy.columns=c1-c0+1
+    return cast(*void)copy
+}
+WorkbookFreeClipboard :: (clipboard: *void) {
+    if clipboard==null { return }
+    copy:=cast(*NativeCellClipboard)clipboard
+    native_cellregion_unref(copy.region); native_release(copy.sheet); native_release(copy.view)
+    MemoryFree(clipboard)
+}
+WorkbookPasteRange :: (wb: *Workbook,index: s32,row: s32,col: s32,clipboard: *void) -> s32 {
+    if wb==null || wb.native==null || clipboard==null || index<0 || index>=wb.sheet_count || row<0 || col<0 { return 0 }
+    copy:=cast(*NativeCellClipboard)clipboard
+    if row+copy.rows>WB_MAX_ROWS || col+copy.columns>WB_MAX_COLS { return 0 }
+    target: NativePasteTarget; target.sheet=native_sheet(native_book(wb.native),index)
+    target.range=NativeRange.{NativePosition.{col,row},NativePosition.{col+copy.columns-1,row+copy.rows-1}}
+    // PASTE_ALL_CELL: contents, formats, comments and cell objects, without column widths.
+    target.flags=29
+    if native_paste_region(copy.region,*target,native_context)!=0 { return 0 }
+    return NativeRefresh(wb)
+}
