@@ -21,7 +21,7 @@ export function DrawCellLabel(session: Session, key: u64, bounds: Rectangle, tex
     };
     if (align === s32(1)) { label.align = TextAlign.TextAlignCenter; }
     else if (align === s32(2)) { label.align = TextAlign.TextAlignEnd; }
-    <Text children="" session={session} props={label}/>;
+    <Text session={session} props={label}/>;
 }
 
 // The read-only embeddable grid uses the same cell primitives as the editor.
