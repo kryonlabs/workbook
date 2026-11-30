@@ -70,6 +70,24 @@ function Toolbar(view: EditorRegion): void {
     };
     const chartPressed = Button({session: session, props: chart});
     if (chartPressed) { Model.EditorCreateFormulaChart(editor); }
+    if (view.bounds.width >= float32(600)) {
+        const bold: NativeButton.Props = {id: base + s32(1022), label: "B", size: ControlSize.ControlSizeSmall,
+            bounds: {x: x + float32(214), y: y, width: 28.0, height: 28.0}};
+        if (Button({session: session, props: bold})) { Model.EditorFormatSelection(editor, s32(500)); }
+        const italic: NativeButton.Props = {id: base + s32(1023), label: "I", size: ControlSize.ControlSizeSmall,
+            bounds: {x: x + float32(244), y: y, width: 28.0, height: 28.0}};
+        if (Button({session: session, props: italic})) { Model.EditorFormatSelection(editor, s32(501)); }
+        const textColor: NativeButton.Props = {id: base + s32(1020), label: "Text color", size: ControlSize.ControlSizeSmall,
+            bounds: {x: x + float32(278), y: y, width: 90.0, height: 28.0}};
+        if (Button({session: session, props: textColor})) {
+            editor.format_menu_kind = s32(1); editor.format_menu_x = textColor.bounds.x; editor.format_menu_y = y + float32(30);
+        }
+        const fill: NativeButton.Props = {id: base + s32(1021), label: "Cell fill", size: ControlSize.ControlSizeSmall,
+            bounds: {x: x + float32(372), y: y, width: 78.0, height: 28.0}};
+        if (Button({session: session, props: fill})) {
+            editor.format_menu_kind = s32(2); editor.format_menu_x = fill.bounds.x; editor.format_menu_y = y + float32(30);
+        }
+    }
     if (view.bounds.width < float32(600)) {
         const left = IconButton(session, base, s32(1006), x + float32(210), y, Left, false);
         const up = IconButton(session, base, s32(1007), x + float32(240), y, Up, false);
@@ -306,6 +324,15 @@ function GridMenu(session: Session, editor: NativeRef<Model.Editor>, escape: boo
     Model.EditorApplyGridCommand(editor, result);
 }
 
+function FormatMenu(session: Session, editor: NativeRef<Model.Editor>, escape: boolean): void {
+    if (editor.format_menu_kind === s32(0)) { return; }
+    const items: Model.EditorGridMenuItems = {};
+    const count = Model.EditorFormatCommands(editor, nativeSlice(items.items));
+    const props: NativeMenu.Props = {key: editor.key_base + u64(1201), open: true,
+        x: editor.format_menu_x, y: editor.format_menu_y, escape: escape};
+    const result = ContextMenu({session: session, props: props, items: nativeSlice(items.items, s32(0), count)});
+    Model.EditorApplyFormatCommand(editor, result);
+}
 function EditorStatus(view: EditorRegion): void {
     const bounds = view.bounds;
     const text = TextUntilNul(nativeSlice(view.editor.status));
@@ -330,6 +357,7 @@ export function WorkbookEditor(view: EditorInputRegion): boolean {
     <CellGrid session={session} editor={editor} bounds={bounds} input={state.input}/>;
     <SheetTabs session={session} editor={editor} bounds={bounds} input={state.input}/>;
     GridMenu(session, editor, state.key === KeyEscape);
+    FormatMenu(session, editor, state.key === KeyEscape);
     Model.EditorAutosave(editor);
     <EditorStatus session={session} editor={editor} bounds={bounds}/>;
     Model.EditorFinishFrame(editor, state.input.pointer);

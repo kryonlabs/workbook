@@ -177,6 +177,9 @@ WorkbookAddSheet :: (book: *Workbook, name: string) -> s32 {
     return ifx OK(Request("add-sheet", book, 0, 0, 0, name)) then 1 else 0
 }
 WorkbookSheetCount :: (book: *Workbook) -> s32 { return book.sheets }
+WorkbookEvaluateChanged :: (book: *Workbook) { WorkbookEvaluate(book) }
+WorkbookSnapshot :: (book: *Workbook) -> *Workbook { return WorkbookClone(book) }
+WorkbookRestoreSnapshot :: (book: *Workbook) -> s32 { return 1 }
 WorkbookCellCount :: (book: *Workbook) -> s32 { return book.cells }
 Meta :: (book: *Workbook, sheet: s32) {
     if meta_id != book.id || meta_sheet != sheet { unused Request("info", book, sheet) }
@@ -192,6 +195,11 @@ WorkbookSetRowsHidden :: (book: *Workbook, sheet: s32, first: s32, last: s32, hi
     bytes: Vec(u8)
     BuilderPrint(*bytes, ",\"last\":%,\"hidden\":%", last, hidden)
     return ifx OK(Request("set-rows-hidden", book, sheet, first, 0, "", BuilderFinish(bytes))) then 1 else 0
+}
+WorkbookEditStructure :: (book: *Workbook,sheet: s32,at: s32,count: s32,rows: bool,insert: bool) -> s32 {
+    operation:=ifx rows then (ifx insert then "insert-row" else "delete-row") else (ifx insert then "insert-column" else "delete-column")
+    for i: 0..count-1 { if !OK(Request(operation,book,sheet,ifx rows then at else 0,ifx rows then 0 else at)) { return 0 } }
+    return 1
 }
 WorkbookInsertRow :: (book: *Workbook, sheet: s32, row: s32) { unused Request("insert-row", book, sheet, row) }
 WorkbookDeleteRow :: (book: *Workbook, sheet: s32, row: s32) { unused Request("delete-row", book, sheet, row) }

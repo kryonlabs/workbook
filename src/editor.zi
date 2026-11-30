@@ -51,6 +51,12 @@ View :: #import "editor_view";
     SyncFile :: (descriptor: s32) -> s32 #foreign libc "fsync";
     RenameFile :: (source: *u8, destination: *u8) -> s32 #foreign libc "rename";
     RemoveFile :: (path: *u8) -> s32 #foreign libc "unlink";
+    SaveFork :: () -> s32 #foreign libc "fork";
+    SaveExec :: (path: *u8,args: **u8) -> s32 #foreign libc "execv";
+    SaveExit :: (code: s32) #foreign libc "_exit";
+    SaveWait :: (pid: s32,status: *s32,flags: s32) -> s32 #foreign libc "waitpid";
+    SaveReadlink :: (path: *u8,out: *u8,capacity: u64) -> s64 #foreign libc "readlink";
+    SaveOpen :: (path: *u8,flags: s32) -> s32 #foreign libc "open";
     TimeSpec :: struct { seconds: s64; nanoseconds: s64; }
     ClockTime :: (clock: s32, value: *TimeSpec) -> s32 #foreign libc "clock_gettime";
 }
@@ -160,6 +166,11 @@ Editor :: struct {
     autosave: bool;
     save_retry_at: s64;
     save_count: u64;
+    save_pid: s32;
+    save_revision: u64;
+    save_input: [4160]u8;
+    save_output: [4160]u8;
+    save_target: [4096]u8;
     change_count: u64;
 
     // Keyboard focus for host cooperation: only focused editors take keys.
@@ -217,6 +228,9 @@ Editor :: struct {
     edit_run_at: s32;
 
     // Grid context menu and layout metrics.
+    format_menu_kind: s32;
+    format_menu_x: float32;
+    format_menu_y: float32;
     grid_menu_open: bool;
     grid_menu_x: float32;
     grid_menu_y: float32;
@@ -246,6 +260,9 @@ Editor :: struct {
 // Initializes a caller-owned, zero-initialized Editor struct with an existing
 // Workbook and path. EditorDestroy releases its workbook without freeing it.
 EditorInitWithWorkbook :: (editor: *Editor, book: *Engine.Workbook, path: string, load_failed: bool = false) {
+    #if !#defined(KRYON_HOSTED_UI) {
+        PollNativeSave(editor,true)
+    }
     ReleaseChartCache(editor)
     ClearUndoStacks(editor)
     if editor.workbook != null { Engine.WorkbookFree(editor.workbook) }
@@ -296,6 +313,7 @@ EditorInitWithWorkbook :: (editor: *Editor, book: *Engine.Workbook, path: string
     editor.edit_redo_count = 0
     editor.edit_run = 0
     editor.edit_run_at = 0
+    editor.format_menu_kind=0
     editor.grid_menu_open = false
     editor.visible_rows = 16
     editor.visible_columns = 8
@@ -324,6 +342,9 @@ EditorInitWithWorkbook :: (editor: *Editor, book: *Engine.Workbook, path: string
 // Releases all workbooks owned by a caller-owned Editor without freeing editor itself.
 EditorDestroy :: (editor: *Editor) {
     if editor == null { return }
+    #if !#defined(KRYON_HOSTED_UI) {
+        PollNativeSave(editor,true)
+    }
     ReleaseChartCache(editor)
     ClearUndoStacks(editor)
     if editor.workbook != null {
@@ -378,6 +399,8 @@ EditorDestroy :: (editor: *Editor) {
 }
 
 // ----------------------------------------------------------------- queries
+
+EditorExternalChange :: (editor: *Editor) { if editor!=null { Changed(editor) } }
 
 EditorDirty :: (editor: *Editor) -> bool {
     if editor == null { return false }
@@ -548,6 +571,11 @@ EditorSave :: (editor: *Editor, finish_edit: bool = true) -> bool {
     }
     path: string = TextUntilNul(editor.data_path[:])
     if path.count == 0 { return false }
+    #if !#defined(KRYON_HOSTED_UI) {
+        pending:=editor.save_pid>0
+        PollNativeSave(editor,true)
+        if pending && !editor.dirty { return true }
+    }
     #if #defined(KRYON_HOSTED_UI) {
         if Engine.WorkbookWriteGnumeric(editor.workbook, Engine.CText(path)) != 0 {
             editor.dirty = false
@@ -599,6 +627,9 @@ EditorSave :: (editor: *Editor, finish_edit: bool = true) -> bool {
 // Saves a copy to a new path and switches the editor's path on success.
 EditorSaveAs :: (editor: *Editor, path: string) -> bool {
     if editor == null || path.count == 0 || path.count >= 4096 { return false }
+    #if !#defined(KRYON_HOSTED_UI) {
+        PollNativeSave(editor,true)
+    }
     old_path: [4096]u8
     old_directory: [4096]u8
     SetText(old_path[:], TextUntilNul(editor.data_path[:]))
@@ -742,6 +773,9 @@ EditorSelectSheet :: (editor: *Editor, index: s32) {
 
 EditorRecalculate :: (editor: *Editor) {
     if editor == null || editor.workbook == null { return }
+    #if !#defined(KRYON_HOSTED_UI) {
+        if editor.workbook.native!=null { Engine.WorkbookEvaluate(editor.workbook) }
+    }
     Changed(editor)
 }
 
@@ -780,7 +814,7 @@ EditorPrepareFrame :: (bounds: Rectangle, editor: *Editor, input: EditorInput, s
             if in_bounds {
                 editor.focused = true
                 handled = true
-            } else if !editor.grid_menu_open {
+            } else if !editor.grid_menu_open && editor.format_menu_kind==0 {
                 if editor.edit_focused {
                     CommitCell(editor)
                     EndEdit(editor)
@@ -849,14 +883,23 @@ EditorPrepareFrame :: (bounds: Rectangle, editor: *Editor, input: EditorInput, s
 }
 
 EditorApplyGridKeys :: (editor: *Editor, state: *EditorFrameState) {
-    if !state.was_editing && editor.focused && !state.input.blocked {
+    if !state.was_editing && editor.focused && !state.input.blocked && editor.format_menu_kind==0 {
         HandleGridKeys(editor, state.key, state.control, state.typed[:], state.typed_length)
     }
 }
 
 EditorAutosave :: (editor: *Editor) {
+    #if !#defined(KRYON_HOSTED_UI) {
+        PollNativeSave(editor,false)
+        if editor.save_pid>0 { return }
+    }
     if editor.autosave && editor.dirty && editor.data_path[0] != 0 &&
     MonotonicMilliseconds() >= editor.save_retry_at {
+        #if !#defined(KRYON_HOSTED_UI) {
+            if IsOdsPath(TextUntilNul(editor.data_path[:])) {
+                StartNativeSave(editor); return
+            }
+        }
         unused EditorSave(editor, false)
     }
 }
@@ -928,6 +971,65 @@ FileName :: (path: string) -> string {
     }
 } else {
     MonotonicMilliseconds :: () -> s64 { return cast(s64)(AppNow() * 1000.0) }
+}
+
+#if !#defined(KRYON_HOSTED_UI) {
+    // A short-lived cell process writes the immutable native stream. The UI
+    // continues editing while ODS compression and chart serialization run.
+    CleanupNativeSave :: (editor: *Editor) {
+        if editor.save_input[0]!=0 { unused RemoveFile(*editor.save_input[0]) }
+        if editor.save_output[0]!=0 { unused RemoveFile(*editor.save_output[0]) }
+        editor.save_input[0]=0; editor.save_output[0]=0; editor.save_target[0]=0
+        editor.save_pid=0
+    }
+    NativeSaveFailure :: (editor: *Editor) {
+        CleanupNativeSave(editor); editor.dirty=true
+        editor.save_retry_at=MonotonicMilliseconds()+2000
+        SetText(editor.status[:],"Could not autosave workbook")
+    }
+    PollNativeSave :: (editor: *Editor,wait: bool) {
+        if editor.save_pid<=0 { return }
+        status: s32
+        result:=SaveWait(editor.save_pid,*status,ifx wait then 0 else 1)
+        if result==0 { return }
+        if result<0 || status!=0 || TextUntilNul(editor.save_target[:])!=TextUntilNul(editor.data_path[:]) { NativeSaveFailure(editor); return }
+        descriptor:=SaveOpen(*editor.save_output[0],0)
+        if descriptor<0 { NativeSaveFailure(editor); return }
+        saved:=SyncFile(descriptor)==0; if CloseFile(descriptor)!=0 { saved=false }
+        if saved { saved=RenameFile(*editor.save_output[0],*editor.save_target[0])==0 }
+        if !saved { NativeSaveFailure(editor); return }
+        editor.save_count+=1
+        if editor.change_count==editor.save_revision { editor.dirty=false; editor.save_retry_at=0 }
+        if TextUntilNul(editor.status[:])=="Saving…" { editor.status[0]=0 }; CleanupNativeSave(editor)
+    }
+    StartNativeSave :: (editor: *Editor) {
+        if !EnsureDataDirectory(editor) { NativeSaveFailure(editor); return }
+        executable: [4096]u8
+        n:=SaveReadlink(cast(*u8)Engine.CText("/proc/self/exe"),*executable[0],4095)
+        if n<=0 { NativeSaveFailure(editor); return }; executable[n]=0
+        end:=cast(s32)n; while end>0 && executable[end-1]!=47 { end-=1 }
+        executable[end]=0; AppendText(executable[:],"cell")
+        if PathAccess(*executable[0],1)!=0 { NativeSaveFailure(editor); return }
+        SetText(editor.save_target[:],TextUntilNul(editor.data_path[:]))
+        SetText(editor.save_input[:],TextUntilNul(editor.data_path[:]))
+        AppendText(editor.save_input[:],".autosave-XXXXXX")
+        input:=MakeTemporaryFile(*editor.save_input[0])
+        if input<0 { NativeSaveFailure(editor); return }
+        unused CloseFile(input)
+        if Engine.WorkbookWriteGnumeric(editor.workbook,cast(*s8)*editor.save_input[0])==0 { NativeSaveFailure(editor); return }
+        SetText(editor.save_output[:],TextUntilNul(editor.data_path[:]))
+        AppendText(editor.save_output[:],".tmp-XXXXXX")
+        output:=MakeTemporaryFile(*editor.save_output[0])
+        if output<0 { NativeSaveFailure(editor); return }; unused CloseFile(output)
+        args: [5]*u8
+        args[0]=*executable[0]; args[1]=cast(*u8)Engine.CText("copy-ods")
+        args[2]=*editor.save_input[0]; args[3]=*editor.save_output[0]; args[4]=null
+        editor.save_revision=editor.change_count
+        child:=SaveFork()
+        if child==0 { unused SaveExec(*executable[0],*args[0]); SaveExit(127) }
+        if child<0 { NativeSaveFailure(editor); return }
+        editor.save_pid=child; SetText(editor.status[:],"Saving…")
+    }
 }
 
 // ----------------------------------------------------------------- editing
@@ -1218,6 +1320,9 @@ UndoCommand :: (editor: *Editor) {
     if editor.edit_focused { EndEdit(editor) }
     FinishEditStep(editor)
     if editor.undo_count == 0 { return }
+    if Engine.WorkbookRestoreSnapshot(editor.undo_steps[editor.undo_count-1].book)==0 {
+        SetText(editor.status[:],"Could not restore undo state"); return
+    }
     editor.undo_count -= 1
     editor.redo_steps[editor.redo_count] = PutState(editor, editor.undo_steps[editor.undo_count])
     editor.redo_count += 1
@@ -1228,19 +1333,22 @@ RedoCommand :: (editor: *Editor) {
     if editor.redo_count == 0 { return }
     if editor.edit_focused { EndEdit(editor) }
     FinishEditStep(editor)
+    if Engine.WorkbookRestoreSnapshot(editor.redo_steps[editor.redo_count-1].book)==0 {
+        SetText(editor.status[:],"Could not restore redo state"); return
+    }
     editor.redo_count -= 1
     editor.undo_steps[editor.undo_count] = PutState(editor, editor.redo_steps[editor.redo_count])
     editor.undo_count += 1
 }
 
-RecordChange :: (editor: *Editor) {
+RecordChange :: (editor: *Editor) -> bool {
     FinishEditStep(editor)
-    PushUndo(editor)
+    return PushUndo(editor)
 }
 
-PushUndo :: (editor: *Editor) {
-    copy: *Engine.Workbook = Engine.WorkbookClone(editor.workbook)
-    if copy == null { return }
+PushUndo :: (editor: *Editor) -> bool {
+    copy: *Engine.Workbook = Engine.WorkbookSnapshot(editor.workbook)
+    if copy == null { return false }
     while editor.redo_count > 0 {
         editor.redo_count -= 1
         Engine.WorkbookFree(editor.redo_steps[editor.redo_count].book)
@@ -1255,6 +1363,7 @@ PushUndo :: (editor: *Editor) {
         cells -= Engine.WorkbookCellCount(editor.undo_steps[0].book)
         DropOldestUndo(editor)
     }
+    return true
 }
 
 DropOldestUndo :: (editor: *Editor) {
@@ -1429,7 +1538,7 @@ CreateFormulaChart :: (editor: *Editor) {
 }
 
 Changed :: (editor: *Editor) {
-    Engine.WorkbookEvaluate(editor.workbook)
+    Engine.WorkbookEvaluateChanged(editor.workbook)
     editor.dirty = true
     editor.save_retry_at = 0
     editor.change_count += 1
@@ -2114,7 +2223,7 @@ EditorHandleGridPointer :: (editor: *Editor, table: Rectangle, grid: EditorGrid,
     hit_column: s32 = GridColumnAt(editor, table, pointer.x)
     on_cell: bool = PointInBounds(pointer.x, pointer.y, body) && hit_row < rows &&
     hit_row < editor.scroll_row + editor.visible_rows && hit_column < columns && hit_column < editor.scroll_column + editor.visible_columns
-    if pointer.pressed && !editor.grid_menu_open {
+    if pointer.pressed && !editor.grid_menu_open && editor.format_menu_kind==0 {
         handle: Rectangle = FillHandleBounds(editor, table)
         if PointInBounds(pointer.x, pointer.y, table) && pointer.y >= body.y && RowHidden(editor, hit_row) {
             SetRowsHidden(editor, hit_row, hit_row, false)
@@ -2464,42 +2573,36 @@ GridCommand :: (editor: *Editor, id: s32) {
     if id == 3 { PasteCells(editor) }
     if id == 4 { ClearCell(editor) }
     if id == 11 { SetRowsHidden(editor, SelectionFirstRow(editor), SelectionLastRow(editor), true) }
-    if id == 6 {
-        RecordChange(editor)
-        Engine.WorkbookInsertRow(editor.workbook, editor.sheet_index, editor.selected_row)
-        Changed(editor)
-    }
-    if id == 10 {
-        RecordChange(editor)
-        Engine.WorkbookInsertRow(editor.workbook, editor.sheet_index, editor.selected_row + 1)
-        editor.selected_row += 1
-        Changed(editor)
-    }
-    if id == 7 {
-        RecordChange(editor)
-        Engine.WorkbookDeleteRow(editor.workbook, editor.sheet_index, editor.selected_row)
-        Changed(editor)
-    }
-    if id == 8 {
-        RecordChange(editor)
-        Engine.WorkbookInsertColumn(editor.workbook, editor.sheet_index, editor.selected_column)
-        Changed(editor)
-    }
-    if id == 12 {
-        RecordChange(editor)
-        Engine.WorkbookInsertColumn(editor.workbook,editor.sheet_index,editor.selected_column+1)
-        editor.selected_column+=1; editor.range_column=editor.selected_column
-        Changed(editor)
-    }
-    if id == 9 {
-        RecordChange(editor)
-        Engine.WorkbookDeleteColumn(editor.workbook, editor.sheet_index, editor.selected_column)
-        Changed(editor)
+    if id==6 || id==7 || id==8 || id==9 || id==10 || id==12 {
+        rows:=id==6 || id==7 || id==10; insert:=id!=7 && id!=9
+        at:=ifx rows then editor.selected_row else editor.selected_column
+        count: s32=1
+        if rows && editor.selection_axis==1 { at=SelectionFirstRow(editor); count=SelectionLastRow(editor)-at+1 }
+        if !rows && editor.selection_axis==2 { at=SelectionFirstColumn(editor); count=SelectionLastColumn(editor)-at+1 }
+        if id==10 || id==12 { at+=count }
+        if !RecordChange(editor) { SetText(editor.status[:],"Could not record undo; operation not applied"); return }
+        if Engine.WorkbookEditStructure(editor.workbook,editor.sheet_index,at,count,rows,insert)==0 {
+            editor.undo_count-=1; Engine.WorkbookFree(editor.undo_steps[editor.undo_count].book)
+            SetText(editor.status[:],ifx insert then "Could not insert the selected rows or columns" else "Could not delete the selected rows or columns")
+            return
+        }
+        if rows { editor.selected_row=at; editor.range_row=at } else { editor.selected_column=at; editor.range_column=at }
+        editor.status[0]=0; Changed(editor)
     }
 }
 
 #scope_export
 
+EditorFormatCommands :: (editor: *Editor,items: []ContextMenu.ContextMenuItem) -> s32 {
+    labels:=string.["Black","Red","Green","Blue","White","Purple"]
+    fills:=string.["Clear fill","Yellow","Green","Blue","Purple","Red"]
+    for i: 0..5 { items[i].id=cast(s32)((ifx editor.format_menu_kind==1 then 530 else 540)+i); items[i].label=ifx editor.format_menu_kind==1 then labels[i] else fills[i] }
+    return 6
+}
+EditorApplyFormatCommand :: (editor: *Editor,result: ContextMenu.ContextMenuResult) {
+    if !result.open { editor.format_menu_kind=0 }
+    if result.activated_id!=0 { editor.format_menu_kind=0; EditorFormatSelection(editor,result.activated_id) }
+}
 EditorFormatSelection :: (editor: *Editor, command: s32) {
     if editor==null || editor.workbook==null { return }
     first_row:=SelectionFirstRow(editor); last_row:=SelectionLastRow(editor)

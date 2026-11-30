@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep large imported workbooks responsive during row/column deletion and hiding: load cell values on demand, retain lightweight undo snapshots, avoid duplicate recalculation and perform ODS autosave in a managed writer process. Delete selected row or column ranges together and report native failures.
+- Add visible text color and cell fill toolbar controls. Refresh owned pension security quotes together with Geld startup exchange rates.
+
 - Scroll past the last populated row without snapping back. Add column-header context actions for inserting and deleting columns, plus Format, Font and Color menus that preserve formulas and other cell styles when saved.
 
 - Preserve optional ODS decimal places, including inherited column formats, across opening and saving. Display quantities without trailing decimal zeros while preserving explicit money formats.

@@ -3,6 +3,7 @@
 //   cell eval FILE [-o OUT.csv]       evaluate and export the first sheet as CSV
 //   cell csv2gnm IN.csv OUT.gnumeric  import CSV, write a .gnumeric file
 //   cell copy IN OUT.gnumeric         load any supported file, write .gnumeric
+//   cell copy-ods IN OUT              load any supported file, write ODS
 //   cell gnm2csv IN.gnumeric OUT.csv  load .gnumeric, evaluate, export CSV
 //   cell info FILE                    sheet names and dimensions
 #import "engine"
@@ -33,6 +34,7 @@ main :: (argc: s32, argv: **s8) -> s32 {
     if Is(command, "info") && argc == 3 {
         return Info(argv[2])
     }
+    if Is(command,"copy-ods") && argc==4 { return Convert(argv[2],argv[3],true) }
     if Is(command, "copy") && argc == 4 {
         return Convert(argv[2], argv[3])
     }
@@ -57,6 +59,7 @@ main :: (argc: s32, argv: **s8) -> s32 {
 
 Usage :: () {
     WriteLiteral(StandardError, "usage: cell eval FILE [-o OUT.csv]\n")
+    WriteLiteral(StandardError, "       cell copy-ods IN OUT\n")
     WriteLiteral(StandardError, "       cell csv2gnm IN.csv OUT.gnumeric\n")
     WriteLiteral(StandardError, "       cell gnm2csv IN.gnumeric OUT.csv\n")
     WriteLiteral(StandardError, "       cell info FILE\n")
@@ -86,12 +89,12 @@ Evaluate :: (input: *s8, output: *s8) -> s32 {
     return 0
 }
 
-Convert :: (input: *s8, output: *s8) -> s32 {
+Convert :: (input: *s8, output: *s8,force_ods: bool=false) -> s32 {
     workbook: *Workbook = Load(input)
     if workbook == null { return 1 }
     length: s64 = 0
     while output[length] != 0 { length += 1 }
-    is_ods: bool = length >= 4 && TextCompareFoldLiteral(*output[length - 4], ".ods") == 0
+    is_ods: bool = force_ods || length >= 4 && TextCompareFoldLiteral(*output[length - 4], ".ods") == 0
     ok: s32 = ifx is_ods then WorkbookWriteOds(workbook, output) else WorkbookWriteGnumeric(workbook, output)
     if ok == 0 {
         Fail("cannot write ", output)

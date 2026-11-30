@@ -52,6 +52,7 @@ Sheet :: struct {
     cells: *Cell
     cell_count: s32
     cell_cap: s32
+    native_cell_count: s32
     hidden_rows: *s32
     hidden_count: s32
     hidden_cap: s32
@@ -62,6 +63,9 @@ Sheet :: struct {
 Workbook :: struct {
     native: *void
     native_format: s32
+    native_snapshot: *void
+    native_snapshot_uri: *s8
+    native_snapshot_cells: s32
     sheets: *Sheet
     sheet_count: s32
     sheet_cap: s32
@@ -406,6 +410,8 @@ WorkbookFree :: (wb: *Workbook) {
         i += 1
     }
     NativeClose(wb.native)
+    NativeClose(wb.native_snapshot)
+    MemoryFree(cast(*void)wb.native_snapshot_uri)
     MemoryFree(cast(*void)wb.sheets)
     MemoryFree(cast(*void)wb)
 }
@@ -480,12 +486,35 @@ WorkbookClone :: (wb: *Workbook) -> *Workbook {
     return copy
 }
 
+// Undo retains an immutable native document stream. Parse it only when the
+// owner actually undoes; recording a small edit must not reload 49 sheets.
+WorkbookSnapshot :: (wb: *Workbook) -> *Workbook {
+    if wb.native == null { return WorkbookClone(wb) }
+    copy:=WorkbookNew(); if copy==null { return null }
+    copy.native_snapshot=NativeCreateSnapshot(wb.native)
+    if copy.native_snapshot==null { WorkbookFree(copy); return null }
+    copy.native_snapshot_uri=NativeSnapshotUri(wb.native)
+    copy.native_snapshot_cells=WorkbookCellCount(wb)
+    copy.native_format=wb.native_format
+    return copy
+}
+WorkbookRestoreSnapshot :: (wb: *Workbook) -> s32 {
+    if wb.native_snapshot==null { return 1 }
+    view:=NativeRestoreStream(wb.native_snapshot,wb.native_snapshot_uri)
+    if view==null { return 0 }
+    wb.native=view
+    NativeClose(wb.native_snapshot); wb.native_snapshot=null
+    MemoryFree(cast(*void)wb.native_snapshot_uri); wb.native_snapshot_uri=null
+    return NativeRefresh(wb)
+}
+
 // How many cells the workbook holds, over all its sheets.
 WorkbookCellCount :: (wb: *Workbook) -> s32 {
+    if wb.native_snapshot!=null { return wb.native_snapshot_cells }
     count: s32 = 0
     i: s32 = 0
     while i < wb.sheet_count {
-        count += wb.sheets[i].cell_count
+        count += ifx wb.native!=null then wb.sheets[i].native_cell_count else wb.sheets[i].cell_count
         i += 1
     }
     return count
@@ -2462,6 +2491,19 @@ WorkbookDeleteColumn :: (wb: *Workbook, sheet_index: s32, col: s32) -> s32 {
     return SheetDeleteColumn(*wb.sheets[sheet_index], col)
 }
 
+WorkbookEditStructure :: (wb: *Workbook,sheet: s32,at: s32,count: s32,rows: bool,insert: bool) -> s32 {
+    limit:=ifx rows then WB_MAX_ROWS else WB_MAX_COLS
+    if sheet<0 || sheet>=wb.sheet_count || at<0 || count<1 || at>=limit || count>limit-at { return 0 }
+    if wb.native!=null { return NativeShift(wb,sheet,at,rows,insert,count) }
+    for i: 0..count-1 {
+        if rows { if insert { WorkbookInsertRow(wb,sheet,at) } else { WorkbookDeleteRow(wb,sheet,at) } }
+        else { if insert { WorkbookInsertColumn(wb,sheet,at) } else { WorkbookDeleteColumn(wb,sheet,at) } }
+    }
+    return 1
+}
+
+// Native mutations have already recalculated and invalidated their source cache.
+WorkbookEvaluateChanged :: (wb: *Workbook) { if wb.native==null { WorkbookEvaluate(wb) } }
 WorkbookEvaluate :: (wb: *Workbook) {
     if wb.native != null { unused NativeRefresh(wb); return }
     i: s32 = 0
@@ -29682,7 +29724,7 @@ WorkbookCellText :: (wb: *Workbook, index: s32, row: s32, col: s32) -> *s8 {
     if index < 0 || index >= wb.sheet_count {
         return CText("")
     }
-    cell = CellAt(*wb.sheets[index], row, col)
+    cell = ifx wb.native!=null then NativeCachedCell(wb,index,row,col) else CellAt(*wb.sheets[index], row, col)
     if cell == null {
         return CText("")
     }

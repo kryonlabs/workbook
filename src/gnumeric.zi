@@ -104,6 +104,10 @@ NativeFn_sheet :: #type (*void, s32) -> *void #c_call;
 native_sheet: NativeFn_sheet;
 NativeFn_positions :: #type (*void, s32) -> *NativeArray #c_call;
 native_positions: NativeFn_positions;
+NativeFn_extent :: #type (*void,s32,s32) -> NativeRange #c_call;
+native_extent: NativeFn_extent;
+NativeFn_cells_count :: #type (*void) -> u32 #c_call;
+native_cells_count: NativeFn_cells_count;
 NativeFn_cell :: #type (*void, s32, s32) -> *void #c_call;
 native_cell: NativeFn_cell;
 NativeFn_fetch :: #type (*void, s32, s32) -> *void #c_call;
@@ -928,6 +932,8 @@ NativeReady :: () -> bool {
         ok = ok && NativeResolve(cast(*void)*native_sheet_count, "workbook_sheet_count")
         ok = ok && NativeResolve(cast(*void)*native_sheet, "workbook_sheet_by_index")
         ok = ok && NativeResolve(cast(*void)*native_positions, "sheet_cell_positions")
+        ok = ok && NativeResolve(cast(*void)*native_extent, "sheet_get_extent")
+        ok = ok && NativeResolve(cast(*void)*native_cells_count, "sheet_cells_count")
         ok = ok && NativeResolve(cast(*void)*native_cell, "sheet_cell_get")
         ok = ok && NativeResolve(cast(*void)*native_fetch, "sheet_cell_fetch")
         ok = ok && NativeResolve(cast(*void)*native_source, "gnm_cell_get_entered_text")
@@ -1181,56 +1187,51 @@ NativeClone :: (view: *void) -> *void {
     return copy
 }
 
+// The native document already owns all cell sources and computed values.
+// Keep only sheet metadata eagerly; cache a source when it is requested.
 NativeRefresh :: (wb: *Workbook) -> s32 {
-    // All model text is owned by Workbook; native pointers never outlive a
-    // call. Rebuilding also picks up dependencies changed by an edit.
     for i: 0..wb.sheet_count - 1 { SheetFree(*wb.sheets[i]) }
-    wb.sheet_count = 0
-    book: *void = native_book(wb.native)
-    native_recalculate(book)
-    count: s32 = native_sheet_count(book)
-    index: s32 = 0
-    while index < count {
-        source: *void = native_sheet(book, index)
-        name: *s8
-        native_get_name(source, CText("name"), *name, null)
-        sheet: *Sheet = WorkbookPushSheet(wb, name)
-        native_free(cast(*void)name)
-        if sheet == null { return 0 }
-        positions: *NativeArray = native_positions(source, 0)
-        if positions != null {
-            at: u32 = 0
-            while at < positions.count {
-                position: *NativePosition = cast(*NativePosition)positions.data[at]
-                node: *void = native_cell(source, position.col, position.row)
-                cell: *Cell = CellObtain(sheet, position.row, position.col)
-                if cell != null && node != null {
-                    cell.text = native_source(node)
-                    value: *void = native_value(node)
-                    kind: s32 = native_value_type(value)
-                    cell.kind = ifx cell.text != null && cell.text[0] == 61 then CELL_FORMULA else CELL_LITERAL
-                    cell.computed = 1
-                    if kind == 20 || kind == 40 {
-                        cell.cached_kind = ifx kind == 20 then VAL_BOOL else VAL_FLOAT
-                        cell.cached_number = native_number(value)
-                    } else if kind == 50 {
-                        cell.cached_kind = VAL_ERROR
-                        message: *s8 = native_value_text(value)
-                        cell.cached_err = ErrFromText(message)
-                        native_free(cast(*void)message)
-                    } else if kind == 60 {
-                        cell.cached_kind = VAL_STRING
-                        cell.cached_text = native_value_text(value)
-                    }
-                }
-                at += 1
-            }
-            native_array_release(cast(*void)positions)
-        }
-        SheetExtent(sheet)
-        index += 1
+    wb.sheet_count=0
+    book:=native_book(wb.native); native_recalculate(book)
+    count:=native_sheet_count(book)
+    for index: 0..count-1 {
+        source:=native_sheet(book,index); name: *s8
+        native_get_name(source,CText("name"),*name,null)
+        sheet:=WorkbookPushSheet(wb,name); native_free(cast(*void)name)
+        if sheet==null { return 0 }
+        sheet.native_cell_count=cast(s32)native_cells_count(source)
+        extent:=native_extent(source,0,1)
+        sheet.max_row=ifx sheet.native_cell_count>0 then extent.end.row else -1
+        sheet.max_col=ifx sheet.native_cell_count>0 then extent.end.col else -1
     }
     return 1
+}
+NativeCachedCell :: (wb: *Workbook,index: s32,row: s32,col: s32) -> *Cell {
+    sheet:=*wb.sheets[index]; cached:=CellAt(sheet,row,col)
+    if cached!=null { return cached }
+    source:=native_sheet(native_book(wb.native),index); node:=native_cell(source,col,row)
+    if node==null { return null }
+    cell:=CellObtain(sheet,row,col); if cell==null { return null }
+    cell.text=native_source(node); value:=native_value(node); kind:=native_value_type(value)
+    cell.kind=ifx cell.text!=null && cell.text[0]==61 then CELL_FORMULA else CELL_LITERAL
+    cell.computed=1
+    if kind==20 || kind==40 {
+        cell.cached_kind=ifx kind==20 then VAL_BOOL else VAL_FLOAT; cell.cached_number=native_number(value)
+    } else if kind==50 {
+        cell.cached_kind=VAL_ERROR; message:=native_value_text(value); cell.cached_err=ErrFromText(message); native_free(cast(*void)message)
+    } else if kind==60 { cell.cached_kind=VAL_STRING; cell.cached_text=native_value_text(value) }
+    return cell
+}
+NativeSnapshotUri :: (view: *void) -> *s8 {
+    uri:=native_document_uri(native_book(view)); return ifx uri!=null then wb_strdup(uri) else null
+}
+NativeRestoreStream :: (output: *void,uri: *s8) -> *void {
+    return NativeRead(native_output_bytes(output),native_output_size(output),uri)
+}
+NativeCreateSnapshot :: (view: *void) -> *void {
+    output:=native_output_memory(); if output==null { return null }
+    if !NativeWriteOutput(view,output,CText("Gnumeric_XmlIO:sax")) { native_release(output); return null }
+    return output
 }
 
 NativeSet :: (wb: *Workbook, index: s32, row: s32, col: s32, text: *s8) -> s32 {
@@ -1249,15 +1250,16 @@ NativeSet :: (wb: *Workbook, index: s32, row: s32, col: s32, text: *s8) -> s32 {
     return NativeRefresh(wb)
 }
 
-NativeShift :: (wb: *Workbook, index: s32, at: s32, rows: bool, insert: bool) -> s32 {
+NativeShift :: (wb: *Workbook, index: s32, at: s32, rows: bool, insert: bool,count: s32=1) -> s32 {
     sheet: *void = native_sheet(native_book(wb.native), index)
+    if sheet==null || at<0 || count<1 { return 0 }
     result: s32
     if rows {
-        if insert { result = native_insert_rows(sheet, at, 1, null, native_context) }
-        else { result = native_delete_rows(sheet, at, 1, null, native_context) }
+        if insert { result = native_insert_rows(sheet, at, count, null, native_context) }
+        else { result = native_delete_rows(sheet, at, count, null, native_context) }
     } else {
-        if insert { result = native_insert_cols(sheet, at, 1, null, native_context) }
-        else { result = native_delete_cols(sheet, at, 1, null, native_context) }
+        if insert { result = native_insert_cols(sheet, at, count, null, native_context) }
+        else { result = native_delete_cols(sheet, at, count, null, native_context) }
     }
     if result != 0 { return 0 }
     return NativeRefresh(wb)

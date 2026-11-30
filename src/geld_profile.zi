@@ -42,6 +42,9 @@ GeldRate :: struct {
 // fiat table, once more through the fallback when the first fiat source
 // answers nothing. Stage four holds the answers while a cell edit finishes.
 GeldFetch :: struct {
+    quote_index: s32;
+    quote_sheet: s32;
+    quotes_updated: s32;
     stage: s32;
     transfer: Http.HttpTransfer;
     crypto: [GELD_IDS][GELD_ID_BYTES]u8;
@@ -340,6 +343,7 @@ GeldPoll :: (editor: *EditorModel.Editor) {
         if !EditorModel.EditorEditingCell(editor) { geld.stage = 0; GeldApply(editor) }
         return
     }
+    if geld.stage==5 && EditorModel.EditorEditingCell(editor) { return }
     if geld.stage < 1 { return }
     status: s32
     length: s64
@@ -348,6 +352,10 @@ GeldPoll :: (editor: *EditorModel.Editor) {
     text := ""
     if result == 1 && status == 200 && length > 0 && length < cast(s64)response.count {
         text = TextView(response[0:cast(s64)length])
+    }
+    if geld.stage==5 {
+        if text.count==0 || !GeldApplyQuote(editor,text) { QuoteError(quote_slots[geld.quote_index].symbol) }
+        geld.quote_index+=1; GeldNextQuote(editor); return
     }
     if geld.stage == 1 {
         if text.count > 0 { ParseCoins(text) }
@@ -425,8 +433,10 @@ GeldApply :: (editor: *EditorModel.Editor) {
         }
     }
     if changed > 0 {
-        unused EditorModel.EditorSave(editor, true)
+        EditorModel.EditorExternalChange(editor)
     }
+    GeldStartQuotes(editor)
+    if geld.stage==5 { return }
     if geld.errors[0] != 0 {
         EditorModel.EditorSetStatus(editor, TextFromCString(*geld.errors[0]))
         return
@@ -440,4 +450,79 @@ GeldApply :: (editor: *EditorModel.Editor) {
     } else {
         EditorModel.EditorSetStatus(editor, "Rates updated")
     }
+}
+
+// Refresh the same USD security lines as the planner, once at open. Source
+// and market time stay in the existing internal quote cells, outside the table.
+QuoteSlot :: struct { symbol: string; row: s32; units_col: s32; price_col: s32; meta_row: s32; }
+quote_slots :: QuoteSlot.[
+    .{symbol="FWRA.L",row=10,units_col=1,price_col=2,meta_row=10},
+    .{symbol="SPCX",row=11,units_col=1,price_col=2,meta_row=11},
+    .{symbol="IGLN.L",row=12,units_col=1,price_col=2,meta_row=12},
+    .{symbol="ISLN.L",row=13,units_col=1,price_col=2,meta_row=13},
+    .{symbol="WCOA.L",row=14,units_col=1,price_col=2,meta_row=14},
+    .{symbol="SPCE.L",row=16,units_col=1,price_col=2,meta_row=15},
+    .{symbol="RBTX.L",row=10,units_col=11,price_col=12,meta_row=16},
+    .{symbol="SMR",row=11,units_col=11,price_col=12,meta_row=17},
+    .{symbol="XMR-USD",row=15,units_col=1,price_col=2,meta_row=18},
+    .{symbol="NVDA",row=12,units_col=11,price_col=12,meta_row=19},
+    .{symbol="NET",row=13,units_col=11,price_col=12,meta_row=20}
+];
+QuoteUrl :: (symbol: string,out: []u8) {
+    CopyText(out,"https://query1.finance.yahoo.com/v8/finance/chart/"); AppendBytes(out,symbol); AppendBytes(out,"?interval=1d&range=1d")
+}
+QuoteError :: (symbol: string) {
+    if geld.errors[0]!=0 { AppendBytes(geld.errors[:],"; ") }
+    AppendBytes(geld.errors[:],symbol); AppendBytes(geld.errors[:]," quote unavailable")
+}
+GeldStartQuotes :: (editor: *EditorModel.Editor) {
+    book:=EditorModel.EditorWorkbook(editor); geld.quote_sheet=-1
+    for i: 0..Engine.WorkbookSheetCount(book)-1 { if Engine.TextCompareLiteral(Engine.WorkbookSheetName(book,cast(s32)i),"Holdings")==0 { geld.quote_sheet=cast(s32)i } }
+    if geld.quote_sheet<0 { return }
+    geld.quote_index=0; geld.quotes_updated=0; GeldNextQuote(editor)
+}
+GeldNextQuote :: (editor: *EditorModel.Editor) {
+    book:=EditorModel.EditorWorkbook(editor)
+    while geld.quote_index<cast(s32)quote_slots.count {
+        slot:=quote_slots[geld.quote_index]
+        units,valid:=ParseFloat64(TextFromCString(cast(*u8)Engine.WorkbookCellText(book,geld.quote_sheet,slot.row,slot.units_col)))
+        if valid && units!=0 {
+            url: [256]u8; QuoteUrl(slot.symbol,url[:])
+            if StartRequest(TextFromCString(*url[0])) { geld.stage=5; EditorModel.EditorSetStatus(editor,"Updating prices…"); return }
+            QuoteError(slot.symbol)
+        }
+        geld.quote_index+=1
+    }
+    geld.stage=0
+    if geld.errors[0]!=0 { EditorModel.EditorSetStatus(editor,TextFromCString(*geld.errors[0])) }
+    else if geld.quotes_updated>0 { EditorModel.EditorSetStatus(editor,"Prices and rates updated") }
+}
+GeldApplyQuote :: (editor: *EditorModel.Editor,text: string) -> bool {
+    slot:=quote_slots[geld.quote_index]
+    chart:=Json.FieldAt(text,0,"chart"); results:=Json.FieldAt(text,chart,"result")
+    first:=Json.ElementAt(text,results,0); meta:=Json.FieldAt(text,first,"meta")
+    if meta<0 { return false }
+    symbol: [64]u8; currency: [16]u8; company: [256]u8
+    if Json.ReadStringText(text,Json.FieldAt(text,meta,"symbol"),symbol[:])<0 || TextFromCString(*symbol[0])!=slot.symbol { return false }
+    if Json.ReadStringText(text,Json.FieldAt(text,meta,"currency"),currency[:])<0 || TextFromCString(*currency[0])!="USD" { return false }
+    if slot.symbol=="SPCX" {
+        if Json.ReadStringText(text,Json.FieldAt(text,meta,"longName"),company[:])<0 || !StartsFold(TextFromCString(*company[0]),"Space Exploration") { return false }
+    }
+    price:=Json.ReadNumber(text,Json.FieldAt(text,meta,"regularMarketPrice"))
+    previous:=Json.ReadNumber(text,Json.FieldAt(text,meta,"chartPreviousClose"))
+    epoch:=Json.ReadNumber(text,Json.FieldAt(text,meta,"regularMarketTime")); now:=Time.UnixNow()
+    if !price.valid || price.value<=0 || !previous.valid || previous.value<=0 || !epoch.valid || epoch.value<=0 || epoch.value>cast(float64)(now+300) || cast(float64)now-epoch.value>604800 { return false }
+    book:=EditorModel.EditorWorkbook(editor); sheet:=geld.quote_sheet
+    number: [64]u8
+    unused FormatBytes(*number[0],64,cast(*u8)Engine.CText("%.15g"),price.value)
+    if Engine.WorkbookSetCell(book,sheet,slot.row,slot.price_col,cast(*s8)*number[0])==0 { return false }
+    unused Engine.WorkbookSetCell(book,sheet,slot.meta_row,25,cast(*s8)*number[0])
+    unused FormatBytes(*number[0],64,cast(*u8)Engine.CText("%.15g"),previous.value)
+    unused Engine.WorkbookSetCell(book,sheet,slot.meta_row,26,cast(*s8)*number[0])
+    stamp:=Time.UtcAt(cast(s64)epoch.value)
+    unused FormatBytes(*number[0],64,cast(*u8)Engine.CText("%04d-%02d-%02dT%02d:%02d:%02dZ"),stamp.year,stamp.month,stamp.day,stamp.hour,stamp.minute,stamp.second)
+    unused Engine.WorkbookSetCell(book,sheet,slot.meta_row,24,cast(*s8)*number[0])
+    url: [256]u8; QuoteUrl(slot.symbol,url[:])
+    unused Engine.WorkbookSetCell(book,sheet,slot.meta_row,28,cast(*s8)*url[0])
+    geld.quotes_updated+=1; EditorModel.EditorExternalChange(editor); return true
 }

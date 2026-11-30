@@ -104,7 +104,8 @@ A run that hangs is killed after `FUZZ_TIMEOUT` seconds (20 by default).
 
 Formula cells show their calculated value in the grid and their source in the
 formula bar. The toolbar provides save and row/column insertion and deletion,
-and the sheet tabs at the bottom switch sheets. Cells accept text, numbers, or
+with bold, italic, text color and cell fill controls directly in the top bar.
+The sheet tabs at the bottom switch sheets. Cells accept text, numbers, or
 formulas in the Gnumeric expression language.
 
 Right-click a row number and choose **Hide rows** to collapse it to a thin
@@ -112,6 +113,10 @@ line. Shift-click row numbers to select several rows first. Click a thin line
 to show its row again; both actions support undo and redo. Hidden rows stay
 in the document. Use `=SUBTOTAL(109,A1:A20)` for totals that skip hidden rows;
 ordinary `SUM` and `SUBTOTAL(9,…)` continue to include them.
+
+ODS autosave converts an immutable snapshot in a short-lived writer process,
+keeping the editor responsive while the file is compressed. Undo snapshots
+retain the native document stream and restore it only when used.
 
 Changes save automatically, including the cell you are typing, pasted values,
 and inserted or deleted rows and columns. Clicking another cell or closing the
@@ -148,7 +153,9 @@ application:
 The geld profile sheet also carries its presentation: section rows draw as
 navy bands with white bold text, and total rows as light blue bands with
 dark bold text, the palette the portfolio documents use. The exchange rates
-its rows name refresh once when the profile starts and are saved back with
+its rows name refresh once when the profile starts. Owned pension securities
+in Holdings also refresh their USD quotes from Yahoo Finance, with source and
+market timestamps retained internally. The rates are saved back with
 the pct column set against each row's previous rate:
 
 - crypto, by ticker (`XMR`, `BTC`, `ETH`, `LTC`) or coingecko market id:
