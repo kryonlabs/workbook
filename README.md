@@ -121,8 +121,8 @@ ODS autosave converts an immutable snapshot in a short-lived writer process,
 keeping the editor responsive while the file is compressed. Undo snapshots
 retain the native document stream and restore it only when used.
 
-Changes save automatically, including the cell you are typing, pasted values,
-and inserted or deleted rows and columns. Clicking another cell or closing the
+Changes save automatically after 500 ms without edits, including the cell you
+are typing, pasted values, and inserted or deleted rows and columns. Clicking another cell or closing the
 app keeps the latest edit without requiring Enter or Ctrl+S. Escape restores
 the cell's value from before the edit. A failed save leaves the previous file
 intact, reports the failure in the status bar, and retries automatically.
@@ -183,8 +183,9 @@ first of:
     ~/.local/share/workbook/workbook.gnumeric
 
 Geld opens `~/Documents/Geld/Geld_Portfolio.ods` by default and attempts an
-exchange-rate refresh once at startup. Its application chrome follows the desktop
-theme, including ordinary ODS cells; colored sections keep their formatting. `GELD_DIR`, when explicitly set,
+exchange-rate refresh once at startup. Application controls follow the desktop
+theme. Spreadsheet paper and default/unfilled cells stay white; colored sections
+keep their formatting. `GELD_DIR`, when explicitly set,
 selects a separate `workbook.gnumeric` for legacy profile use. A workbook in the
 launch directory does not replace the finance portfolio. Missing generic and
 explicit profile data directories are created automatically. Named profiles and explicit data-directory overrides import

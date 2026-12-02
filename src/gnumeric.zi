@@ -2,7 +2,7 @@
 // Its public C ABI is loaded on demand; the editor and headless driver stay
 // Ziran. Keeping the native document retains styles, names, arrays, charts,
 // print settings and shared expressions through edits, saves and undo.
-NativeArray :: struct { data: **void; count: u32; }
+NativeGArray :: struct { data: **void; count: u32; }
 NativePosition :: struct { col: s32; row: s32; }
 NativeRange :: struct { start: NativePosition; end: NativePosition; }
 NativeSList :: struct { data: *void; next: *NativeSList; }
@@ -102,7 +102,7 @@ NativeFn_sheet_count :: #type (*void) -> s32 #c_call;
 native_sheet_count: NativeFn_sheet_count;
 NativeFn_sheet :: #type (*void, s32) -> *void #c_call;
 native_sheet: NativeFn_sheet;
-NativeFn_positions :: #type (*void, s32) -> *NativeArray #c_call;
+NativeFn_positions :: #type (*void, s32) -> *NativeGArray #c_call;
 native_positions: NativeFn_positions;
 NativeFn_extent :: #type (*void,s32,s32) -> NativeRange #c_call;
 native_extent: NativeFn_extent;
@@ -130,6 +130,7 @@ NativeFn_value_text :: #type (*void) -> *s8 #c_call;
 native_value_text: NativeFn_value_text;
 NativeFn_recalculate :: #type (*void) #c_call;
 native_recalculate: NativeFn_recalculate;
+native_recalculate_changed: NativeFn_recalculate;
 NativeFn_set_text :: #type (*void, *s8, *void) #c_call;
 native_set_text: NativeFn_set_text;
 NativeFn_remove :: #type (*void, *void, s32, s32) #c_call;
@@ -282,7 +283,7 @@ NativeFn_style_conditions :: #type (*void) -> *void #c_call;
 native_style_conditions: NativeFn_style_conditions;
 NativeFn_conditions_eval :: #type (*void, *NativeEvalPosition) -> s32 #c_call;
 native_conditions_eval: NativeFn_conditions_eval;
-NativeFn_conditions_overlay :: #type (*void, *void) -> *NativeArray #c_call;
+NativeFn_conditions_overlay :: #type (*void, *void) -> *NativeGArray #c_call;
 native_conditions_overlay: NativeFn_conditions_overlay;
 NativeFn_cell_render_color :: #type (*void) -> u32 #c_call;
 native_cell_render_color: NativeFn_cell_render_color;
@@ -945,6 +946,7 @@ NativeReady :: () -> bool {
         ok = ok && NativeResolve(cast(*void)*native_number, "value_get_as_float")
         ok = ok && NativeResolve(cast(*void)*native_value_text, "value_get_as_string")
         ok = ok && NativeResolve(cast(*void)*native_recalculate, "workbook_recalc_all")
+        ok = ok && NativeResolve(cast(*void)*native_recalculate_changed, "workbook_recalc")
         ok = ok && NativeResolve(cast(*void)*native_set_text, "sheet_cell_set_text")
         ok = ok && NativeResolve(cast(*void)*native_remove, "sheet_cell_remove")
         ok = ok && NativeResolve(cast(*void)*native_array_cell, "gnm_cell_is_nonsingleton_array")
@@ -1206,6 +1208,27 @@ NativeRefresh :: (wb: *Workbook) -> s32 {
     }
     return 1
 }
+// A cell edit queues its dependents in Gnumeric. Recalculate that queue and
+// refresh only the edited sheet's extent, rather than scanning every sheet
+// and forcing every formula in a large workbook to evaluate again.
+NativeRefreshCellChange :: (wb: *Workbook, index: s32) -> s32 {
+    for i: 0..wb.sheet_count - 1 {
+        sheet := *wb.sheets[i]
+        SheetFree(sheet)
+        sheet.cells = null; sheet.cell_count = 0; sheet.cell_cap = 0
+        sheet.hidden_rows = null; sheet.hidden_count = 0; sheet.hidden_cap = 0
+    }
+    book := native_book(wb.native)
+    native_recalculate_changed(book)
+    source := native_sheet(book, index)
+    sheet := *wb.sheets[index]
+    sheet.native_cell_count = cast(s32)native_cells_count(source)
+    extent := native_extent(source, 0, 1)
+    sheet.max_row = ifx sheet.native_cell_count > 0 then extent.end.row else -1
+    sheet.max_col = ifx sheet.native_cell_count > 0 then extent.end.col else -1
+    return 1
+}
+
 NativeCachedCell :: (wb: *Workbook,index: s32,row: s32,col: s32) -> *Cell {
     sheet:=*wb.sheets[index]; cached:=CellAt(sheet,row,col)
     if cached!=null { return cached }
@@ -1247,7 +1270,7 @@ NativeSet :: (wb: *Workbook, index: s32, row: s32, col: s32, text: *s8) -> s32 {
         if cell == null { return 0 }
         native_set_text(cell, text, null)
     }
-    return NativeRefresh(wb)
+    return NativeRefreshCellChange(wb, index)
 }
 
 NativeShift :: (wb: *Workbook, index: s32, at: s32, rows: bool, insert: bool,count: s32=1) -> s32 {
@@ -1471,7 +1494,7 @@ NativeCellStyle :: (wb: *Workbook, index: s32, row: s32, col: s32, out: *CellSty
     style: *void = native_style_get(sheet, col, row)
     if style == null { return 0 }
     active_style: *void = style
-    overlay: *NativeArray = null
+    overlay: *NativeGArray = null
     if native_style_conditions != null && native_conditions_eval != null && native_conditions_overlay != null {
         conds: *void = native_style_conditions(style)
         if conds != null {

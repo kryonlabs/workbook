@@ -3,10 +3,17 @@
 #load "test_support.zi";
 using Grid :: #import "grid";
 Engine :: #import "engine";
+Theme :: #import "kryon/theme";
 #import "kryon/geometry"
 
 #program_export
 main :: () -> s32 {
+    // Document paper and range selection stay light under a dark app theme.
+    unused Theme.InstallTheme(Theme.DefaultTheme(true))
+    paper := Grid.GridCellBackground()
+    Check(paper.r == 255 && paper.g == 255 && paper.b == 255, "dark theme changed spreadsheet paper")
+    selected := Grid.GridSelectedBackground()
+    Check(selected.r > 190 && selected.g > 190 && selected.b > 190, "range selection is not readable on white paper")
     micros, ok := Grid.GridMicros("-12.3456785")
     Check(ok && micros == -12345679, "decimal text in millionths, rounded")
     unused_value, bad := Grid.GridMicros("1e5")

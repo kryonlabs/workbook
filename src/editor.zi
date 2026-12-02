@@ -31,7 +31,7 @@ Text :: #import "kryon/text";
     Engine :: #import "engine";
 }
 Grid :: #import "grid";
-View :: #import "editor_view";
+ChartView :: #import "chart_view";
 #import "std/byte_text_linux"
 #import "kryon/font_metrics"
 #import "std/text_buffer"
@@ -1075,9 +1075,9 @@ CommitCell :: (editor: *Editor) {
     }
     Engine.WorkbookSetCell(editor.workbook, editor.edit_sheet, editor.selected_row,
         editor.selected_column, Engine.CText(TextUntilNul(editor.edit[:])))
-    Engine.WorkbookEvaluate(editor.workbook)
+    Engine.WorkbookEvaluateChanged(editor.workbook)
     editor.dirty = true
-    editor.save_retry_at = 0
+    editor.save_retry_at = MonotonicMilliseconds() + 500
     editor.change_count += 1
 }
 
@@ -1430,7 +1430,7 @@ PutState :: (editor: *Editor, state: UndoState) -> UndoState {
     editor.range_column = state.range_column
     editor.selection_axis = state.axis
     editor.dirty = true
-    editor.save_retry_at = 0
+    editor.save_retry_at = MonotonicMilliseconds() + 500
     editor.change_count += 1
     EnsureVisible(editor)
     return previous
@@ -1571,7 +1571,7 @@ CreateFormulaChart :: (editor: *Editor) {
 Changed :: (editor: *Editor) {
     Engine.WorkbookEvaluateChanged(editor.workbook)
     editor.dirty = true
-    editor.save_retry_at = 0
+    editor.save_retry_at = MonotonicMilliseconds() + 500
     editor.change_count += 1
     keep_row: s32 = editor.range_row
     keep_column: s32 = editor.range_column
@@ -2176,10 +2176,9 @@ EditorReadGridCell :: (editor: *Editor, table: Rectangle, grid: EditorGrid, row:
     }
     text := TextUntilNul(cell.display[:])
     has_style := Engine.WorkbookCellStyle(editor.workbook, editor.sheet_index, src_row, src_col, *cell.style) != 0
-    // The document keeps semantic colors; ordinary white paper follows the theme.
-    themed_paper := grid.is_ods && (!has_style || cell.style.has_bg == 0 || cell.style.bg_rgba == 0xffffffff)
+    // Spreadsheet paper stays white; explicit document fills keep their colors.
     fill: Color = Grid.GridCellBackground()
-    if has_style && cell.style.has_bg != 0 && !themed_paper { fill = ColorFromPacked(cell.style.bg_rgba) }
+    if has_style && cell.style.has_bg != 0 { fill = ColorFromPacked(cell.style.bg_rgba) }
     active: bool = row == editor.selected_row && column == editor.selected_column
     in_rows: bool = editor.selection_axis == 2 || (row >= grid.first_row && row <= grid.last_row)
     in_columns: bool = editor.selection_axis == 1 || (column >= grid.first_column && column <= grid.last_column)
@@ -2192,8 +2191,8 @@ EditorReadGridCell :: (editor: *Editor, table: Rectangle, grid: EditorGrid, row:
             fill = Grid.GridSelectedBackground()
         }
     }
-    has_fg: bool = false
-    fg: Color = Color.{0, 0, 0, 255}
+    has_fg: bool = true
+    fg: Color = AutoContrastInk(fill)
     bold: bool = false
     italic: bool = false
     align: s32 = 0
@@ -2201,7 +2200,6 @@ EditorReadGridCell :: (editor: *Editor, table: Rectangle, grid: EditorGrid, row:
     if has_style {
         if cell.style.has_fg != 0 {
             fg = ColorFromPacked(cell.style.fg_rgba)
-            if themed_paper && fg.r < 40 && fg.g < 40 && fg.b < 40 { fg = AutoContrastInk(fill) }
             has_fg = true
         } else if cell.style.has_bg != 0 {
             fg = AutoContrastInk(fill)
@@ -2225,7 +2223,7 @@ EditorReadGridCell :: (editor: *Editor, table: Rectangle, grid: EditorGrid, row:
         fg = AutoContrastInk(fill)
         has_fg = true
     }
-    cell_grid_line := ifx (grid.is_ods && !themed_paper) || (has_style && cell.style.has_bg != 0 && AutoContrastInk(fill).r < 128) then Color.{217, 225, 235, 255} else Grid.GridLineColor()
+    cell_grid_line := Color.{217, 225, 235, 255}
     cell.bounds = Rectangle.{ColumnX(editor, table, column), y, cell_w, cell_h}
     cell.fill = fill
     cell.line = cell_grid_line
@@ -2860,7 +2858,7 @@ EditorDrawEmbeddedCharts :: (session: Session, editor: *Editor, table: Rectangle
             img.texture = slot.texture
             img.fit = Image.ImageFit.ImageFitStretch
             img.smooth = true
-            View.DrawEmbeddedChart(session, img, Grid.GridLineColor())
+            ChartView.DrawEmbeddedChart(session, img, Grid.GridLineColor())
         }
     }
 }

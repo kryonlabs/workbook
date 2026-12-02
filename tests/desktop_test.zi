@@ -33,9 +33,9 @@ TabWidth :: 104;
 Background :: 0xF8FAFC;
 // The fixture theme below is #f8fafc with ink #1e2530, base white, and a
 // #3070e0 accent. Kryon's public system palette uses the base for surfaces
-// and mixes 18% accent into the canvas for the selected cell.
+// and mixes 20% accent into white spreadsheet paper for the selected cell.
 HeaderFill :: 0xFFFFFF;
-SelectedFill :: 0xD4E1F7;
+SelectedFill :: 0xD5E2F8;
 White :: 0xFFFFFF;
 
 TwoSheets :: #string END
@@ -326,14 +326,27 @@ StopApp :: () -> s32 {
 // with the expected rows (CSV text; empty cells at the end of a row may be
 // left out).
 ExpectRows :: (expected: string, message: string) {
-    Check(PathExists(TextUntilNul(saved_path[:])), "the app did not write workbook.gnumeric")
+    // Autosave waits for a short quiet period so typing does not serialize
+    // the workbook on every key. Wait for the expected saved state.
     output: [65536]u8
     command: [3]string = .{HeadlessCellPath(), "eval", TextUntilNul(saved_path[:])}
-    result: CaptureResult = Run(command[:], output[:])
-    Check(result.code == 0 && !result.error && !result.truncated,
-        "the cell command could not evaluate the saved workbook")
-    Check(ParseCsv(0, TextView(output[0:result.length])), "the saved rows are too large")
     Check(ParseCsv(1, expected), "the expected rows are too large")
+    attempts: s32 = 0
+    while attempts < 40 {
+        if PathExists(TextUntilNul(saved_path[:])) {
+            result: CaptureResult = Run(command[:], output[:])
+            Check(result.code == 0 && !result.error && !result.truncated,
+                "the cell command could not evaluate the saved workbook")
+            Check(ParseCsv(0, TextView(output[0:result.length])), "the saved rows are too large")
+            if DiffCsv(CsvUsedRows(1), "saved", "expected", false) == 0 {
+                SayWith("edit: ", message)
+                return
+            }
+        }
+        SleepMilliseconds(50)
+        attempts += 1
+    }
+    Check(PathExists(TextUntilNul(saved_path[:])), "the app did not write workbook.gnumeric")
     heading: [512]u8
     SetText(heading[:], "FAIL: ")
     AppendText(heading[:], message)
@@ -347,9 +360,17 @@ ExpectRows :: (expected: string, message: string) {
 ExpectSizes :: (expected: string, message: string) {
     output: [4096]u8
     command: [3]string = .{HeadlessCellPath(), "info", TextUntilNul(saved_path[:])}
-    result: CaptureResult = Run(command[:], output[:])
-    Check(result.code == 0 && !result.error, "the cell command could not read the saved workbook")
-    actual: string = TextView(output[0:result.length])
+    length: s32 = 0
+    attempts: s32 = 0
+    while attempts < 40 {
+        result: CaptureResult = Run(command[:], output[:])
+        length = result.length
+        Check(result.code == 0 && !result.error, "the cell command could not read the saved workbook")
+        if TextView(output[0:result.length]) == expected { return }
+        SleepMilliseconds(50)
+        attempts += 1
+    }
+    actual: string = TextView(output[0:length])
     if actual != expected {
         WriteText(2, "sheets and sizes, expected:\n")
         WriteText(2, expected)
@@ -569,7 +590,11 @@ DriveAutosave :: (directory: string) -> s32 {
     LaunchApp(directory, TextUntilNul(geld[:]))
     TypeText("23")
     ExpectRows("23\n", "Geld autosaves an active edit in its own fresh data directory")
+    ClickCell(0, 1)
+    Xdotool("type", "--delay", "0", "exit flush", "", "")
+    SleepMilliseconds(100)
     Check(StopApp() == 0, "the autosave app did not exit cleanly")
+    ExpectSavedCell(0, 1, "exit flush")
     LaunchApp(directory, TextUntilNul(geld[:]))
     Key("Return")
     TypeText("+1")
@@ -651,23 +676,31 @@ DriveAutosave :: (directory: string) -> s32 {
 }
 
 ExpectSavedSheetCell :: (sheet: s32, row: s32, column: s32, expected: string, message: string) {
-    saved: *Engine.Workbook = Engine.WorkbookNew()
-    if Engine.WorkbookLoadFile(saved, cast(*s8)*saved_path[0]) == 0 {
-        ShowLog()
-        Fail("cannot read the saved workbook")
+    actual_text: [4096]u8
+    attempts: s32 = 0
+    while attempts < 40 {
+        if PathExists(TextUntilNul(saved_path[:])) {
+            saved: *Engine.Workbook = Engine.WorkbookNew()
+            if Engine.WorkbookLoadFile(saved, cast(*s8)*saved_path[0]) == 0 {
+                Engine.WorkbookFree(saved)
+                ShowLog()
+                Fail("cannot read the saved workbook")
+            }
+            source: *s8 = Engine.WorkbookCellText(saved, sheet, row, column)
+            if source == null { SetText(actual_text[:], "") }
+            else { SetText(actual_text[:], TextFromCString(cast(*u8)source)) }
+            Engine.WorkbookFree(saved)
+            if TextUntilNul(actual_text[:]) == expected { return }
+        }
+        SleepMilliseconds(50)
+        attempts += 1
     }
-    source: *s8 = Engine.WorkbookCellText(saved, sheet, row, column)
-    actual: string = ""
-    if source != null { actual = TextFromCString(cast(*u8)source) }
-    if actual != expected {
-        WriteText(2, "expected \"")
-        WriteText(2, expected)
-        WriteText(2, "\", saved \"")
-        WriteText(2, actual)
-        WriteText(2, "\"\n")
-        Fail(message)
-    }
-    Engine.WorkbookFree(saved)
+    WriteText(2, "expected \"")
+    WriteText(2, expected)
+    WriteText(2, "\", saved \"")
+    WriteText(2, TextUntilNul(actual_text[:]))
+    WriteText(2, "\"\n")
+    Fail(message)
 }
 
 ExpectSavedCell :: (row: s32, column: s32, expected: string) {
@@ -1313,6 +1346,7 @@ ExpectHiddenRows :: (first: s32, second: s32, total: float64) {
     Check(Engine.WorkbookLoadFile(saved, cast(*s8)*saved_path[0]) != 0, "cannot load hidden-row save")
     Check(Engine.WorkbookRowHidden(saved, 0, 1) == first, "second row visibility differs")
     Check(Engine.WorkbookRowHidden(saved, 0, 2) == second, "third row visibility differs")
+    unused Engine.WorkbookCellText(saved, 0, 0, 2)
     cell := Engine.CellAt(*saved.sheets[0], 0, 2)
     Check(cell != null && cell.cached_kind == Engine.VAL_FLOAT && cell.cached_number == total,
         "hidden rows were included in the visible total")

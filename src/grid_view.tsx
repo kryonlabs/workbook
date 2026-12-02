@@ -1,3 +1,4 @@
+import * as NativeBox from "kryon/box";
 import { Color } from "kryon/drawing_props";
 import { Rectangle } from "kryon/geometry";
 import { Session } from "kryon/session";
@@ -10,15 +11,15 @@ import * as Grid from "grid";
 import * as NativeTabs from "kryon/tab_bar";
 
 export function DrawCellBackground(session: Session, key: u64, bounds: Rectangle, fill: Color, line: Color): void {
-    <Box session={session} props={{key: key, bounds: bounds, fill: fill, border: line}}/>;
+    <Box session={session} props={nativeInit<NativeBox.Props>({key: key, bounds: bounds, fill: fill, border: line})}/>;
 }
 
 export function DrawCellLabel(session: Session, key: u64, bounds: Rectangle, text: string, size: s32, align: s32): void {
-    const label: NativeText.Props = {
+    const label: NativeText.Props = nativeInit<NativeText.Props>({
         key: key + u64(1), text: text, size: size, wrap: NativeText.Wrap.TextWrapNone,
         bounds: {x: bounds.x + float32(4), y: bounds.y + float32(3),
             width: bounds.width - float32(8), height: bounds.height - float32(4)},
-    };
+    });
     if (align === s32(1)) { label.align = TextAlign.TextAlignCenter; }
     else if (align === s32(2)) { label.align = TextAlign.TextAlignEnd; }
     <Text session={session} props={label}/>;
@@ -50,7 +51,7 @@ export function WorkbookGrid(session: Session, bounds: Rectangle, view: NativeRe
             Grid.GridHeaderBackground(), Grid.GridRowLabel(row), false);
         for (let index = s32(0); index < view.visible_columns; index += s32(1)) {
             const column = view.scroll_column + index;
-            const display: Grid.GridTextBuffer = {};
+            const display: Grid.GridTextBuffer = nativeInit<Grid.GridTextBuffer>({});
             const label = Grid.GridReadCellLabel(frame, view, row, column, nativeSlice(display.bytes));
             Grid.GridSquare(session, view.key + u64(s32(100000) + (shown * s32(Grid.GridColumnsMax) + index) * s32(2)),
                 {x: Grid.GridColumnX(view, table.x, column), y: y, width: Grid.GridWidth(view, column), height: rowHeight},
@@ -58,16 +59,16 @@ export function WorkbookGrid(session: Session, bounds: Rectangle, view: NativeRe
         }
     }
     if (frame.sheets < s32(2)) { return; }
-    const list: Grid.GridTabList = {};
+    const list: Grid.GridTabList = nativeInit<Grid.GridTabList>({});
     Grid.GridReadTabs(frame, view, nativeRef(list));
-    <Box session={session} props={{key: view.key + u64(89998),
+    <Box session={session} props={nativeInit<NativeBox.Props>({key: view.key + u64(89998),
         bounds: {x: bounds.x, y: frame.bottom, width: bounds.width, height: float32(Grid.GridTabsHeight)},
-        fill: Grid.GridHeaderBackground(), border: Grid.GridLineColor()}}/>;
+        fill: Grid.GridHeaderBackground(), border: Grid.GridLineColor()})}/>;
     const width = float32(140) * float32(list.count);
-    const props: NativeTabs.Props = {key: view.key + u64(89999),
+    const props: NativeTabs.Props = nativeInit<NativeTabs.Props>({key: view.key + u64(89999),
         placement: NativeTabs.TabBarPlacement.TabBarBottom, selected_index: list.selected,
         bounds: {x: bounds.x, y: frame.bottom, width: width < bounds.width ? width : bounds.width, height: float32(Grid.GridTabsHeight)},
-        min_tab_width: s32(96), max_tab_width: s32(160)};
+        min_tab_width: s32(96), max_tab_width: s32(160)});
     const result = TabBar({session: session, props: props, tabs: nativeSlice(list.tabs, s32(0), list.count)});
     if (result.selected_index >= s32(0) && result.selected_index < list.count) {
         const selected = nativeAt(list.sheets, result.selected_index);

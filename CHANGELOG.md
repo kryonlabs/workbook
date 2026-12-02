@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Keep default and unfilled spreadsheet cells white in dark desktop themes,
+  preserving authored section fills and readable text while editing.
+- Recalculate only dirty native formula dependencies after cell edits, refresh
+  only the edited sheet's extent, and avoid duplicate recalculation. Debounce
+  autosave by 500 ms and flush pending changes on normal desktop exit.
+- Initialize native TSX records explicitly for the current compiler and separate
+  chart composition from editor state to avoid a native header import cycle.
+
 - Copy imported cells with their complete native styles and formulas, including blank styled cells and ranges larger than 8 KiB. Keep the clipboard snapshot alive through undo and document replacement. Use icons for bold, italic, text color and cell fill controls.
 
 - Keep large imported workbooks responsive during row/column deletion and hiding: load cell values on demand, retain lightweight undo snapshots, avoid duplicate recalculation and perform ODS autosave in a managed writer process. Delete selected row or column ranges together and report native failures.

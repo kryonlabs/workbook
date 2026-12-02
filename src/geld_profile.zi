@@ -349,22 +349,18 @@ GeldPoll :: (editor: *EditorModel.Editor) {
     length: s64
     result := Http.HttpTransferPollLength(*geld.transfer, *status, *length)
     if result == -1 { return }
-    text := ""
-    if result == 1 && status == 200 && length > 0 && length < cast(s64)response.count {
-        text = TextView(response[0:cast(s64)length])
-    }
+    received := GeldConsumeResponse(editor, result, status, length)
     if geld.stage==5 {
-        if text.count==0 || !GeldApplyQuote(editor,text) { QuoteError(quote_slots[geld.quote_index].symbol) }
+        if !received { QuoteError(quote_slots[geld.quote_index].symbol) }
         geld.quote_index+=1; GeldNextQuote(editor); return
     }
     if geld.stage == 1 {
-        if text.count > 0 { ParseCoins(text) }
-        else { AppendBytes(geld.errors[:], "coingecko unavailable") }
+        if !received { AppendBytes(geld.errors[:], "coingecko unavailable") }
         GeldStartFiat(editor)
         return
     }
     if geld.stage == 2 {
-        if text.count > 0 && ParseFiat(text) > 0 { GeldApply(editor); return }
+        if received { GeldApply(editor); return }
         if StartRequest("https://api.frankfurter.app/latest?from=USD") {
             geld.stage = 3
             return
@@ -375,13 +371,22 @@ GeldPoll :: (editor: *EditorModel.Editor) {
         return
     }
     if geld.stage == 3 {
-        if text.count > 0 { ParseFiat(text) }
-        else {
+        if !received {
             AppendBytes(geld.errors[:], ifx geld.errors[0] != 0 then "; " else "")
             AppendBytes(geld.errors[:], "fiat rates unavailable")
         }
         GeldApply(editor)
     }
+}
+
+// Finish using the response view before starting another transfer into its
+// backing buffer. Only an owned boolean crosses that boundary.
+GeldConsumeResponse :: (editor: *EditorModel.Editor, result: s32, status: s32, length: s64) -> bool {
+    if result != 1 || status != 200 || length <= 0 || length >= cast(s64)response.count { return false }
+    text := TextView(response[0:length])
+    if geld.stage == 5 { return GeldApplyQuote(editor, text) }
+    if geld.stage == 1 { ParseCoins(text); return true }
+    return ParseFiat(text) > 0
 }
 
 // Drops a refresh in flight: a document opened over the profile workbook is

@@ -95,8 +95,13 @@ GridColor :: (name: string) -> Color {
     }
 }
 GridHeaderBackground :: () -> Color { return GridColor("surface") }
-GridCellBackground :: () -> Color { return GridColor("card") }
-GridSelectedBackground :: () -> Color { return GridColor("accent-soft") }
+GridCellBackground :: () -> Color { return Color.{255, 255, 255, 255} }
+GridSelectedBackground :: () -> Color {
+    accent := GridAccentColor()
+    return Color.{cast(u8)((255 * 4 + cast(s32)accent.r) / 5),
+        cast(u8)((255 * 4 + cast(s32)accent.g) / 5),
+        cast(u8)((255 * 4 + cast(s32)accent.b) / 5), 255}
+}
 GridAccentColor :: () -> Color { return GridColor("accent") }
 GridLineColor :: () -> Color { return GridColor("border-soft") }
 
@@ -105,8 +110,10 @@ GridLineColor :: () -> Color { return GridColor("border-soft") }
 GridSquare :: (session: Session, key: u64, bounds: Rectangle, right: float32, bottom: float32,
     fill: Color, text: string, align_end: bool = false) {
     empty_style: Engine.CellStyle
+    luma := (cast(s32)fill.r * 299 + cast(s32)fill.g * 587 + cast(s32)fill.b * 114) / 1000
+    ink := ifx luma < 140 then Color.{248, 250, 252, 255} else Color.{17, 24, 39, 255}
     GridSquareStyled(session, key, bounds, right, bottom, fill, GridLineColor(), text,
-        false, Color.{0, 0, 0, 255}, false, false, ifx align_end then 2 else 0, Text.Text14, *empty_style)
+        true, ink, false, false, ifx align_end then 2 else 0, Text.Text14, *empty_style)
 }
 
 // One styled grid square with optional explicit text color, bold/italic,

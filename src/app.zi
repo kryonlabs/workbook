@@ -108,6 +108,16 @@ dropped_path: [4096]u8;
         return 0
     }
 } else {
+    // Flush debounced edits and wait for the managed writer on normal exit.
+    DesktopShutdown :: () {
+        if !app_started || editor == null { return }
+        Geld.GeldCancel()
+        EditorSetFocused(editor, false)
+        if EditorDirty(editor) { unused EditorSave(editor, true) }
+        EditorDestroy(editor)
+        editor = null
+    }
+
     DesktopFrame :: (frame: App.Frame) {
         session := Session.{.slot = frame.slot, .epoch = frame.epoch}
         viewport := frame.viewport

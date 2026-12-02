@@ -7,5 +7,7 @@ export function Frame(frame: App.Frame): void {
 }
 
 export function main(): s32 {
-    return App.Run({title: "Workbook"}, Frame);
+    const result = App.Run({title: "Workbook"}, Frame);
+    Host.DesktopShutdown();
+    return result;
 }
