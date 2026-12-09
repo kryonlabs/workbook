@@ -643,26 +643,28 @@ function consumeResponse(ed: Editor, result: string, status: number): boolean {
 // One frame of the refresh: consumes a finished answer, starts the next
 // stage, and applies the rates once every stage has ended. An edit in
 // progress is never interrupted; its frame applies the answers instead.
-export function geldPoll(ed: Editor): void {
+export function geldPoll(ed: Editor): boolean {
+  let changed = false;
   if (geld.stage === 4) {
     if (!ed.editFocused) {
       geld.stage = 0;
       geldApply(ed);
+      changed = true;
     }
-    return;
+    return changed;
   }
   if (geld.stage === 5 && ed.editFocused) {
-    return;
+    return changed;
   }
   if (geld.stage < 1) {
-    return;
+    return changed;
   }
   if (geld.transfer <= 0) {
-    return;
+    return changed;
   }
   const result = poll(geld.transfer);
   if (result.state === "pending") {
-    return;
+    return changed;
   }
   let received = false;
   if (result.state === "done") {
@@ -672,37 +674,42 @@ export function geldPoll(ed: Editor): void {
   if (geld.stage === 5) {
     if (!received) {
       quoteError(quoteSlots[geld.quoteIndex].symbol);
+      changed = true;
     }
     geld.quoteIndex += 1;
     geldNextQuote(ed);
-    return;
+    return changed;
   }
   if (geld.stage === 1) {
     if (!received) {
       appendError("coingecko unavailable");
+      changed = true;
     }
     geldStartFiat(ed);
-    return;
+    return changed;
   }
   if (geld.stage === 2) {
     if (received) {
       geldApply(ed);
-      return;
+      return true;
     }
     if (startRequest("https://api.frankfurter.app/latest?from=USD")) {
       geld.stage = 3;
-      return;
+      return changed;
     }
     appendError("fiat rates unavailable");
     geldApply(ed);
-    return;
+    return true;
   }
   if (geld.stage === 3) {
     if (!received) {
       appendError("fiat rates unavailable");
+      changed = true;
     }
     geldApply(ed);
+    changed = true;
   }
+  return changed;
 }
 
 // Drops a refresh in flight: a document opened over the profile workbook is

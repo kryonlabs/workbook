@@ -3,7 +3,7 @@
 // the geld finance profile's one-shot rate refresh. The editor view renders
 // everything; this file only hosts the document.
 
-import { signal } from "ziran";
+import { droppedFiles, signal } from "ziran";
 import type { Element } from "ziran";
 import { argv, env, access } from "../../../../modules/process/process";
 import { createWorkbook, openWorkbook } from "../../../../modules/gnumeric/workbook";
@@ -268,10 +268,17 @@ function runCommand(id: number): void {
 }
 
 function frame(): boolean {
-  if (financeProfile) {
-    geldPoll(editor);
+  const dropped = droppedFiles();
+  let changed = dropped.length > 0;
+  for (let at = 0; at < dropped.length; at += 1) {
+    if (dropped[at].length > 0) {
+      openDocument(dropped[at]);
+    }
   }
-  return true;
+  if (financeProfile && geldPoll(editor)) {
+    changed = true;
+  }
+  return changed;
 }
 
 loadWorkbook();

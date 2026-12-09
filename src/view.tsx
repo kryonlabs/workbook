@@ -420,6 +420,14 @@ function formulaKeyDown(
   event: { key: string; ctrlKey: boolean; shiftKey: boolean }
 ): boolean {
   const ed = props.ed;
+  if (event.ctrlKey && event.key === "s") {
+    if (event.shiftKey) {
+      props.pickDocument(true);
+    } else {
+      save(ed, true);
+    }
+    return true;
+  }
   if (!ed.editFocused) {
     return false;
   }
@@ -1343,6 +1351,9 @@ function rootKeyDown(
   }
   if (event.key.length === 1 && !event.ctrlKey && !event.altKey) {
     handleGridKeys(ed, "", false, event.key);
+    if (ed.editFocused) {
+      focusFormula(ed);
+    }
     return true;
   }
   return false;
@@ -1546,9 +1557,9 @@ export function EditorView(props: ViewProps): Element {
       }) => rootKeyDown(props, event)}
       onFrame={(_time: number) => {
         ed.shiftHeld = false;
+        const statusBefore = ed.status;
         tickFrame(ed);
-        props.frame();
-        return false;
+        return props.frame() || ed.status !== statusBefore;
       }}
     >
       {Menubar(props)}
