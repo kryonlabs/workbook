@@ -32,7 +32,7 @@ so committing an edit never rounds the stored value.
     cell gnm2csv IN.gnumeric OUT.csv  load .gnumeric, evaluate, export CSV
     cell info FILE                    sheet names and dimensions
 
-Build from the Tao root with `./ziran build apps/waozi/workbook/src/app.tsx
---target native -o apps/waozi/workbook/build/workbook` (and `cell.tsx` for
+Build from the Tao root with `./ziran build apps/kryon/workbook/src/app.tsx
+--target native -o apps/kryon/workbook/build/workbook` (and `cell.tsx` for
 the CLI). The Gnumeric module needs pkg-config metadata for
 `libspreadsheet-1.12`; see `modules/gnumeric`.
