@@ -63,7 +63,7 @@ ChartView :: #import "chart_view";
 
 MaxRows :: 16777216; // GNM_MAX_ROWS
 MaxColumns :: 16384; // GNM_MAX_COLS
-CellTextMax :: 256;
+CellTextMax :: 8192;
 // Relative to the editor's own bounds: toolbar (2..30), formula bar (32..58),
 // grid (60..height-28), sheet tabs (height-28..height).
 FormulaTop :: 32.0;
@@ -120,7 +120,7 @@ UndoState :: struct {
 
 // One in-cell text undo/redo snapshot.
 EditTextState :: struct {
-    text: [256]u8;
+    text: [CellTextMax]u8;
     cursor: s32;
     anchor: s32;
 }
@@ -178,8 +178,8 @@ Editor :: struct {
     key_base: u64;
 
     // Formula bar / in-cell editing state.
-    edit: [256]u8;
-    edit_original: [256]u8;
+    edit: [CellTextMax]u8;
+    edit_original: [CellTextMax]u8;
     edit_cursor: s32;
     edit_anchor: s32;
     edit_scroll: s32;
@@ -1066,7 +1066,9 @@ SelectCell :: (editor: *Editor, row: s32, column: s32) {
 }
 
 CommitCell :: (editor: *Editor) {
-    if CellSource(editor, editor.edit_sheet, editor.selected_row, editor.selected_column) == TextUntilNul(editor.edit[:]) {
+    source := CellSource(editor, editor.edit_sheet, editor.selected_row, editor.selected_column)
+    if source == TextUntilNul(editor.edit[:]) ||
+        (cast(s32)source.count >= CellTextMax && TextUntilNul(editor.edit[:]) == TextUntilNul(editor.edit_original[:])) {
         return
     }
     if !editor.edit_recorded {
@@ -1169,7 +1171,7 @@ PasteCells :: (editor: *Editor) {
     }
     row: s32 = 0
     column: s32 = 0
-    cell: [256]u8
+    cell: [CellTextMax]u8
     length: s32 = 0
     at: s32 = 0
     while at <= cast(s32)text.count {
@@ -1266,7 +1268,7 @@ ApplyEdit :: (editor: *Editor, start: s32, end: s32, replacement: string) {
     if !EditFits(editor, start, end, replacement) { return }
     length: s32 = cast(s32)TextUntilNul(editor.edit[:]).count
     inserted: s32 = cast(s32)replacement.count
-    tail: [256]u8
+    tail: [CellTextMax]u8
     tail_length: s32 = length - end
     index: s32 = 0
     while index < tail_length {

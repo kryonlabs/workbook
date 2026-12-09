@@ -114,6 +114,8 @@ NativeFn_fetch :: #type (*void, s32, s32) -> *void #c_call;
 native_fetch: NativeFn_fetch;
 NativeFn_source :: #type (*void) -> *s8 #c_call;
 native_source: NativeFn_source;
+NativeFn_edit_text :: #type (*void, *s32, *s32) -> *s8 #c_call;
+native_edit_text: NativeFn_edit_text;
 NativeFn_display :: #type (*void) -> *s8 #c_call;
 native_display: NativeFn_display;
 NativeFn_format :: #type (*void) -> *void #c_call;
@@ -938,6 +940,7 @@ NativeReady :: () -> bool {
         ok = ok && NativeResolve(cast(*void)*native_cell, "sheet_cell_get")
         ok = ok && NativeResolve(cast(*void)*native_fetch, "sheet_cell_fetch")
         ok = ok && NativeResolve(cast(*void)*native_source, "gnm_cell_get_entered_text")
+        ok = ok && NativeResolve(cast(*void)*native_edit_text, "gnm_cell_get_text_for_editing")
         ok = ok && NativeResolve(cast(*void)*native_display, "gnm_cell_get_rendered_text")
         ok = ok && NativeResolve(cast(*void)*native_format, "gnm_cell_get_format")
         ok = ok && NativeResolve(cast(*void)*native_general, "go_format_is_general")
@@ -1235,7 +1238,7 @@ NativeCachedCell :: (wb: *Workbook,index: s32,row: s32,col: s32) -> *Cell {
     source:=native_sheet(native_book(wb.native),index); node:=native_cell(source,col,row)
     if node==null { return null }
     cell:=CellObtain(sheet,row,col); if cell==null { return null }
-    cell.text=native_source(node); value:=native_value(node); kind:=native_value_type(value)
+    cell.text=native_edit_text(node,null,null); value:=native_value(node); kind:=native_value_type(value)
     cell.kind=ifx cell.text!=null && cell.text[0]==61 then CELL_FORMULA else CELL_LITERAL
     cell.computed=1
     if kind==20 || kind==40 {

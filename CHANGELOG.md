@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Show the full stored value in the formula bar for imported documents instead
+  of the cell's number format, so editing a formatted number never rounds it.
+  Hold formulas up to 8 KiB while editing and never write back a longer one.
+
 - Keep default and unfilled spreadsheet cells white in dark desktop themes,
   preserving authored section fills and readable text while editing.
 - Recalculate only dirty native formula dependencies after cell edits, refresh
