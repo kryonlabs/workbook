@@ -1,0 +1,6 @@
+[app]
+id = "workbook"
+source = "app.tsx"
+api = 1
+sequence = 1
+ui = true
