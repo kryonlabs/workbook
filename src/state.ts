@@ -3,8 +3,12 @@
 
 import { signal } from "ziran";
 import type { Signal } from "ziran";
-import type { Resource } from "ziran";
-import type { RangeClipboard, Snapshot, Workbook } from "./document-types";
+import type {
+  Clipboard,
+  ImageHandleLike,
+  Snapshot,
+  Workbook
+} from "ziran/gnumeric/workbook";
 
 export type SelectionAxis = "cells" | "rows" | "columns";
 export type EditKind = "none" | "typing" | "deleting" | "other";
@@ -62,7 +66,7 @@ export interface Fill {
 }
 
 export interface CopiedCells {
-  range: RangeClipboard | null;
+  range: Clipboard | null;
   sheet: number;
   row: number;
   column: number;
@@ -128,7 +132,7 @@ export interface ChartImage {
   revision: number;
   width: number;
   height: number;
-  image: Resource;
+  image: ImageHandleLike;
 }
 
 export interface WorkbookState {

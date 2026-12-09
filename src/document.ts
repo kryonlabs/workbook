@@ -4,7 +4,7 @@
 // compressing the archive never blocks editing.
 
 import { openWorkbook } from "ziran/gnumeric/workbook";
-import type { Workbook } from "./document-types";
+import type { Workbook } from "ziran/gnumeric/workbook";
 import {
   access,
   mkdir,

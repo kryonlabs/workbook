@@ -10,7 +10,7 @@
 
 import { print } from "ziran";
 import { openWorkbook } from "ziran/gnumeric/workbook";
-import type { Workbook } from "./document-types";
+import type { Workbook } from "ziran/gnumeric/workbook";
 import { argv, exit } from "ziran/process/process";
 import { isOdsPath } from "./paths";
 

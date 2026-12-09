@@ -1,7 +1,7 @@
 // Charts: the document's embedded charts drawn over the grid, and the
 // formula chart Workbook builds from a selected label and value column.
 
-import type { Resource } from "ziran";
+import type { ImageHandleLike } from "ziran/gnumeric/workbook";
 import { columnName, sheetPrefix } from "ziran/formula/reference";
 import { leaveEdit } from "./editing";
 import { recordChange } from "./history";
@@ -21,7 +21,7 @@ export interface ChartPlacement {
   y: number;
   width: number;
   height: number;
-  image: Resource;
+  image: ImageHandleLike;
 }
 
 function withoutIndex(images: ChartImage[], gone: number): ChartImage[] {
@@ -41,7 +41,7 @@ function chartImage(
   index: number,
   width: number,
   height: number
-): Resource | null {
+): ImageHandleLike | null {
   const book = wb.book;
   if (!book) {
     return null;

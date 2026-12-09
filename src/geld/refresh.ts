@@ -13,6 +13,7 @@
 import { localTime } from "ziran";
 import { numberText } from "ziran/formula/number";
 import { cancel, poll, start } from "ziran/http/text";
+import type { Header } from "ziran/http/text";
 import { equalIgnoringCase } from "ziran/text/ascii";
 import { settleChange } from "../selection";
 import { invalidate, setStatus } from "../state";
@@ -64,7 +65,7 @@ const MaxIds = 24;
 const TimeoutMs = 8000;
 const MaxAnswerBytes = 5242880;
 const MaxAnswerLength = 1048576;
-const NoHeaders: { name: string; value: string }[] = [];
+const NoHeaders: Header[] = [];
 
 const refresh: Refresh = {
   phase: "idle",
