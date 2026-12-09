@@ -2117,7 +2117,9 @@ export function startNativeSave(ed: Editor): void {
   ed.saveTarget = ed.dataPath;
   ed.saveInput = input;
   ed.saveOutput = output;
-  ed.status = "Saving…";
+  if (ed.status === "" || ed.status === "Could not autosave workbook") {
+    ed.status = "Saving…";
+  }
   invalidate(ed);
 }
 
