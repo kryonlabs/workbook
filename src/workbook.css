@@ -1,110 +1,43 @@
-/* Workbook layout and chrome. The grid itself is drawn with inline
-   geometry from the editor; this file carries only static styling. */
+/* Workbook's window. Bars and grid rows are flex rows; text sits in block
+   boxes. Heights and widths include padding. Cell sizes and colors come
+   from the document and are set inline.
+   Overlays such as the selection outline are pinned over the grid with
+   zero-height layers and margins. */
 
-.wb-grid {
-  position: relative;
-  overflow: hidden;
+.wb-window {
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
   background: #ffffff;
   color: #111827;
   font-family: "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
   font-size: 13px;
-  user-select: none;
   cursor: default;
 }
 
-.wb-grid-table {
-  position: absolute;
-  left: 0;
-  overflow: hidden;
-  background: #ffffff;
-}
-
-/* Zero-size layer that lets a table layer exceed the per-parent child limit;
-   absolutely positioned chunk children keep the table's coordinates. */
-.wb-chunk {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-}
-
-/* Header labels */
-
-.wb-head {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #eceff3;
-  color: #5f6b7a;
-  font-size: 11px;
-  box-sizing: border-box;
-  border-right: 1px solid #d0d8e0;
-  border-bottom: 1px solid #d0d8e0;
-  overflow: hidden;
-}
-
-.wb-head-selected {
-  background: #d3dffb;
-  color: #1d4ed8;
-  font-weight: 600;
-}
-
-.wb-hidden-row-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 2px;
+.wb-rule {
+  flex: none;
   height: 1px;
-  background: #9aa7b8;
+  background: #d0d8e0;
 }
 
-/* Cells */
-
-.wb-cell {
-  position: absolute;
-  box-sizing: border-box;
-  overflow: hidden;
-  white-space: pre;
-  line-height: 1.25;
-  padding: 0 4px;
-  border-right: 1px solid #e2e8f0;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.wb-outline {
-  position: absolute;
-  pointer-events: none;
-  border: 1px solid #2563eb;
-}
-
-.wb-chart {
-  position: absolute;
-  pointer-events: none;
-}
-
-/* Menus */
+/* Menu bar and menus */
 
 .wb-menubar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 26px;
   display: flex;
-  align-items: stretch;
-  background: #f8fafc;
-  border-bottom: 1px solid #d0d8e0;
+  flex-direction: row;
+  flex: none;
+  height: 25px;
   padding: 0 2px;
-  z-index: 20;
+  background: #f8fafc;
 }
 
 .wb-menu-button {
+  flex: none;
   width: 58px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 25px;
+  line-height: 25px;
+  text-align: center;
   font-size: 12px;
   color: #1f2937;
 }
@@ -122,21 +55,40 @@
   display: flex;
   flex-direction: column;
   padding: 4px 0;
+  background: #ffffff;
+  border: 1px solid #d0d8e0;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
 }
 
 .wb-menu-item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 6px 14px;
-  font-size: 13px;
+  flex-direction: row;
+  flex: none;
+  height: 28px;
   color: #111827;
-  white-space: nowrap;
 }
 
 .wb-menu-item:hover {
   background: #e8f0fe;
+}
+
+.wb-menu-label {
+  flex-grow: 1;
+  line-height: 28px;
+  padding: 0 14px;
+  white-space: nowrap;
+  overflow: clip;
+}
+
+.wb-menu-accel {
+  flex: none;
+  width: 92px;
+  line-height: 28px;
+  padding: 0 14px 0 0;
+  text-align: right;
+  font-size: 11px;
+  color: #64748b;
 }
 
 .wb-menu-disabled {
@@ -147,12 +99,8 @@
   background: transparent;
 }
 
-.wb-menu-accel {
-  color: #64748b;
-  font-size: 11px;
-}
-
 .wb-menu-sep {
+  flex: none;
   height: 1px;
   margin: 4px 10px;
   background: #d0d8e0;
@@ -161,29 +109,23 @@
 /* Toolbar */
 
 .wb-toolbar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 32px;
   display: flex;
-  align-items: center;
+  flex-direction: row;
+  flex: none;
   gap: 2px;
-  padding: 0 4px;
+  height: 31px;
+  padding: 3px 4px;
   background: #f8fafc;
-  border-bottom: 1px solid #d0d8e0;
-  z-index: 19;
 }
 
 .wb-tool {
-  height: 24px;
-  min-width: 28px;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  flex: none;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
   font-size: 12px;
-  background: #ffffff;
   color: #1f2937;
+  background: #ffffff;
   border: 1px solid #d0d8e0;
   border-radius: 4px;
 }
@@ -193,136 +135,217 @@
 }
 
 .wb-tool-accent {
-  background: #2563eb;
-  border-color: #2563eb;
   color: #ffffff;
   font-weight: 600;
+  background: #2563eb;
+  border-color: #2563eb;
 }
 
 .wb-tool-accent:hover {
   background: #1d4ed8;
 }
 
-.wb-tool-wide {
-  width: 58px;
-}
-
 /* Formula bar */
 
 .wb-formula {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 26px;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
+  flex-direction: row;
+  flex: none;
+  height: 28px;
+  padding: 2px 8px;
   background: #f8fafc;
-  z-index: 18;
 }
 
 .wb-fx {
+  flex: none;
+  width: 18px;
+  margin-right: 6px;
+  line-height: 24px;
+  font-size: 12px;
   font-style: italic;
   color: #64748b;
-  font-size: 12px;
-  width: 18px;
 }
 
 .wb-formula-input {
-  flex: 1;
-  height: 24px;
-  box-sizing: border-box;
-  border: 1px solid #d0d8e0;
-  border-radius: 4px;
+  flex-grow: 1;
+  height: 22px;
   padding: 0 6px;
   font-size: 13px;
   font-family: inherit;
   color: #111827;
   background: #ffffff;
+  border: 1px solid #d0d8e0;
+  border-radius: 4px;
 }
 
-/* In-cell editor mirror */
+/* Grid */
+
+.wb-grid {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  overflow: clip;
+  background: #ffffff;
+}
+
+.wb-rows {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
+.wb-row {
+  display: flex;
+  flex-direction: row;
+  flex: none;
+  gap: 1px;
+  background: #e2e8f0;
+}
+
+.wb-header-row {
+  background: #d0d8e0;
+}
+
+.wb-head {
+  flex: none;
+  overflow: clip;
+  text-align: center;
+  font-size: 11px;
+  color: #5f6b7a;
+  background: #eceff3;
+}
+
+.wb-head-selected {
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #d3dffb;
+}
+
+.wb-hidden-row {
+  flex: none;
+  background: #eceff3;
+}
+
+.wb-hidden-row-line {
+  height: 1px;
+  margin-top: 2px;
+  background: #9aa7b8;
+}
+
+.wb-cell {
+  flex: none;
+  overflow: clip;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+.wb-blank {
+  flex-grow: 1;
+  background: #ffffff;
+}
+
+/* Overlays: a zero-height layer per overlay, placed by its margins. */
+
+.wb-pins {
+  flex: none;
+  height: 0px;
+}
+
+.wb-pin {
+  flex: none;
+  height: 0px;
+}
+
+.wb-outline {
+  flex: none;
+  border: 1px solid #2563eb;
+}
+
+.wb-handle {
+  flex: none;
+  background: #2563eb;
+}
 
 .wb-inline {
-  position: absolute;
+  display: flex;
+  flex-direction: row;
+  flex: none;
+  overflow: clip;
   background: #ffffff;
   border: 1px solid #2563eb;
-  overflow: hidden;
-  z-index: 10;
 }
 
 .wb-inline-text {
-  display: inline-block;
-  white-space: pre;
-  padding: 0 4px;
-  line-height: 1.25;
+  flex: none;
+  overflow: clip;
+  white-space: nowrap;
 }
 
 .wb-caret {
-  position: absolute;
-  top: 3px;
+  flex: none;
   width: 1px;
+  margin-top: 3px;
   background: #2563eb;
+}
+
+.wb-chart {
+  flex: none;
 }
 
 /* Sheet tabs */
 
 .wb-tabs {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 28px;
   display: flex;
-  align-items: stretch;
+  flex-direction: row;
+  flex: none;
+  height: 27px;
+  overflow: clip;
   background: #eceff3;
-  border-top: 1px solid #d0d8e0;
-  overflow: hidden;
-  z-index: 15;
 }
 
 .wb-tab {
   flex: none;
-  min-width: 72px;
-  max-width: 104px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 88px;
+  height: 27px;
   padding: 0 8px;
+  line-height: 27px;
+  text-align: center;
   font-size: 12px;
   white-space: nowrap;
-  overflow: hidden;
-  border-right: 1px solid #d0d8e0;
-  box-sizing: border-box;
+  text-overflow: ellipsis;
+  overflow: clip;
+  margin-right: 1px;
 }
 
 .wb-tab-selected {
-  box-shadow: inset 0 2px 0 #2563eb;
   font-weight: 600;
+  box-shadow: inset 0 2px 0 #2563eb;
 }
 
 .wb-tab-nav {
   flex: none;
-  width: 22px;
+  width: 20px;
+  height: 21px;
   margin: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  line-height: 21px;
+  text-align: center;
   font-size: 12px;
   color: #1f2937;
   background: #ffffff;
   border: 1px solid #d0d8e0;
   border-radius: 4px;
-  box-sizing: border-box;
 }
 
-/* Status line */
+/* Status line, at the right end of the tab bar */
 
 .wb-status {
-  position: absolute;
+  flex-grow: 1;
+  height: 27px;
+  padding: 0 10px;
+  line-height: 27px;
+  text-align: right;
   font-size: 13px;
+  white-space: nowrap;
+  overflow: clip;
   color: #475569;
-  background: rgba(236, 239, 243, 0.92);
-  padding: 0 6px;
-  z-index: 16;
 }

@@ -1,1 +1,3 @@
-build/
+/build/
+/modules/
+/ziran.local.toml

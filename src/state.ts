@@ -1,0 +1,270 @@
+// Everything one open document needs while Workbook runs. Each concern owns
+// its own record; the modules beside this one change them.
+
+import { signal } from "ziran";
+import type { Signal } from "ziran";
+import type { Resource } from "ziran";
+import type { RangeClipboard, Snapshot, Workbook } from "./document-types";
+
+export type SelectionAxis = "cells" | "rows" | "columns";
+export type EditKind = "none" | "typing" | "deleting" | "other";
+export type DragMode = "none" | "range" | "pick" | "fill";
+export type FillAxis = "none" | "rows" | "columns";
+
+// The selected cell, the far corner of its range and whether whole rows or
+// columns are selected. `sheet` is the sheet the selection lives on, which can
+// differ from the shown sheet while a formula picks references elsewhere.
+export interface Selection {
+  sheet: number;
+  row: number;
+  column: number;
+  endRow: number;
+  endColumn: number;
+  axis: SelectionAxis;
+}
+
+export interface TextState {
+  text: string;
+  caret: number;
+  anchor: number;
+}
+
+// The selected cell's editable text: always the full stored value, never the
+// rounded display text, so committing an untouched edit changes nothing.
+export interface Edit {
+  text: string;
+  original: string;
+  caret: number;
+  anchor: number;
+  focused: boolean;
+  recorded: boolean;
+  history: TextState[];
+  future: TextState[];
+  run: EditKind;
+  runEnd: number;
+}
+
+// The reference a click wrote into the formula being edited.
+export interface ReferencePick {
+  start: number;
+  end: number;
+  sheet: number;
+  anchorRow: number;
+  anchorColumn: number;
+  row: number;
+  column: number;
+}
+
+export interface Fill {
+  axis: FillAxis;
+  row: number;
+  column: number;
+}
+
+export interface CopiedCells {
+  range: RangeClipboard | null;
+  sheet: number;
+  row: number;
+  column: number;
+  text: string;
+}
+
+export interface UndoStep {
+  snapshot: Snapshot;
+  selection: Selection;
+}
+
+export interface BackgroundSave {
+  pid: number;
+  target: string;
+  input: string;
+  output: string;
+  revision: number;
+}
+
+export interface Saving {
+  dirty: boolean;
+  loadFailed: boolean;
+  retryAt: number;
+  count: number;
+  writer: BackgroundSave | null;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+// Where the shown rows and columns sit on screen. `rowTops` and
+// `columnLefts` hold one extra entry: the bottom and right edges.
+export interface GridLayout {
+  bounds: Rect;
+  firstRow: number;
+  firstColumn: number;
+  rowTops: number[];
+  columnLefts: number[];
+}
+
+export interface View {
+  sheet: number;
+  scrollRow: number;
+  scrollColumn: number;
+  layout: GridLayout;
+  tabScroll: number;
+  showHiddenSheets: boolean;
+}
+
+export interface Clicks {
+  at: number;
+  row: number;
+  column: number;
+}
+
+export interface ChartImage {
+  sheet: number;
+  index: number;
+  revision: number;
+  width: number;
+  height: number;
+  image: Resource;
+}
+
+export interface WorkbookState {
+  book: Workbook | null;
+  path: string;
+  status: string;
+  revision: number;
+  selection: Selection;
+  edit: Edit;
+  pick: ReferencePick;
+  fill: Fill;
+  drag: DragMode;
+  copied: CopiedCells;
+  undo: UndoStep[];
+  redo: UndoStep[];
+  saving: Saving;
+  view: View;
+  clicks: Clicks;
+  charts: ChartImage[];
+  version: Signal<number>;
+}
+
+export const NoRect: Rect = { x: 0, y: 0, width: 0, height: 0 };
+
+export function freshEdit(): Edit {
+  return {
+    text: "",
+    original: "",
+    caret: 0,
+    anchor: 0,
+    focused: false,
+    recorded: false,
+    history: [],
+    future: [],
+    run: "none",
+    runEnd: 0
+  };
+}
+
+export function freshPick(): ReferencePick {
+  return {
+    start: -1,
+    end: -1,
+    sheet: -1,
+    anchorRow: -1,
+    anchorColumn: -1,
+    row: -1,
+    column: -1
+  };
+}
+
+export function freshSelection(): Selection {
+  return { sheet: 0, row: 0, column: 0, endRow: 0, endColumn: 0, axis: "cells" };
+}
+
+export function freshCopied(): CopiedCells {
+  return { range: null, sheet: -1, row: 0, column: 0, text: "" };
+}
+
+export function freshLayout(): GridLayout {
+  return { bounds: NoRect, firstRow: 0, firstColumn: 0, rowTops: [], columnLefts: [] };
+}
+
+export function createState(): WorkbookState {
+  return {
+    book: null,
+    path: "",
+    status: "",
+    revision: 0,
+    selection: freshSelection(),
+    edit: freshEdit(),
+    pick: freshPick(),
+    fill: { axis: "none", row: -1, column: -1 },
+    drag: "none",
+    copied: freshCopied(),
+    undo: [],
+    redo: [],
+    saving: { dirty: false, loadFailed: false, retryAt: 0, count: 0, writer: null },
+    view: {
+      sheet: 0,
+      scrollRow: 0,
+      scrollColumn: 0,
+      layout: freshLayout(),
+      tabScroll: 0,
+      showHiddenSheets: false
+    },
+    clicks: { at: 0, row: -1, column: -1 },
+    charts: [],
+    version: signal(0)
+  };
+}
+
+// Asks the views to render again.
+export function invalidate(wb: WorkbookState): void {
+  wb.version.value = wb.version.value + 1;
+}
+
+export function setStatus(wb: WorkbookState, status: string): void {
+  wb.status = status;
+  invalidate(wb);
+}
+
+export function cellText(
+  wb: WorkbookState,
+  sheet: number,
+  row: number,
+  column: number
+): string {
+  return wb.book ? wb.book.cellText(sheet, row, column) : "";
+}
+
+export function sheetNames(wb: WorkbookState): string[] {
+  const names: string[] = [];
+  const book = wb.book;
+  if (book) {
+    for (let index = 0; index < book.sheetCount(); index += 1) {
+      names.push(book.sheetName(index));
+    }
+  }
+  return names;
+}
+
+// True while the shown sheet is the one the selection lives on.
+export function showingSelection(wb: WorkbookState): boolean {
+  return wb.view.sheet === wb.selection.sheet;
+}
+
+export function formulaEditing(wb: WorkbookState): boolean {
+  return wb.edit.focused && wb.edit.text.charAt(0) === "=";
+}
+
+// True while a picked reference is shown on the current sheet.
+export function pickShown(wb: WorkbookState): boolean {
+  return formulaEditing(wb) && wb.pick.start >= 0 && wb.pick.sheet === wb.view.sheet;
+}
+
+export function clamp(value: number, low: number, high: number): number {
+  return value < low ? low : value > high ? high : value;
+}

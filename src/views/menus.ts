@@ -1,0 +1,245 @@
+// What each menu offers. Items run their action directly; format items pass
+// the document's format command numbers.
+
+import { hasText } from "ziran/clipboard/clipboard";
+import { createFormulaChart } from "../charts";
+import { clearCells, copyCells, cutCells, pasteCells } from "../clipboard";
+import { saveDocument } from "../document";
+import { goToFirstCell, selectAll } from "../navigation";
+import {
+  addSheet,
+  hiddenSheetCount,
+  setShowHiddenSheets,
+  sheetCount,
+  showSheet
+} from "../sheets";
+import type { WorkbookState } from "../state";
+import {
+  editLines,
+  formatSelection,
+  hideSelectedRows,
+  recalculate
+} from "../structure";
+import { canRedo, canUndo, redo, undo } from "../undo";
+import type { ColorKind, ContextKind } from "./menu-state";
+
+export interface MenuItem {
+  label: string;
+  shortcut: string;
+  disabled: boolean;
+  separator: boolean;
+  run: () => void;
+}
+
+export interface Menu {
+  label: string;
+  items: MenuItem[];
+}
+
+// What the window host does for menus that leave the document view.
+export interface Host {
+  frame: () => boolean;
+  pickDocument: (saveAs: boolean) => void;
+}
+
+function item(
+  label: string,
+  run: () => void,
+  shortcut = "",
+  disabled = false
+): MenuItem {
+  return { label, shortcut, disabled, separator: false, run };
+}
+
+function separator(): MenuItem {
+  return { label: "", shortcut: "", disabled: true, separator: true, run: () => {} };
+}
+
+function formatItem(wb: WorkbookState, label: string, format: number): MenuItem {
+  return item(label, () => formatSelection(wb, format));
+}
+
+const TextColors = ["black", "red", "green", "blue", "white", "purple"];
+const FillColors = ["yellow", "green", "blue", "purple", "red"];
+
+// Document format commands.
+const Bold = 500;
+const Italic = 501;
+const TextColorBase = 530;
+const ClearFill = 540;
+
+export function colorItems(wb: WorkbookState, kind: ColorKind): MenuItem[] {
+  const items: MenuItem[] = [];
+  if (kind === "text") {
+    for (let index = 0; index < TextColors.length; index += 1) {
+      items.push(formatItem(wb, "Text: " + TextColors[index], TextColorBase + index));
+    }
+  } else {
+    items.push(formatItem(wb, "Clear cell fill", ClearFill));
+    for (let index = 0; index < FillColors.length; index += 1) {
+      items.push(formatItem(wb, "Fill: " + FillColors[index], ClearFill + 1 + index));
+    }
+  }
+  return items;
+}
+
+export function boldSelection(wb: WorkbookState): void {
+  formatSelection(wb, Bold);
+}
+
+export function italicSelection(wb: WorkbookState): void {
+  formatSelection(wb, Italic);
+}
+
+export function menuBar(wb: WorkbookState, host: Host): Menu[] {
+  const hidden = hiddenSheetCount(wb);
+  const sheet = wb.view.sheet;
+  return [
+    {
+      label: "File",
+      items: [
+        item("Open…", () => host.pickDocument(false), "Ctrl+O"),
+        item("Save", () => saveDocument(wb, true), "Ctrl+S"),
+        item("Save As…", () => host.pickDocument(true), "Ctrl+Shift+S")
+      ]
+    },
+    {
+      label: "Edit",
+      items: [
+        item("Undo", () => undo(wb), "Ctrl+Z", !canUndo(wb)),
+        item("Redo", () => redo(wb), "Ctrl+Y", !canRedo(wb)),
+        separator(),
+        item("Cut", () => cutCells(wb), "Ctrl+X"),
+        item("Copy", () => copyCells(wb), "Ctrl+C"),
+        item("Paste", () => pasteCells(wb), "Ctrl+V"),
+        item("Clear contents", () => clearCells(wb), "Delete"),
+        separator(),
+        item("Select all", () => selectAll(wb), "Ctrl+A")
+      ]
+    },
+    {
+      label: "View",
+      items: [
+        item("Go to first cell", () => goToFirstCell(wb), "Ctrl+Home"),
+        item(
+          wb.view.showHiddenSheets ? "Hide hidden sheets" : "Show hidden sheets",
+          () => setShowHiddenSheets(wb, !wb.view.showHiddenSheets),
+          "",
+          hidden === 0
+        )
+      ]
+    },
+    {
+      label: "Insert",
+      items: [
+        item("Row above", () => editLines(wb, "rows", "before")),
+        item("Row below", () => editLines(wb, "rows", "after")),
+        item("Column before", () => editLines(wb, "columns", "before"))
+      ]
+    },
+    {
+      label: "Sheet",
+      items: [
+        item("Add sheet", () => addSheet(wb)),
+        item("Previous sheet", () => showSheet(wb, sheet - 1), "", sheet === 0),
+        item(
+          "Next sheet",
+          () => showSheet(wb, sheet + 1),
+          "",
+          sheet + 1 >= sheetCount(wb)
+        ),
+        item("Recalculate", () => recalculate(wb)),
+        item("Create formula chart from selection", () => createFormulaChart(wb))
+      ]
+    },
+    {
+      label: "Format",
+      items: [
+        formatItem(wb, "Bold", Bold),
+        formatItem(wb, "Italic", Italic),
+        formatItem(wb, "Increase font size", 503),
+        formatItem(wb, "Decrease font size", 504),
+        formatItem(wb, "Align left", 510),
+        formatItem(wb, "Align center", 511),
+        formatItem(wb, "Align right", 512),
+        formatItem(wb, "General number", 520),
+        formatItem(wb, "Two decimal places", 521),
+        formatItem(wb, "USD currency", 522),
+        formatItem(wb, "Percentage", 523),
+        formatItem(wb, "Date", 524)
+      ]
+    },
+    {
+      label: "Font",
+      items: [
+        formatItem(wb, "Noto Sans", 550),
+        formatItem(wb, "Noto Serif", 551),
+        formatItem(wb, "DejaVu Sans Mono", 552),
+        formatItem(wb, "10 pt", 560),
+        formatItem(wb, "12 pt", 561),
+        formatItem(wb, "14 pt", 562),
+        formatItem(wb, "18 pt", 563),
+        formatItem(wb, "24 pt", 564)
+      ]
+    },
+    {
+      label: "Color",
+      items: concat(colorItems(wb, "text"), colorItems(wb, "fill"))
+    }
+  ];
+}
+
+function concat(first: MenuItem[], second: MenuItem[]): MenuItem[] {
+  const items: MenuItem[] = [];
+  for (let index = 0; index < first.length; index += 1) {
+    items.push(first[index]);
+  }
+  for (let index = 0; index < second.length; index += 1) {
+    items.push(second[index]);
+  }
+  return items;
+}
+
+// The right-click menu for row headers, column headers or cells.
+export function contextItems(wb: WorkbookState, kind: ContextKind): MenuItem[] {
+  const noPaste = !hasText();
+  const insertAbove = item("Insert above", () => editLines(wb, "rows", "before"));
+  const insertBelow = item("Insert below", () => editLines(wb, "rows", "after"));
+  const deleteRow = item("Delete row", () => editLines(wb, "rows", "delete"));
+  const deleteColumn = item("Delete column", () => editLines(wb, "columns", "delete"));
+  const cut = item("Cut", () => cutCells(wb));
+  const copy = item("Copy", () => copyCells(wb));
+  const paste = item("Paste", () => pasteCells(wb), "", noPaste);
+  if (kind === "rows") {
+    return [
+      insertAbove,
+      insertBelow,
+      deleteRow,
+      item("Hide rows", () => hideSelectedRows(wb))
+    ];
+  }
+  if (kind === "columns") {
+    return [
+      item("Insert column before", () => editLines(wb, "columns", "before")),
+      item("Insert column after", () => editLines(wb, "columns", "after")),
+      deleteColumn,
+      separator(),
+      cut,
+      copy,
+      paste,
+      item("Clear contents", () => clearCells(wb))
+    ];
+  }
+  return [
+    cut,
+    copy,
+    paste,
+    item("Clear", () => clearCells(wb)),
+    separator(),
+    insertAbove,
+    insertBelow,
+    deleteRow,
+    item("Insert column", () => editLines(wb, "columns", "before")),
+    deleteColumn
+  ];
+}

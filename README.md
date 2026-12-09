@@ -1,38 +1,73 @@
 # Workbook
 
-The Tao spreadsheet application, ported from `legacy/kryonlabs/workbook`.
+Workbook is the Kryon spreadsheet application, written in TypeScript for
+Ziran. It opens `.ods`, `.gnumeric` and `.csv` documents through the C
+`gnumeric` module, draws a scrolling grid with sheet tabs and charts, and
+edits cells in place or through the formula bar. The formula bar and the
+in-cell editor always show a cell's full stored value: formulas as written
+and numbers at full precision, whatever the display format, so committing an
+edit never rounds a number.
 
-Workbook opens spreadsheet documents (`.ods`, `.gnumeric`, `.xlsx` and CSV
-through the `gnumeric` module), renders a virtual-scrolling grid with sheet
-tabs, and edits cells through the formula bar or in-cell editing. The formula
-bar and the in-cell editor always show the full real value - formulas
-verbatim, literal numbers at full precision regardless of the display format -
-so committing an edit never rounds the stored value.
+## Features
 
-- Documents: open from the command line, the file picker or a desktop file
-  drop; the title bar follows the document path; changes autosave after
-  500 ms with the ODS writer running off the UI thread.
-- Editing: selection and ranges, reference picking while editing, fill
-  handle, copy/cut/paste with style retention, undo and redo (including
-  word-by-word edit undo), insert/delete rows and columns, hidden rows and
-  sheet tabs.
-- Appearance: toolbar bold/italic/text and cell colors, column and format
-  menus, right-click menus, and charts created from the selection.
-- Profiles: the default workbook profile and the `geld` finance profile
-  (`WORKBOOK_PROFILE=geld` or running as `geld`) restyle the grid and run
-  the one-shot startup rate refresh (coingecko, open.er-api, frankfurter and
-  the pension quotes) through the `http` module.
+- Documents: open a document from the command line or by dropping it on the
+  window. The title follows the document's file name. Changes save 500 ms
+  after the last edit; ODS documents are compressed by a short-lived
+  `cell copy-ods` process so editing never waits for the archive.
+- Editing: cell and range selection, whole rows and columns, reference
+  picking while a formula is edited (each reference is outlined in its own
+  color), the fill handle, copy, cut and paste, undo and redo (text undo
+  inside an edit goes word by word), inserting and deleting rows and
+  columns, hidden rows and sheet tabs.
+- Appearance: bold, italic, text and fill colors from the toolbar; number
+  formats, fonts and alignment from the menus; right-click menus on cells,
+  row headers and column headers; embedded charts drawn from the document,
+  and formula charts made from a selected label and value column.
+- Profiles: `WORKBOOK_PROFILE` names a workspace with its own data folder.
+  The `geld` profile opens `~/Documents/Geld/Geld_Portfolio.ods`, styles its
+  section and total rows, and refreshes its rates once when it opens:
+  crypto prices from coingecko, fiat rates from open.er-api (frankfurter
+  when that fails) and the Holdings sheet's market quotes, all through the
+  `http` module. `GELD_DIR` and `WORKBOOK_DIR` move a profile's default
+  document into another folder.
 
-`cell` is the headless driver:
+Keyboard: arrows and Tab move, Enter edits, Escape cancels an edit, Delete
+clears, Ctrl+C/X/V copy, cut and paste, Ctrl+Z and Ctrl+Y undo and redo,
+Ctrl+A selects all, Ctrl+Home goes to A1, Ctrl+S saves and F10 opens the
+menus.
 
-    cell eval FILE [-o OUT.csv]       evaluate and export the first sheet as CSV
-    cell csv2gnm IN.csv OUT.gnumeric  import CSV, write a .gnumeric file
-    cell copy IN OUT.gnumeric         load any supported file, write .gnumeric
-    cell copy-ods IN OUT              load any supported file, write ODS
-    cell gnm2csv IN.gnumeric OUT.csv  load .gnumeric, evaluate, export CSV
-    cell info FILE                    sheet names and dimensions
+## cell
 
-Build from the Tao root with `./ziran build apps/kryon/workbook/src/app.tsx
---target native -o apps/kryon/workbook/build/workbook` (and `cell.tsx` for
-the CLI). The Gnumeric module needs pkg-config metadata for
-`libspreadsheet-1.12`; see `modules/gnumeric`.
+`cell` works with Workbook's documents from the command line. The output
+format follows the output file's extension (`.ods`, `.csv` or `.gnumeric`).
+
+    cell eval FILE [-o OUT.csv]       recalculate and write the first sheet as CSV
+    cell info FILE                    sheet names and sizes
+    cell copy IN OUT                  load any supported file and write OUT
+    cell copy-ods IN OUT.ods          the same, for an ODS output
+    cell csv2gnm IN.csv OUT.gnumeric  import CSV into a .gnumeric file
+    cell gnm2csv IN.gnumeric OUT.csv  recalculate and write the first sheet as CSV
+
+## Structure
+
+`src/app.tsx` is the window entry and `src/cell.ts` the command-line entry.
+The other modules each own one concern: the document and its autosave
+(`document.ts`), selection, editing, the reference picker, clipboard, undo,
+fill, sheets, structure edits, charts, the grid layout and cell looks, the
+views under `src/views/`, pointer and keyboard input under `src/input/`, and
+the geld profile under `src/geld/`. Generic logic lives in C modules:
+formula references and number text in `formula`, delimited text in `csv`,
+documents in `gnumeric`.
+
+## Building
+
+Workbook depends on published Ziran packages listed in `ziran.toml`. From
+this folder:
+
+    ../../../ziran install
+    ../../../ziran build src/app.tsx -o build/workbook.zx
+    ../../../ziran build src/cell.ts -o build/cell.zx
+
+`ziran run build/workbook.zx [DOCUMENT]` starts the app. The `gnumeric`
+module links `libspreadsheet-1.12` through pkg-config; see its README for
+the development files it needs.

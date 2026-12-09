@@ -1,6 +1,18 @@
 [app]
 id = "workbook"
-source = "app.tsx"
+source = "src/app.tsx"
 api = 1
 sequence = 1
 ui = true
+
+[dependencies]
+"ziran/clipboard" = "latest"
+"ziran/csv" = "latest"
+"ziran/formula" = "latest"
+"ziran/gnumeric" = "latest"
+"ziran/http" = "latest"
+"ziran/json" = "latest"
+"ziran/process" = "latest"
+"ziran/text" = "latest"
+"ziran/time" = "latest"
+"ziran/ui" = "latest"
