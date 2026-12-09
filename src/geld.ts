@@ -1,9 +1,11 @@
 // The geld finance profile's own behavior: the profile sheet carries its
 // presentation — navy section bands with white bold text and banded total
 // rows — and the exchange rates its rows name refresh once when the profile
-// opens, never again while the window stays open. Crypto ids go to coingecko
-// and fiat codes to the same keyless forex tables the profile always used;
-// an id a source does not know keeps its last saved rate.
+// opens, never again while the window stays open. Crypto ids go to coingecko;
+// ids the price table does not know, such as meme coins, resolve through the
+// coingecko search by exact market id or exact ticker before they are priced.
+// Fiat codes go to the same keyless forex tables the profile always used; an
+// id no source knows keeps its last saved rate.
 
 import { localTime, parseJson } from "ziran";
 import { isObject } from "../../../../modules/json/json";
@@ -31,6 +33,12 @@ interface GeldRate {
   value: number;
 }
 
+// A document id mapped to the coingecko market id its search answered with.
+interface GeldMap {
+  from: string;
+  to: string;
+}
+
 interface QuoteSlot {
   symbol: string;
   row: number;
@@ -56,7 +64,8 @@ const quoteSlots: QuoteSlot[] = [
 // One refresh, advancing a stage per frame: crypto prices first, then the
 // fiat table, once more through the fallback when the first fiat source
 // answers nothing. Stage four holds the answers while a cell edit finishes;
-// stage five walks the quote slots.
+// stage five walks the quote slots; stage six resolves unknown crypto ids
+// through coingecko search and stage seven prices the resolved market ids.
 interface GeldFetch {
   quoteIndex: number;
   quoteSheet: number;
@@ -67,6 +76,10 @@ interface GeldFetch {
   fiat: string[];
   rates: GeldRate[];
   errors: string;
+  pending: string[];
+  resolveAt: number;
+  resolving: string;
+  resolved: GeldMap[];
 }
 
 const geld: GeldFetch = {
@@ -78,7 +91,11 @@ const geld: GeldFetch = {
   crypto: [],
   fiat: [],
   rates: [],
-  errors: ""
+  errors: "",
+  pending: [],
+  resolveAt: 0,
+  resolving: "",
+  resolved: []
 };
 
 function foldByte(code: number): number {
@@ -314,6 +331,148 @@ function parseCoins(text: string): void {
     const usd = fieldNumber(entry, "usd");
     if (usd > 0) {
       storeRate(id, usd);
+    }
+  }
+}
+
+// Picks the coingecko market id for a document id from a search answer: an
+// exact market id, otherwise a coin whose ticker matches exactly, preferring
+// the better market-cap rank. Anything else stays unknown rather than guessing.
+function pickCoin(text: string, query: string): string {
+  const parsed = parseJson(text);
+  if (!parsed.ok || !isObject(parsed.value)) {
+    return "";
+  }
+  const coins = parsed.value["coins"];
+  if (!Array.isArray(coins)) {
+    return "";
+  }
+  let tickerMatch = "";
+  let tickerRank = 0;
+  for (let index = 0; index < coins.length; index += 1) {
+    const raw = coins[index];
+    if (!isObject(raw)) {
+      continue;
+    }
+    const id = fieldText(raw, "id");
+    if (id.length === 0) {
+      continue;
+    }
+    if (equalsFold(id, query)) {
+      return id;
+    }
+    const symbol = fieldText(raw, "symbol");
+    if (symbol.length > 0 && equalsFold(symbol, query)) {
+      const rank = fieldNumber(raw, "market_cap_rank");
+      const score = rank > 0 ? rank : 1000000;
+      if (tickerMatch.length === 0 || score < tickerRank) {
+        tickerMatch = id;
+        tickerRank = score;
+      }
+    }
+  }
+  if (tickerMatch.length > 0) {
+    return tickerMatch;
+  }
+  return "";
+}
+
+function searchUrl(id: string): string {
+  return "https://api.coingecko.com/api/v3/search?query=" + id;
+}
+
+// Collects the crypto ids the simple price table did not answer and resolves
+// them one search request at a time; the resolved market ids are priced in
+// one more batch and stored under the ids the document itself uses.
+function geldStartResolve(ed: Editor): void {
+  geld.pending = [];
+  geld.resolveAt = 0;
+  geld.resolved = [];
+  geld.resolving = "";
+  for (let index = 0; index < geld.crypto.length; index += 1) {
+    const id = geld.crypto[index];
+    if (!findRate(id).found) {
+      geld.pending.push(id);
+    }
+  }
+  geldResolveNext(ed);
+}
+
+function geldResolveNext(ed: Editor): void {
+  while (geld.resolveAt < geld.pending.length) {
+    const id = geld.pending[geld.resolveAt];
+    geld.resolveAt += 1;
+    geld.resolving = id;
+    if (startRequest(searchUrl(id))) {
+      geld.stage = 6;
+      return;
+    }
+    appendError(id + " rate unavailable");
+  }
+  geld.resolving = "";
+  geldStartResolvedPrices(ed);
+}
+
+function parseResolve(text: string): void {
+  const query = geld.resolving;
+  geld.resolving = "";
+  const coin = pickCoin(text, query);
+  if (coin.length === 0 || equalsFold(coin, query)) {
+    appendError(query + " rate unavailable");
+    return;
+  }
+  geld.resolved.push({ from: query, to: coin });
+}
+
+function geldStartResolvedPrices(ed: Editor): void {
+  const ids: string[] = [];
+  for (let index = 0; index < geld.resolved.length; index += 1) {
+    const target = geld.resolved[index].to;
+    let known = false;
+    for (let at = 0; at < ids.length; at += 1) {
+      if (ids[at] === target) {
+        known = true;
+      }
+    }
+    if (!known && ids.length < 24) {
+      ids.push(target);
+    }
+  }
+  if (ids.length === 0) {
+    geldStartFiat(ed);
+    return;
+  }
+  let url = "https://api.coingecko.com/api/v3/simple/price?ids=";
+  for (let index = 0; index < ids.length; index += 1) {
+    if (index > 0) {
+      url += ",";
+    }
+    url += ids[index];
+  }
+  url += "&vs_currencies=usd";
+  if (startRequest(url)) {
+    geld.stage = 7;
+    return;
+  }
+  appendError("coingecko unavailable");
+  geldStartFiat(ed);
+}
+
+function parseResolvedPrices(text: string): void {
+  const parsed = parseJson(text);
+  if (!parsed.ok || !isObject(parsed.value)) {
+    return;
+  }
+  const table = parsed.value;
+  for (let index = 0; index < geld.resolved.length; index += 1) {
+    const map = geld.resolved[index];
+    const entry = fieldObject(table, map.to);
+    if (!entry) {
+      continue;
+    }
+    const usd = fieldNumber(entry, "usd");
+    if (usd > 0) {
+      storeRate(map.from, usd);
     }
   }
 }
@@ -637,6 +796,14 @@ function consumeResponse(ed: Editor, result: string, status: number): boolean {
     parseCoins(result);
     return true;
   }
+  if (geld.stage === 6) {
+    parseResolve(result);
+    return true;
+  }
+  if (geld.stage === 7) {
+    parseResolvedPrices(result);
+    return true;
+  }
   return parseFiat(result) > 0;
 }
 
@@ -685,6 +852,23 @@ export function geldPoll(ed: Editor): boolean {
       appendError("coingecko unavailable");
       changed = true;
     }
+    geldStartResolve(ed);
+    return changed;
+  }
+  if (geld.stage === 6) {
+    if (!received && geld.resolving.length > 0) {
+      appendError(geld.resolving + " rate unavailable");
+      geld.resolving = "";
+    }
+    geldResolveNext(ed);
+    changed = true;
+    return changed;
+  }
+  if (geld.stage === 7) {
+    if (!received) {
+      appendError("coingecko unavailable");
+      changed = true;
+    }
     geldStartFiat(ed);
     return changed;
   }
@@ -720,6 +904,10 @@ export function geldCancel(): void {
   }
   geld.transfer = 0;
   geld.stage = 0;
+  geld.pending = [];
+  geld.resolveAt = 0;
+  geld.resolved = [];
+  geld.resolving = "";
 }
 
 // Rewrites the rate column with the fetched prices, the pct column with the
