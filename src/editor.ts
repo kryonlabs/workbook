@@ -348,6 +348,11 @@ export function invalidate(ed: Editor): void {
   ed.touch.value = ed.touch.value + 1;
 }
 
+export function sheetCount(ed: Editor): number {
+  const book = ed.workbook;
+  return book ? book.sheetCount() : 0;
+}
+
 export function sheetNames(ed: Editor): SheetNames {
   const book = ed.workbook;
   return {
@@ -1415,6 +1420,12 @@ export function prepareGrid(ed: Editor, table: Rect): void {
   if (ed.visibleColumns < 1) {
     ed.visibleColumns = 1;
   }
+  // The UI tree has a fixed element budget; keep the rendered cells within it
+  // on sheets with very narrow columns and rows.
+  const cellBudget = 600;
+  if (ed.visibleRows * ed.visibleColumns > cellBudget) {
+    ed.visibleColumns = Math.max(1, Math.floor(cellBudget / ed.visibleRows));
+  }
   if (rows < ed.scrollRow + ed.visibleRows) {
     rows = ed.scrollRow + ed.visibleRows;
   }
@@ -1984,6 +1995,52 @@ export function save(ed: Editor, finishEdit: boolean): boolean {
 }
 
 /** Saves a copy to a new path and switches the editor's path on success. */
+
+// Replaces the document in an existing editor handle (finishing and saving
+// any dirty edit first). Returns false when the new file could not be loaded,
+// leaving the previous document intact.
+
+export function openPath(ed: Editor, path: string): boolean {
+  const book = ed.workbook;
+  if (!documentPath(path)) {
+    return false;
+  }
+  if (ed.editFocused) {
+    commitCell(ed);
+  }
+  if (ed.dirty && !ed.loadFailed) {
+    // A new document without a path cannot save its changes; refuse to
+    // replace it rather than discarding them.
+    if (ed.dataPath.length === 0) {
+      return false;
+    }
+    save(ed, false);
+    if (ed.dirty) {
+      return false;
+    }
+  }
+  const next = openWorkbook(path);
+  if (!next) {
+    ed.status = "Could not open " + fileName(path);
+    invalidate(ed);
+    return false;
+  }
+  if (ed.editFocused) {
+    endEdit(ed);
+  }
+  finishEditStep(ed);
+  const keepFocused = ed.editFocused;
+  const keepAutosave = ed.autosave;
+  const keepSaves = ed.saveCount;
+  const keepChanges = ed.changeCount;
+  init(ed, next, path, false);
+  ed.editFocused = keepFocused;
+  ed.autosave = keepAutosave;
+  ed.saveCount = keepSaves;
+  ed.changeCount = keepChanges;
+  invalidate(ed);
+  return true;
+}
 
 export function saveAs(ed: Editor, path: string): boolean {
   if (path.length === 0) {
