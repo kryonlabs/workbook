@@ -335,9 +335,43 @@ function parseCoins(text: string): void {
   }
 }
 
+// True when a word of the folded name starts with the folded query: Canton
+// never matches ton, while the Toncoin word inside Gram (prev. Toncoin) does.
+function nameStartsFold(name: string, prefix: string): boolean {
+  if (prefix.length === 0) {
+    return false;
+  }
+  let wordStart = true;
+  for (let at = 0; at < name.length; at += 1) {
+    const code = name.charCodeAt(at);
+    if (code === 32) {
+      wordStart = true;
+      continue;
+    }
+    if (!wordStart || name.length - at < prefix.length) {
+      continue;
+    }
+    let matched = true;
+    for (let part = 0; part < prefix.length; part += 1) {
+      if (foldByte(name.charCodeAt(at + part)) !== foldByte(prefix.charCodeAt(part))) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) {
+      return true;
+    }
+    wordStart = false;
+  }
+  return false;
+}
+
 // Picks the coingecko market id for a document id from a search answer: an
-// exact market id, otherwise a coin whose ticker matches exactly, preferring
-// the better market-cap rank. Anything else stays unknown rather than guessing.
+// exact market id, otherwise the strongest identity the answer carries — a
+// coin whose ticker matches exactly or whose name starts with the query,
+// preferring the better market-cap rank. The name rule keeps renamed tickers
+// (Toncoin renamed to gram while an unrelated coin now holds ton) on the coin
+// the document still names. Anything else stays unknown rather than guessing.
 function pickCoin(text: string, query: string): string {
   const parsed = parseJson(text);
   if (!parsed.ok || !isObject(parsed.value)) {
@@ -349,6 +383,8 @@ function pickCoin(text: string, query: string): string {
   }
   let tickerMatch = "";
   let tickerRank = 0;
+  let nameMatch = "";
+  let nameRank = 0;
   for (let index = 0; index < coins.length; index += 1) {
     const raw = coins[index];
     if (!isObject(raw)) {
@@ -361,14 +397,26 @@ function pickCoin(text: string, query: string): string {
     if (equalsFold(id, query)) {
       return id;
     }
+    const rank = fieldNumber(raw, "market_cap_rank");
+    const score = rank > 0 ? rank : 1000000;
     const symbol = fieldText(raw, "symbol");
     if (symbol.length > 0 && equalsFold(symbol, query)) {
-      const rank = fieldNumber(raw, "market_cap_rank");
-      const score = rank > 0 ? rank : 1000000;
       if (tickerMatch.length === 0 || score < tickerRank) {
         tickerMatch = id;
         tickerRank = score;
       }
+    }
+    const name = fieldText(raw, "name");
+    if (name.length > 0 && nameStartsFold(name, query)) {
+      if (nameMatch.length === 0 || score < nameRank) {
+        nameMatch = id;
+        nameRank = score;
+      }
+    }
+  }
+  if (nameMatch.length > 0 && nameRank < 1000000) {
+    if (tickerMatch.length === 0 || nameRank < tickerRank) {
+      return nameMatch;
     }
   }
   if (tickerMatch.length > 0) {
