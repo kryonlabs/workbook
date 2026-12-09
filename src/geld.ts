@@ -3,8 +3,10 @@
 // rows — and the exchange rates its rows name refresh once when the profile
 // opens, never again while the window stays open. Crypto ids go to coingecko;
 // ids the price table does not know, such as meme coins, resolve through the
-// coingecko search by exact market id or exact ticker before they are priced.
-// Fiat codes go to the same keyless forex tables the profile always used; an
+// coingecko search by exact market id or exact ticker before they are priced,
+// and an answered id whose market page vanished from the search answer while
+// a top coin still carries its ticker follows that coin (Toncoin renamed its
+// ticker to gram). Fiat codes go to the same keyless forex tables the profile always used; an
 // id no source knows keeps its last saved rate.
 
 import { localTime, parseJson } from "ziran";
@@ -65,7 +67,8 @@ const quoteSlots: QuoteSlot[] = [
 // fiat table, once more through the fallback when the first fiat source
 // answers nothing. Stage four holds the answers while a cell edit finishes;
 // stage five walks the quote slots; stage six resolves unknown crypto ids
-// through coingecko search and stage seven prices the resolved market ids.
+// through coingecko search, stage seven prices the resolved market ids and
+// stage eight cross-checks answered ids that the search no longer names.
 interface GeldFetch {
   quoteIndex: number;
   quoteSheet: number;
@@ -80,6 +83,8 @@ interface GeldFetch {
   resolveAt: number;
   resolving: string;
   resolved: GeldMap[];
+  check: string[];
+  checkAt: number;
 }
 
 const geld: GeldFetch = {
@@ -95,7 +100,9 @@ const geld: GeldFetch = {
   pending: [],
   resolveAt: 0,
   resolving: "",
-  resolved: []
+  resolved: [],
+  check: [],
+  checkAt: 0
 };
 
 function foldByte(code: number): number {
@@ -429,13 +436,90 @@ function searchUrl(id: string): string {
   return "https://api.coingecko.com/api/v3/search?query=" + id;
 }
 
+// An answered id keeps its batch price unless its market page has vanished
+// from the search answer while a top-ranked coin still carries the exact
+// ticker: then the document named that coin all along (Toncoin renamed its
+// ticker to gram while an unrelated token holds the gram market id).
+const IdentityRankCap = 100;
+
+// Cross-checks the crypto ids the price table answered, one search at a time.
+function geldStartIdentity(ed: Editor): void {
+  geld.check = [];
+  geld.checkAt = 0;
+  geld.resolved = [];
+  geld.resolving = "";
+  for (let index = 0; index < geld.crypto.length; index += 1) {
+    const id = geld.crypto[index];
+    if (findRate(id).found) {
+      geld.check.push(id);
+    }
+  }
+  geldIdentityNext(ed);
+}
+
+function geldIdentityNext(ed: Editor): void {
+  while (geld.checkAt < geld.check.length) {
+    const id = geld.check[geld.checkAt];
+    geld.checkAt += 1;
+    geld.resolving = id;
+    if (startRequest(searchUrl(id))) {
+      geld.stage = 8;
+      return;
+    }
+  }
+  geld.resolving = "";
+  geldStartResolve(ed);
+}
+
+function parseIdentity(text: string): void {
+  const query = geld.resolving;
+  geld.resolving = "";
+  const parsed = parseJson(text);
+  if (!parsed.ok || !isObject(parsed.value)) {
+    return;
+  }
+  const coins = parsed.value["coins"];
+  if (!Array.isArray(coins)) {
+    return;
+  }
+  let match = "";
+  let matchRank = 0;
+  for (let index = 0; index < coins.length; index += 1) {
+    const raw = coins[index];
+    if (!isObject(raw)) {
+      continue;
+    }
+    const id = fieldText(raw, "id");
+    if (id.length === 0) {
+      continue;
+    }
+    if (equalsFold(id, query)) {
+      return;
+    }
+    const symbol = fieldText(raw, "symbol");
+    if (symbol.length === 0 || !equalsFold(symbol, query)) {
+      continue;
+    }
+    const rank = fieldNumber(raw, "market_cap_rank");
+    if (rank <= 0 || rank > IdentityRankCap) {
+      continue;
+    }
+    if (match.length === 0 || rank < matchRank) {
+      match = id;
+      matchRank = rank;
+    }
+  }
+  if (match.length > 0) {
+    geld.resolved.push({ from: query, to: match });
+  }
+}
+
 // Collects the crypto ids the simple price table did not answer and resolves
 // them one search request at a time; the resolved market ids are priced in
 // one more batch and stored under the ids the document itself uses.
 function geldStartResolve(ed: Editor): void {
   geld.pending = [];
   geld.resolveAt = 0;
-  geld.resolved = [];
   geld.resolving = "";
   for (let index = 0; index < geld.crypto.length; index += 1) {
     const id = geld.crypto[index];
@@ -852,6 +936,10 @@ function consumeResponse(ed: Editor, result: string, status: number): boolean {
     parseResolvedPrices(result);
     return true;
   }
+  if (geld.stage === 8) {
+    parseIdentity(result);
+    return true;
+  }
   return parseFiat(result) > 0;
 }
 
@@ -900,7 +988,7 @@ export function geldPoll(ed: Editor): boolean {
       appendError("coingecko unavailable");
       changed = true;
     }
-    geldStartResolve(ed);
+    geldStartIdentity(ed);
     return changed;
   }
   if (geld.stage === 6) {
@@ -918,6 +1006,11 @@ export function geldPoll(ed: Editor): boolean {
       changed = true;
     }
     geldStartFiat(ed);
+    return changed;
+  }
+  if (geld.stage === 8) {
+    geldIdentityNext(ed);
+    changed = true;
     return changed;
   }
   if (geld.stage === 2) {
@@ -956,6 +1049,8 @@ export function geldCancel(): void {
   geld.resolveAt = 0;
   geld.resolved = [];
   geld.resolving = "";
+  geld.check = [];
+  geld.checkAt = 0;
 }
 
 // Rewrites the rate column with the fetched prices, the pct column with the
