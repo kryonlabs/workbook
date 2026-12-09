@@ -78,7 +78,7 @@ export function Toolbar(props: { wb: WorkbookState }): Element {
         key={tool.label}
         className={"wb-tool" + accent}
         title={tool.title}
-        style={`width:${tool.width - 2}px`}
+        style={`width:${tool.width}px`}
         onClick={() => tool.run()}
       >
         {tool.label}
@@ -94,7 +94,7 @@ export function Toolbar(props: { wb: WorkbookState }): Element {
         key={color.label}
         className="wb-tool"
         title={color.title}
-        style={`width:${color.width - 2}px`}
+        style={`width:${color.width}px`}
         onClick={() => openColorMenu(color.kind, left)}
       >
         {color.label}

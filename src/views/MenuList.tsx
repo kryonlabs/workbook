@@ -18,7 +18,9 @@ export function MenuList(props: { items: MenuItem[]; close: () => void }): Eleme
             }}
           >
             <div className="wb-menu-label">{entry.label}</div>
-            <div className="wb-menu-accel">{entry.shortcut}</div>
+            {entry.shortcut !== "" ? (
+              <div className="wb-menu-accel">{entry.shortcut}</div>
+            ) : null}
           </div>
         )
       )}
