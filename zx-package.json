@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "name": "kryon/workbook",
+  "description": "Workbook spreadsheet editor for an embedded Ziran workspace",
+  "entries": {
+    "guest": { "source": "src/guest.tsx", "kind": "app" }
+  },
+  "dependencies": {
+    "ziran/app": "latest",
+    "ziran/clipboard": "latest",
+    "ziran/csv": "latest",
+    "ziran/formula": "latest",
+    "ziran/gnumeric": "latest",
+    "ziran/json": "latest",
+    "ziran/process": "latest",
+    "ziran/text": "latest",
+    "ziran/ui": "latest"
+  }
+}

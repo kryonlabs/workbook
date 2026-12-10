@@ -62,15 +62,23 @@ documents in `gnumeric`.
 ## Building
 
 Workbook depends on published Ziran packages listed in `ziran.toml`, which
-also names its two entries, `workbook` and `cell`. From this folder:
+declares the `workbook`, `cell` and `guest` entries. From this folder:
 
     ../../../ziran install
     ../../../ziran build .
 
-This writes `build/workbook.zx` and `build/cell.zx`.
+This writes `build/workbook.zx`, `build/cell.zx` and `build/guest.zx`.
 `ziran run build/workbook.zx -- [DOCUMENT]` starts the app and
 `ziran run build/cell.zx -- COMMAND ...` runs `cell`. The installed
 `workbook`, `cell` and `geld` commands are launchers for these two images;
 `geld` sets `WORKBOOK_PROFILE=geld`. ODS autosave runs `cell`, so it must be
 on `PATH`. The `gnumeric` module links `libspreadsheet-1.12` through
 pkg-config; see its README for the development files it needs.
+
+## Embedding
+
+`kryon/workbook` publishes the `guest` entry for Linux hosts. The host
+embeds `guest.zx`, supplies a private writable document path through the
+`workbook` service for the `document` request, and sends workbook file drops
+as a `command` with a `path`. The guest uses the shared editor and saves
+pending edits when the host sends `save`.
