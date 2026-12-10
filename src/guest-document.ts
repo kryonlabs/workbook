@@ -41,6 +41,14 @@ function exchange(op: string, id = 0, args: Argument[] = []): unknown {
   return undefined;
 }
 
+export function pickDocument(saveAs: boolean): string {
+  return (exchange("pick", 0, [saveAs]) as string | undefined) ?? "error";
+}
+
+export function pollPick(): string {
+  return (exchange("pickPoll") as string | undefined) ?? "error";
+}
+
 export const clipboard: WorkbookClipboard = {
   read: () => (exchange("clipboardRead") as string | undefined) ?? "",
   write: (text) => exchange("clipboardWrite", 0, [text]) === true,

@@ -19,7 +19,7 @@ function isRedo(event: KeyEvent): boolean {
 }
 
 function saveShortcut(wb: WorkbookState, host: Host, event: KeyEvent): boolean {
-  if (!event.ctrlKey || event.key !== "s") {
+  if (!event.ctrlKey || (event.key !== "s" && event.key !== "S")) {
     return false;
   }
   if (event.shiftKey) {

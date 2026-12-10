@@ -2,7 +2,7 @@ import { parseJson } from "ziran";
 import { modes } from "ziran/app/protocol";
 import { isObject } from "ziran/json/json";
 import { adoptDocument, saveDocument } from "./document";
-import { clipboard, guestDocument } from "./guest-document";
+import { clipboard, guestDocument, pickDocument, pollPick } from "./guest-document";
 import { focusGrid } from "./input/pointer";
 import { createState, setStatus } from "./state";
 import type { Host } from "./views/menus";
@@ -23,10 +23,44 @@ function openWorkspaceDocument(): boolean {
   return true;
 }
 
+let picking = "";
+
+function transferred(response: string, saveAs: boolean): void {
+  if (response === "ready" && !saveAs) {
+    openWorkspaceDocument();
+  } else if (response === "error") {
+    setStatus(workbook, "Could not transfer the document");
+  }
+}
+
 const host: Host = {
-  frame: () => false,
-  pickDocument: () =>
-    setStatus(workbook, "File dialogs are unavailable in this workspace")
+  frame: () => {
+    if (picking === "") {
+      return false;
+    }
+    const response = pollPick();
+    if (response === "pending") {
+      return false;
+    }
+    const saveAs = picking === "save";
+    picking = "";
+    transferred(response, saveAs);
+    return true;
+  },
+  pickDocument: (saveAs: boolean) => {
+    if (picking !== "") {
+      return;
+    }
+    if (workbook.saving.dirty && !saveDocument(workbook, true)) {
+      return;
+    }
+    const response = pickDocument(saveAs);
+    if (response === "pending") {
+      picking = saveAs ? "save" : "open";
+    } else {
+      transferred(response, saveAs);
+    }
+  }
 };
 
 openWorkspaceDocument();

@@ -86,3 +86,10 @@ tokens for undo snapshots, copied ranges and chart images.
 The `save` command commits a pending edit and saves the private document.
 After importing a dropped file, the host sends `documentChanged` so the
 editor opens the replacement and resets its selection and undo history.
+
+File → Open… (Ctrl+O) and Save As… (Ctrl+Shift+S) save pending changes, then
+send `pick` with `[saveAs]`. The host answers `pending` while its file picker
+runs, and the guest sends `pickPoll` each frame until the answer is `ready`,
+`cancelled` or `error`. After an import is `ready`, the guest reopens the
+workspace document. An export copies the saved workspace document to the
+chosen file. The chosen source file is never changed.
