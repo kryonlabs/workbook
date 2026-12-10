@@ -3,7 +3,7 @@
 
 import { noteChange } from "./changes";
 import { endEdit, redoText, undoText } from "./editing";
-import { copySelection, finishEditStep, withoutLast } from "./history";
+import { copySelection, finishEditStep, releaseStep, withoutLast } from "./history";
 import { selectCell } from "./selection";
 import { clamp, invalidate, setStatus } from "./state";
 import type { UndoStep, WorkbookState } from "./state";
@@ -70,6 +70,7 @@ function travel(wb: WorkbookState, backwards: boolean): void {
     wb.undo.push(kept);
   }
   restore(wb, step);
+  releaseStep(step);
 }
 
 export function undo(wb: WorkbookState): void {

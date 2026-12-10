@@ -12,7 +12,7 @@ import { redo, undo } from "../undo";
 import { revealSelection } from "../viewport";
 import { anyMenuOpen, closeMenus, openMenu } from "../views/menu-state";
 import type { Host } from "../views/menus";
-import { focusFormula } from "./pointer";
+import { focusFormula, focusGrid } from "./pointer";
 
 function isRedo(event: KeyEvent): boolean {
   return event.ctrlKey && (event.key === "y" || (event.shiftKey && event.key === "Z"));
@@ -132,10 +132,13 @@ export function formulaKeyDown(
   }
   if (event.key === "Enter" && !event.ctrlKey) {
     commitAndStep(wb, "down");
+    focusGrid();
   } else if (event.key === "Tab") {
     commitAndStep(wb, "right");
+    focusGrid();
   } else if (event.key === "Escape") {
     cancelEdit(wb);
+    focusGrid();
   } else if (event.ctrlKey && event.key === "z") {
     undo(wb);
   } else if (isRedo(event)) {

@@ -6,6 +6,8 @@ import { viewport } from "ziran";
 import { autosave } from "../document";
 import { windowKeyDown } from "../input/keys";
 import {
+  focusGrid,
+  GridId,
   openContextMenu,
   pointerDown,
   pointerMove,
@@ -36,11 +38,16 @@ function Grid(props: { wb: WorkbookState; width: number; height: number }): Elem
   const rows = gridRows(wb);
   return (
     <div
+      id={GridId}
+      tabIndex={0}
       className="wb-grid"
       style={`width:${props.width}px;height:${props.height}px`}
       onPointerDown={(event: PointerEvent) => {
         if (event.button === 0 || event.button === 2) {
           pointerDown(wb, event.clientX, event.clientY, event.shiftKey);
+          if (!wb.edit.focused) {
+            focusGrid();
+          }
         }
       }}
       onPointerMove={(event: PointerEvent) =>

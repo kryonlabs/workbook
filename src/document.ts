@@ -3,17 +3,6 @@
 // ODS documents autosave through a short-lived `cell copy-ods` process, so
 // compressing the archive never blocks editing.
 
-import { openWorkbook } from "ziran/gnumeric/workbook";
-import type { Workbook } from "ziran/gnumeric/workbook";
-import {
-  access,
-  mkdir,
-  poll,
-  rename,
-  spawn,
-  unlink,
-  wait
-} from "ziran/process/process";
 import { retrySaveLater } from "./changes";
 import { forgetCopiedCells } from "./clipboard";
 import { commitEdit, endEdit } from "./editing";
@@ -22,7 +11,7 @@ import { fileName, folderOf, isDocumentPath, isOdsPath } from "./paths";
 import { selectCell } from "./selection";
 import { firstVisibleSheet } from "./sheets";
 import { freshEdit, freshPick, invalidate, setStatus } from "./state";
-import type { WorkbookState } from "./state";
+import type { DocumentFiles, EditorDocument, WorkbookState } from "./state";
 import { scrollToTop } from "./viewport";
 
 const OdsWriter = "cell";
@@ -32,7 +21,7 @@ const AutosaveFailed = "Could not autosave workbook";
 // Makes `book` the open document with a fresh selection and history.
 export function adoptDocument(
   wb: WorkbookState,
-  book: Workbook | null,
+  book: EditorDocument | null,
   path: string,
   loadFailed: boolean
 ): void {
@@ -100,7 +89,8 @@ export function saveDocument(wb: WorkbookState, finishEdit: boolean): boolean {
 // fails to load leaves the current document, selection and history as they
 // were.
 export function openDocument(wb: WorkbookState, path: string): boolean {
-  if (!isDocumentPath(path)) {
+  const files = wb.files;
+  if (!files || !isDocumentPath(path)) {
     return false;
   }
   if (wb.edit.focused) {
@@ -111,7 +101,7 @@ export function openDocument(wb: WorkbookState, path: string): boolean {
       return false;
     }
   }
-  const next = openWorkbook(path);
+  const next = files.open(path);
   if (!next) {
     setStatus(wb, "Could not open " + fileName(path));
     return false;
@@ -128,12 +118,12 @@ export function openDocument(wb: WorkbookState, path: string): boolean {
   return true;
 }
 
-function ensureFolder(path: string): boolean {
+function ensureFolder(files: DocumentFiles, path: string): boolean {
   const folder = folderOf(path);
   for (let at = 1; at <= folder.length; at += 1) {
     if (at === folder.length || folder.charAt(at) === "/") {
       const prefix = folder.slice(0, at);
-      if (!mkdir(prefix) && !access(prefix)) {
+      if (!files.mkdir(prefix) && !files.access(prefix)) {
         return false;
       }
     }
@@ -141,17 +131,17 @@ function ensureFolder(path: string): boolean {
   return true;
 }
 
-function removeFile(path: string): void {
+function removeFile(files: DocumentFiles, path: string): void {
   if (path.length > 0) {
-    unlink(path);
+    files.unlink(path);
   }
 }
 
 // Writes the document as .gnumeric next to its target and lets `cell` turn
 // it into the ODS archive while editing goes on.
-function startBackgroundSave(wb: WorkbookState): void {
+function startBackgroundSave(wb: WorkbookState, files: DocumentFiles): void {
   const book = wb.book;
-  if (!book || !ensureFolder(wb.path)) {
+  if (!book || !ensureFolder(files, wb.path)) {
     retrySaveLater(wb, AutosaveFailed);
     return;
   }
@@ -159,13 +149,13 @@ function startBackgroundSave(wb: WorkbookState): void {
   const input = wb.path + ".autosave-" + suffix + ".gnumeric";
   const output = wb.path + ".tmp-" + suffix + ".ods";
   if (!book.save(input)) {
-    removeFile(input);
+    removeFile(files, input);
     retrySaveLater(wb, AutosaveFailed);
     return;
   }
-  const pid = spawn(OdsWriter, ["copy-ods", input, output]);
+  const pid = files.spawn(OdsWriter, ["copy-ods", input, output]);
   if (pid <= 0) {
-    removeFile(input);
+    removeFile(files, input);
     retrySaveLater(wb, AutosaveFailed);
     return;
   }
@@ -179,24 +169,25 @@ function startBackgroundSave(wb: WorkbookState): void {
 // document, as long as the document is still the one it was written for.
 export function finishBackgroundSave(wb: WorkbookState, block: boolean): void {
   const writer = wb.saving.writer;
-  if (!writer) {
+  const files = wb.files;
+  if (!writer || !files) {
     return;
   }
-  let status = poll(writer.pid);
+  let status = files.poll(writer.pid);
   if (status === -1 && block) {
-    status = wait(writer.pid);
+    status = files.wait(writer.pid);
   }
   if (status === -1) {
     return;
   }
   wb.saving.writer = null;
-  removeFile(writer.input);
+  removeFile(files, writer.input);
   if (
     status !== 0 ||
     writer.target !== wb.path ||
-    !rename(writer.output, writer.target)
+    !files.rename(writer.output, writer.target)
   ) {
-    removeFile(writer.output);
+    removeFile(files, writer.output);
     retrySaveLater(wb, AutosaveFailed);
     return;
   }
@@ -225,8 +216,8 @@ export function autosave(wb: WorkbookState): void {
   if (waiting) {
     return;
   }
-  if (isOdsPath(wb.path)) {
-    startBackgroundSave(wb);
+  if (wb.files && isOdsPath(wb.path)) {
+    startBackgroundSave(wb, wb.files);
     return;
   }
   saveDocument(wb, false);

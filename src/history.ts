@@ -35,12 +35,27 @@ export function copySelection(selection: Selection): Selection {
 }
 
 export function clearHistory(wb: WorkbookState): void {
+  releaseSteps(wb.undo);
+  releaseSteps(wb.redo);
   wb.undo = [];
   wb.redo = [];
   wb.edit.recorded = false;
   wb.edit.history = [];
   wb.edit.future = [];
   wb.edit.run = "none";
+}
+
+function releaseSteps(steps: UndoStep[]): void {
+  for (let index = 0; index < steps.length; index += 1) {
+    releaseStep(steps[index]);
+  }
+}
+
+export function releaseStep(step: UndoStep): void {
+  const release = step.snapshot.release;
+  if (release !== undefined) {
+    release();
+  }
 }
 
 function cellsHeld(steps: UndoStep[]): number {
@@ -57,14 +72,17 @@ export function pushUndo(wb: WorkbookState): boolean {
   if (!snapshot) {
     return false;
   }
+  releaseSteps(wb.redo);
   wb.redo = [];
   wb.undo.push({ snapshot, selection: copySelection(wb.selection) });
   let cells = cellsHeld(wb.undo);
   while (wb.undo.length > 1 && cells > UndoCellBudget) {
     cells -= wb.undo[0].snapshot.cells();
+    releaseStep(wb.undo[0]);
     wb.undo = withoutFirst(wb.undo);
   }
   while (wb.undo.length > UndoLimit) {
+    releaseStep(wb.undo[0]);
     wb.undo = withoutFirst(wb.undo);
   }
   return true;
@@ -85,6 +103,7 @@ export function finishEditStep(wb: WorkbookState): void {
   const restored =
     cellText(wb, selection.sheet, selection.row, selection.column) === edit.original;
   if (wb.undo.length > 0 && restored) {
+    releaseStep(wb.undo[wb.undo.length - 1]);
     wb.undo = withoutLast(wb.undo);
   }
 }

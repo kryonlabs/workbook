@@ -74,7 +74,7 @@ export interface CopiedCells {
 }
 
 export interface UndoStep {
-  snapshot: Snapshot;
+  snapshot: EditorSnapshot;
   selection: Selection;
 }
 
@@ -135,8 +135,36 @@ export interface ChartImage {
   image: ImageHandleLike;
 }
 
+export interface WorkbookClipboard {
+  read: () => string;
+  write: (text: string) => boolean;
+  hasText: () => boolean;
+}
+
+export interface DocumentFiles {
+  open: (path: string) => Workbook | null;
+  access: (path: string) => boolean;
+  mkdir: (path: string) => boolean;
+  poll: (pid: number) => number;
+  rename: (source: string, destination: string) => boolean;
+  spawn: (program: string, args: string[]) => number;
+  unlink: (path: string) => boolean;
+  wait: (pid: number) => number;
+}
+
+export interface EditorSnapshot extends Snapshot {
+  release?: () => void;
+}
+
+export interface EditorDocument extends Workbook {
+  snapshot: () => EditorSnapshot | null;
+  releaseChart?: (image: ImageHandleLike) => void;
+}
+
 export interface WorkbookState {
-  book: Workbook | null;
+  clipboard: WorkbookClipboard;
+  files?: DocumentFiles;
+  book: EditorDocument | null;
   path: string;
   status: string;
   revision: number;
@@ -196,8 +224,13 @@ export function freshLayout(): GridLayout {
   return { bounds: NoRect, firstRow: 0, firstColumn: 0, rowTops: [], columnLefts: [] };
 }
 
-export function createState(): WorkbookState {
+export function createState(
+  clipboard: WorkbookClipboard,
+  files?: DocumentFiles
+): WorkbookState {
   return {
+    clipboard,
+    files,
     book: null,
     path: "",
     status: "",

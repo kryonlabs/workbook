@@ -32,6 +32,7 @@ import { scrollBy } from "../viewport";
 import { closeMenus, contextMenu } from "../views/menu-state";
 
 export const FormulaInputId = "wb-formula";
+export const GridId = "wb-grid";
 
 const DoubleClickMs = 400;
 const WheelStep = 48;
@@ -40,6 +41,10 @@ let dragMoves = 0;
 
 export function focusFormula(wb: WorkbookState): void {
   focus(FormulaInputId, wb.edit.caret);
+}
+
+export function focusGrid(): void {
+  focus(GridId);
 }
 
 function inside(x: number, y: number, rect: Rect): boolean {

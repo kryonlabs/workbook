@@ -3,8 +3,17 @@
 // refresh; the views under views/ draw the window.
 
 import { droppedFiles } from "ziran";
+import { hasText, read, write } from "ziran/clipboard/clipboard";
 import { createWorkbook, openWorkbook } from "ziran/gnumeric/workbook";
-import { access } from "ziran/process/process";
+import {
+  access,
+  mkdir,
+  poll,
+  rename,
+  spawn,
+  unlink,
+  wait
+} from "ziran/process/process";
 import { adoptDocument, openDocument, saveDocument } from "./document";
 import { cancelRefresh, pollRefresh, startRefresh } from "./geld/refresh";
 import { styleProfileSheet } from "./geld/style";
@@ -16,7 +25,10 @@ import { WorkbookView } from "./views/WorkbookView";
 import "ziran/ui/popover.css";
 import "./workbook.css";
 
-const wb = createState();
+const wb = createState(
+  { hasText, read, write },
+  { open: openWorkbook, access, mkdir, poll, rename, spawn, unlink, wait }
+);
 let finance = false;
 
 // Opens the startup document. A file that exists but does not load, and a

@@ -1,0 +1,161 @@
+import { parseJson, service } from "ziran";
+import type {
+  CellStyle,
+  ChartBounds,
+  Clipboard,
+  ImageHandleLike,
+  MergeRange,
+  Snapshot,
+  TabColor
+} from "ziran/gnumeric/workbook";
+import type { EditorDocument, EditorSnapshot, WorkbookClipboard } from "./state";
+
+type Argument = number | string | boolean;
+
+interface RangeToken extends Clipboard {
+  token: number;
+}
+
+interface SnapshotToken extends EditorSnapshot {
+  token: number;
+}
+
+interface ChartToken extends ImageHandleLike {
+  __ziranImage: number;
+}
+
+const request = service("workbook-document");
+
+function exchange(op: string, id = 0, args: Argument[] = []): unknown {
+  const response = request(JSON.stringify({ op, id, args }));
+  if (response === undefined) {
+    return undefined;
+  }
+  const parsed = parseJson(response);
+  if (parsed.ok) {
+    const result = parsed.value as { ok: boolean; value?: unknown };
+    if (result.ok) {
+      return result.value;
+    }
+  }
+  return undefined;
+}
+
+export const clipboard: WorkbookClipboard = {
+  read: () => (exchange("clipboardRead") as string | undefined) ?? "",
+  write: (text) => exchange("clipboardWrite", 0, [text]) === true,
+  hasText: () => exchange("clipboardHasText") === true
+};
+
+export function guestDocument():
+  { document: EditorDocument; name: string } | undefined {
+  const file = exchange("document") as { id: number; name: string } | undefined;
+  if (!file) {
+    return undefined;
+  }
+  const id = file.id;
+
+  function invoke(name: string, args: Argument[] = []): unknown {
+    return exchange(name, id, args);
+  }
+
+  function yes(name: string, args: Argument[] = []): boolean {
+    return invoke(name, args) === true;
+  }
+
+  function number(name: string, args: Argument[] = []): number {
+    return (invoke(name, args) as number | undefined) ?? 0;
+  }
+
+  function text(name: string, args: Argument[] = []): string {
+    return (invoke(name, args) as string | undefined) ?? "";
+  }
+
+  function snapshot(): SnapshotToken | null {
+    const result = invoke("snapshot") as { token: number; cells: number } | undefined;
+    return result
+      ? {
+          token: result.token,
+          cells: () => result.cells,
+          uri: () => "",
+          release: () => {
+            invoke("releaseSnapshot", [result.token]);
+          }
+        }
+      : null;
+  }
+
+  function restore(snapshot: Snapshot): boolean {
+    return yes("restore", [(snapshot as SnapshotToken).token]);
+  }
+
+  const document: EditorDocument = {
+    free: () => {
+      invoke("free");
+    },
+    isOds: () => yes("isOds"),
+    revision: () => number("revision"),
+    sheetCount: () => number("sheetCount"),
+    sheetName: (sheet) => text("sheetName", [sheet]),
+    sheetVisible: (sheet) => yes("sheetVisible", [sheet]),
+    setSheetVisible: (sheet, visible) => yes("setSheetVisible", [sheet, visible]),
+    addSheet: (name) => yes("addSheet", [name]),
+    rows: (sheet) => number("rows", [sheet]),
+    columns: (sheet) => number("columns", [sheet]),
+    cellCount: () => number("cellCount"),
+    cellText: (sheet, row, column) => text("cellText", [sheet, row, column]),
+    cellDisplay: (sheet, row, column) => text("cellDisplay", [sheet, row, column]),
+    setCell: (sheet, row, column, value) => yes("setCell", [sheet, row, column, value]),
+    evaluate: () => {
+      invoke("evaluate");
+    },
+    evaluateChanged: (sheet) => {
+      invoke("evaluateChanged", [sheet]);
+    },
+    editStructure: (sheet, at, count, rows, insert) =>
+      yes("editStructure", [sheet, at, count, rows, insert]),
+    rowHidden: (sheet, row) => yes("rowHidden", [sheet, row]),
+    colHidden: (sheet, column) => yes("colHidden", [sheet, column]),
+    setRowsHidden: (sheet, first, last, hidden) =>
+      yes("setRowsHidden", [sheet, first, last, hidden]),
+    colWidth: (sheet, column) => number("colWidth", [sheet, column]),
+    rowHeight: (sheet, row) => number("rowHeight", [sheet, row]),
+    colDistancePts: (sheet, from, to) => number("colDistancePts", [sheet, from, to]),
+    rowDistancePts: (sheet, from, to) => number("rowDistancePts", [sheet, from, to]),
+    cellMerge: (sheet, row, column) =>
+      (invoke("cellMerge", [sheet, row, column]) as MergeRange | undefined) ?? null,
+    cellStyle: (sheet, row, column) =>
+      (invoke("cellStyle", [sheet, row, column]) as CellStyle | undefined) ?? null,
+    styleRange: (sheet, r0, c0, r1, c1, background, ink, bold) =>
+      yes("styleRange", [sheet, r0, c0, r1, c1, background, ink, bold]),
+    formatRange: (sheet, r0, c0, r1, c1, format) =>
+      yes("formatRange", [sheet, r0, c0, r1, c1, format]),
+    sheetTabColor: (sheet) =>
+      (invoke("sheetTabColor", [sheet]) as TabColor | undefined) ?? null,
+    chartCount: (sheet) => number("chartCount", [sheet]),
+    chartBounds: (sheet, chart) =>
+      (invoke("chartBounds", [sheet, chart]) as ChartBounds | undefined) ?? null,
+    // The embedded host resolves the token when projecting an image source.
+    chartPng: (sheet, chart, width, height) =>
+      (invoke("chartPng", [sheet, chart, width, height]) as
+        ImageHandleLike | undefined) ?? null,
+    releaseChart: (image) => {
+      invoke("releaseChart", [(image as ChartToken).__ziranImage]);
+    },
+    copyRange: (sheet, r0, c0, r1, c1) => {
+      const reply = invoke("copyRange", [sheet, r0, c0, r1, c1]) as
+        { token: number; rows: number; columns: number } | undefined;
+      const range: RangeToken | null = reply
+        ? { token: reply.token, rows: () => reply.rows, columns: () => reply.columns }
+        : null;
+      return range;
+    },
+    pasteRange: (sheet, row, column, range) =>
+      yes("pasteRange", [sheet, row, column, (range as RangeToken).token]),
+    snapshot,
+    restore,
+    save: () => yes("save"),
+    csvText: () => (invoke("csvText") as string | undefined) ?? null
+  };
+  return { document, name: file.name };
+}

@@ -2,7 +2,6 @@
 // text for other applications; a paste of Workbook's own copy uses the
 // document's range clipboard, which keeps styles and moves formulas.
 
-import { read, write } from "ziran/clipboard/clipboard";
 import { format, parse } from "ziran/csv/csv";
 import { commitEdit } from "./editing";
 import { recordChange } from "./history";
@@ -47,7 +46,7 @@ export function copyCells(wb: WorkbookState): boolean {
     rightColumn(wb)
   );
   const text = format(selectedRows(wb), Tab);
-  if (!range || !write(text)) {
+  if (!range || !wb.clipboard.write(text)) {
     setStatus(wb, "Cannot copy cell range");
     return false;
   }
@@ -86,7 +85,7 @@ export function cutCells(wb: WorkbookState): void {
 
 export function pasteCells(wb: WorkbookState): void {
   const book = wb.book;
-  const text = read();
+  const text = wb.clipboard.read();
   if (!book || text.length === 0 || !recordChange(wb)) {
     return;
   }

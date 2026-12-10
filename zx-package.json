@@ -7,12 +7,9 @@
   },
   "dependencies": {
     "ziran/app": "latest",
-    "ziran/clipboard": "latest",
     "ziran/csv": "latest",
     "ziran/formula": "latest",
-    "ziran/gnumeric": "latest",
     "ziran/json": "latest",
-    "ziran/process": "latest",
     "ziran/text": "latest",
     "ziran/ui": "latest"
   }

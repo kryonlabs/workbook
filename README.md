@@ -78,7 +78,11 @@ pkg-config; see its README for the development files it needs.
 ## Embedding
 
 `kryon/workbook` publishes the `guest` entry for Linux hosts. The host
-embeds `guest.zx`, supplies a private writable document path through the
-`workbook` service for the `document` request, and sends workbook file drops
-as a `command` with a `path`. The guest uses the shared editor and saves
-pending edits when the host sends `save`.
+embeds `guest.zx` and provides the `workbook-document` service. Requests
+carry an operation, the active document ID and its arguments. The host
+owns the workbook, file imports and clipboard. The guest uses temporary
+tokens for undo snapshots, copied ranges and chart images.
+
+The `save` command commits a pending edit and saves the private document.
+After importing a dropped file, the host sends `documentChanged` so the
+editor opens the replacement and resets its selection and undo history.

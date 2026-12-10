@@ -1,7 +1,6 @@
 // What each menu offers. Items run their action directly; format items pass
 // the document's format command numbers.
 
-import { hasText } from "ziran/clipboard/clipboard";
 import { createFormulaChart } from "../charts";
 import { clearCells, copyCells, cutCells, pasteCells } from "../clipboard";
 import { saveDocument } from "../document";
@@ -202,7 +201,7 @@ function concat(first: MenuItem[], second: MenuItem[]): MenuItem[] {
 
 // The right-click menu for row headers, column headers or cells.
 export function contextItems(wb: WorkbookState, kind: ContextKind): MenuItem[] {
-  const noPaste = !hasText();
+  const noPaste = !wb.clipboard.hasText();
   const insertAbove = item("Insert above", () => editLines(wb, "rows", "before"));
   const insertBelow = item("Insert below", () => editLines(wb, "rows", "after"));
   const deleteRow = item("Delete row", () => editLines(wb, "rows", "delete"));

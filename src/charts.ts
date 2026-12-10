@@ -73,6 +73,9 @@ function chartImage(
     image
   });
   while (wb.charts.length > MaxCharts) {
+    if (book.releaseChart) {
+      book.releaseChart(wb.charts[0].image);
+    }
     wb.charts = withoutIndex(wb.charts, 0);
   }
   return image;
