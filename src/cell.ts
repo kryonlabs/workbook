@@ -76,12 +76,31 @@ function info(path: string): number {
   return Done;
 }
 
+// Recalculates `input` and prints its first sheet as CSV.
+function printCsv(input: string): number {
+  const book = load(input);
+  if (!book) {
+    return Failed;
+  }
+  book.evaluate();
+  const text = book.csvText();
+  book.free();
+  if (text === null) {
+    print("cell: cannot write CSV for " + input);
+    return Failed;
+  }
+  const ends = text.length > 0 && text.charAt(text.length - 1) === "\n";
+  print(ends ? text.slice(0, text.length - 1) : text);
+  return Done;
+}
+
 function evaluateCommand(words: string[]): number {
-  if (words.length === 3) {
-    return convert(words[2], "/dev/stdout", true);
+  const toStdout = words.length === 3 || (words.length === 5 && words[4] === "-");
+  if (toStdout && (words.length === 3 || words[3] === "-o")) {
+    return printCsv(words[2]);
   }
   if (words.length === 5 && words[3] === "-o") {
-    return convert(words[2], words[4] === "-" ? "/dev/stdout" : words[4], true);
+    return convert(words[2], words[4], true);
   }
   return usage();
 }
