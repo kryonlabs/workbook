@@ -5,6 +5,10 @@ api = 1
 sequence = 1
 ui = true
 
+[entries]
+workbook = "src/app.tsx"
+cell = "src/cell.ts"
+
 [dependencies]
 "ziran/clipboard" = "latest"
 "ziran/csv" = "latest"

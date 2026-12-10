@@ -61,13 +61,16 @@ documents in `gnumeric`.
 
 ## Building
 
-Workbook depends on published Ziran packages listed in `ziran.toml`. From
-this folder:
+Workbook depends on published Ziran packages listed in `ziran.toml`, which
+also names its two entries, `workbook` and `cell`. From this folder:
 
     ../../../ziran install
-    ../../../ziran build src/app.tsx -o build/workbook.zx
-    ../../../ziran build src/cell.ts -o build/cell.zx
+    ../../../ziran build .
 
-`ziran run build/workbook.zx [DOCUMENT]` starts the app. The `gnumeric`
-module links `libspreadsheet-1.12` through pkg-config; see its README for
-the development files it needs.
+This writes `build/workbook.zx` and `build/cell.zx`.
+`ziran run build/workbook.zx -- [DOCUMENT]` starts the app and
+`ziran run build/cell.zx -- COMMAND ...` runs `cell`. The installed
+`workbook`, `cell` and `geld` commands are launchers for these two images;
+`geld` sets `WORKBOOK_PROFILE=geld`. ODS autosave runs `cell`, so it must be
+on `PATH`. The `gnumeric` module links `libspreadsheet-1.12` through
+pkg-config; see its README for the development files it needs.
