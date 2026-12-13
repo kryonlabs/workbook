@@ -174,10 +174,11 @@ function scrollWhileDragging(wb: WorkbookState, x: number, y: number): void {
   }
 }
 
-export function pointerMove(wb: WorkbookState, x: number, y: number): void {
+export function pointerMove(wb: WorkbookState, x: number, y: number): boolean {
   if (wb.drag === "none") {
-    return;
+    return false;
   }
+  const previous = wb.view.layout;
   scrollWhileDragging(wb, x, y);
   const layout = wb.view.layout;
   const bounds = layout.bounds;
@@ -190,6 +191,14 @@ export function pointerMove(wb: WorkbookState, x: number, y: number): void {
       ? Math.min(columnAt(layout, x), lastVisibleColumn(layout))
       : layout.firstColumn;
   if (wb.drag === "range" && !wb.edit.focused && showingSelection(wb)) {
+    if (
+      layout === previous &&
+      wb.selection.axis === "cells" &&
+      wb.selection.endRow === row &&
+      wb.selection.endColumn === column
+    ) {
+      return false;
+    }
     extendSelection(wb, row, column);
   } else if (wb.drag === "pick") {
     dragPick(wb, row, column);
@@ -197,6 +206,7 @@ export function pointerMove(wb: WorkbookState, x: number, y: number): void {
     aimFill(wb, row, column);
   }
   invalidate(wb);
+  return true;
 }
 
 export function pointerUp(wb: WorkbookState): void {

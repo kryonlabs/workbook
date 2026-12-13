@@ -4,6 +4,7 @@
 
 import { droppedFiles } from "ziran";
 import { hasText, read, write } from "ziran/clipboard/clipboard";
+import type { Workbook } from "ziran/gnumeric/workbook";
 import { createWorkbook, openWorkbook } from "ziran/gnumeric/workbook";
 import {
   access,
@@ -35,22 +36,19 @@ let finance = false;
 // missing geld document, leave an empty workbook that never saves over it.
 function openStartupDocument(): void {
   const startup = startupDocument();
-  const empty = createWorkbook();
-  if (!empty) {
+  const exists = access(startup.path);
+  let book: Workbook | null = null;
+  if (exists) {
+    book = openWorkbook(startup.path);
+  }
+  const failed = exists ? !book : startup.mustExist;
+  if (!book) {
+    book = createWorkbook();
+  }
+  if (!book) {
     adoptDocument(wb, null, "", true);
     setStatus(wb, "Could not create a workbook");
     return;
-  }
-  let book = empty;
-  let failed = startup.mustExist && !access(startup.path);
-  if (access(startup.path)) {
-    const loaded = openWorkbook(startup.path);
-    if (loaded) {
-      empty.free();
-      book = loaded;
-    } else {
-      failed = true;
-    }
   }
   adoptDocument(wb, book, startup.path, failed);
   finance = startup.finance && !failed;
