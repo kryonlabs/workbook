@@ -59,7 +59,10 @@ const host: Host = {
     if (picking !== "") {
       return;
     }
-    if (workbook.saving.dirty && !saveDocument(workbook, true)) {
+    if (
+      (workbook.edit.focused || workbook.saving.dirty) &&
+      !saveDocument(workbook, true)
+    ) {
       return;
     }
     const response = pickDocument(saveAs);
@@ -70,11 +73,19 @@ const host: Host = {
     }
   },
   newDocument: () => {
-    if (workbook.saving.dirty && !saveDocument(workbook, true)) {
+    if (
+      (workbook.edit.focused || workbook.saving.dirty) &&
+      !saveDocument(workbook, true)
+    ) {
       return;
     }
-    if (!requestNewDocument()) {
-      setStatus(workbook, "The host does not provide new workbooks");
+    if (picking !== "") {
+      return;
+    }
+    if (requestNewDocument()) {
+      openWorkspaceDocument();
+    } else {
+      setStatus(workbook, "Could not create a new workbook");
     }
   },
   print: () => {
