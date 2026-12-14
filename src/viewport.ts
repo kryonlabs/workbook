@@ -26,8 +26,17 @@ export function nextVisibleColumn(
 }
 
 export function scrollToTop(wb: WorkbookState): void {
+  wb.view.scrollDrag = null;
   wb.view.scrollRow = 0;
   wb.view.scrollColumn = 0;
+}
+
+export function wheelSteps(delta: number): number {
+  if (delta === 0) {
+    return 0;
+  }
+  const steps = Math.max(1, Math.round(Math.abs(delta) / 48));
+  return delta < 0 ? -steps : steps;
 }
 
 export function scrollBy(wb: WorkbookState, rows: number, columns: number): void {

@@ -22,12 +22,12 @@ function restore(wb: WorkbookState, step: UndoStep): void {
   if (!book) {
     return;
   }
+  book.restore(step.snapshot);
   const sheet = clamp(step.selection.sheet, 0, book.sheetCount() - 1);
   if (sheet !== wb.view.sheet) {
     wb.view.sheet = sheet;
     scrollToTop(wb);
   }
-  book.restore(step.snapshot);
   book.evaluate();
   selectCell(wb, step.selection.row, step.selection.column);
   wb.selection.endRow = step.selection.endRow;

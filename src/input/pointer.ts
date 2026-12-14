@@ -29,14 +29,13 @@ import {
 import { invalidate, showingSelection } from "../state";
 import type { Rect, WorkbookState } from "../state";
 import { setRowsHidden } from "../structure";
-import { scrollBy } from "../viewport";
+import { scrollBy, wheelSteps } from "../viewport";
 import { closeMenus, contextMenu } from "../views/menu-state";
 
 export const FormulaInputId = "wb-formula";
 export const GridId = "wb-grid";
 
 const DoubleClickMs = 400;
-const WheelStep = 48;
 
 let dragMoves = 0;
 
@@ -286,14 +285,10 @@ export function wheel(
   ) {
     return;
   }
-  const amount = (delta: number): number => {
-    const steps = Math.max(1, Math.round(Math.abs(delta) / WheelStep));
-    return delta < 0 ? -steps : steps;
-  };
-  if (shift) {
-    scrollBy(wb, 0, amount(deltaY));
+  if (shift && deltaY !== 0) {
+    scrollBy(wb, 0, wheelSteps(deltaY));
   } else {
-    scrollBy(wb, amount(deltaY), deltaX !== 0 ? amount(deltaX) : 0);
+    scrollBy(wb, wheelSteps(deltaY), wheelSteps(deltaX));
   }
   invalidate(wb);
 }

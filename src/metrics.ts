@@ -7,7 +7,8 @@ export const MenuBarHeight = 26;
 export const ToolbarHeight = 32;
 export const ToolMenusTop = MenuBarHeight + 2 * ToolbarHeight;
 export const ObjectToolbarHeight = 32;
-export const GridTop = MenuBarHeight + 60 + ToolbarHeight + ObjectToolbarHeight;
+export const GridTop = MenuBarHeight + 2 * ToolbarHeight + ObjectToolbarHeight + 1 + 28;
+export const ScrollbarSize = 16;
 export const TabsHeight = 28;
 
 export const HeaderHeight = 24;

@@ -107,7 +107,11 @@ export function windowKeyDown(wb: WorkbookState, host: Host, event: KeyEvent): b
     return true;
   }
   if (event.key === "F10" && !wb.edit.focused) {
-    openMenu.value = openMenu.value < 0 ? 0 : -1;
+    const opening = openMenu.value < 0;
+    closeMenus();
+    if (opening) {
+      openMenu.value = 0;
+    }
     return true;
   }
   if (event.key === "Escape") {

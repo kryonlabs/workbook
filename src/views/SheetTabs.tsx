@@ -1,9 +1,13 @@
+import { viewport } from "ziran";
 import type { Element } from "ziran";
-import { listedSheets, showSheet, tabColors } from "../sheets";
+import { focusGrid } from "../input/pointer";
+import { addSheet, listedSheets, showSheet, tabColors } from "../sheets";
 import { invalidate } from "../state";
 import type { WorkbookState } from "../state";
 
-const MaxShownTabs = 16;
+const TabWidth = 89;
+const AddButtonWidth = 32;
+const NavWidth = 24;
 
 function TabScroll(props: { label: string; onPress: () => void }): Element {
   return (
@@ -16,11 +20,28 @@ function TabScroll(props: { label: string; onPress: () => void }): Element {
 export function SheetTabs(props: { wb: WorkbookState }): Element {
   const wb = props.wb;
   const listed = listedSheets(wb);
-  const furthest = Math.max(0, listed.length - MaxShownTabs);
+  const available = viewport().width - AddButtonWidth;
+  const needsNav = listed.length * TabWidth > available;
+  const capacity = Math.max(
+    1,
+    Math.min(16, Math.floor((available - (needsNav ? 2 * NavWidth : 0)) / TabWidth))
+  );
+  const furthest = Math.max(0, listed.length - capacity);
+  // Reveal the selected sheet on a switch or resize, but allow browsing
+  // the strip without moving the selection.
+  if (wb.view.tabSheet !== wb.view.sheet || wb.view.tabCapacity !== capacity) {
+    const selected = listed.indexOf(wb.view.sheet);
+    wb.view.tabScroll = Math.max(
+      selected - capacity + 1,
+      Math.min(selected, wb.view.tabScroll)
+    );
+    wb.view.tabSheet = wb.view.sheet;
+    wb.view.tabCapacity = capacity;
+  }
   wb.view.tabScroll = Math.max(0, Math.min(wb.view.tabScroll, furthest));
   const scrolls = furthest > 0;
   const tabs: Element[] = [];
-  const shown = Math.min(listed.length - wb.view.tabScroll, MaxShownTabs);
+  const shown = Math.min(listed.length - wb.view.tabScroll, capacity);
   for (let index = 0; index < shown; index += 1) {
     const sheet = listed[wb.view.tabScroll + index];
     const colors = tabColors(wb, sheet);
@@ -45,6 +66,19 @@ export function SheetTabs(props: { wb: WorkbookState }): Element {
   };
   return (
     <div className="wb-tabs">
+      <button
+        id="wb-add-sheet"
+        className="wb-add-sheet"
+        aria-label="Add sheet"
+        title="Add sheet"
+        disabled={!wb.book}
+        onClick={() => {
+          addSheet(wb);
+          focusGrid();
+        }}
+      >
+        +
+      </button>
       {scrolls ? <TabScroll label="<" onPress={() => scrollTabs(-1)} /> : null}
       {tabs}
       {scrolls ? <TabScroll label=">" onPress={() => scrollTabs(1)} /> : null}

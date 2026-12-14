@@ -1,4 +1,3 @@
-import { signal } from "ziran";
 import { redo, undo } from "../undo";
 import { insertFunction, setZoom } from "../actions";
 import { beginEdit, replaceText, selectText } from "../editing";
@@ -7,18 +6,7 @@ import { invalidate } from "../state";
 import type { WorkbookState } from "../state";
 import { formatSelection } from "../structure";
 import type { MenuItem } from "./menus";
-import { closeMenus } from "./menu-state";
-
-export const commandMenu = signal({ id: "", x: 0, y: 0 });
-
-export function showCommands(id: string, x: number, y: number): void {
-  closeMenus();
-  commandMenu.value = { id, x, y };
-}
-
-export function closeCommands(): void {
-  commandMenu.value = { id: "", x: 0, y: 0 };
-}
+import { commandMenu } from "./menu-state";
 
 export function editHyperlink(wb: WorkbookState): void {
   const current = wb.edit.text;

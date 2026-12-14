@@ -115,8 +115,16 @@ export interface View {
   sheet: number;
   scrollRow: number;
   scrollColumn: number;
+  scrollDrag: {
+    vertical: boolean;
+    origin: number;
+    first: number;
+    limit: number;
+  } | null;
   layout: GridLayout;
   tabScroll: number;
+  tabSheet: number;
+  tabCapacity: number;
   showHiddenSheets: boolean;
   zoom: number;
 }
@@ -249,8 +257,11 @@ export function createState(
       sheet: 0,
       scrollRow: 0,
       scrollColumn: 0,
+      scrollDrag: null,
       layout: freshLayout(),
       tabScroll: 0,
+      tabSheet: -1,
+      tabCapacity: 0,
       showHiddenSheets: false,
       zoom: 100
     },

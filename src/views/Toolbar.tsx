@@ -11,13 +11,7 @@ import { Popover } from "ziran/ui/popover";
 import { hasIcon, ToolIcon } from "./ToolIcon";
 import { sortRows } from "../actions";
 import { MenuList } from "./MenuList";
-import {
-  closeCommands,
-  commandMenu,
-  commands,
-  editHyperlink,
-  showCommands
-} from "./commands";
+import { commands, editHyperlink } from "./commands";
 import "./toolbar.css";
 import { autoSum } from "../autosum";
 import { mergeAt } from "../cells";
@@ -29,6 +23,10 @@ import type { WorkbookState } from "../state";
 import { formatSelection } from "../structure";
 import { canRedo, canUndo, redo, undo } from "../undo";
 import {
+  anyMenuOpen,
+  closeCommands,
+  commandMenu,
+  showCommands,
   closeToolTip,
   colorMenu,
   menuPosition,
@@ -461,7 +459,7 @@ export function Toolbar(props: { wb: WorkbookState; host: Host }): Element {
       {label.measurements}
       <Popover
         id="wb-toolbar-tip"
-        open={() => toolTip.value !== null}
+        open={() => toolTip.value !== null && !anyMenuOpen()}
         position={() =>
           menuPosition(
             (toolTip.value?.x || 0) - Math.floor(tipWidth() / 2),

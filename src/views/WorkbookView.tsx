@@ -15,7 +15,7 @@ import {
   wheel
 } from "../input/pointer";
 import { layoutGrid } from "../layout";
-import { GridTop, TabsHeight } from "../metrics";
+import { GridTop, HeaderHeight, ScrollbarSize, TabsHeight } from "../metrics";
 import type { WorkbookState } from "../state";
 import { ObjectToolbar } from "../objects/toolbar";
 import { SheetObjects } from "../objects/sheet";
@@ -25,6 +25,7 @@ import { MenuBar } from "./MenuBar";
 import type { Host } from "./menus";
 import { gridOverlays } from "./overlays";
 import { popupMenus } from "./Popups";
+import { Scrollbar } from "./Scrollbar";
 import { SheetTabs } from "./SheetTabs";
 import { Toolbar } from "./Toolbar";
 
@@ -85,11 +86,15 @@ export function WorkbookView(props: { wb: WorkbookState; host: Host }): Element 
   const wb = props.wb;
   const host = props.host;
   const size = viewport();
-  const gridHeight = Math.max(120, size.height - GridTop - TabsHeight);
+  const gridWidth = Math.max(1, size.width - ScrollbarSize);
+  const gridHeight = Math.max(
+    HeaderHeight + 1,
+    size.height - GridTop - TabsHeight - ScrollbarSize
+  );
   wb.view.layout = layoutGrid(wb, {
     x: 0,
     y: GridTop,
-    width: size.width,
+    width: gridWidth,
     height: gridHeight
   });
   return (
@@ -105,7 +110,13 @@ export function WorkbookView(props: { wb: WorkbookState; host: Host }): Element 
       <ObjectToolbar wb={wb} />
       <div className="wb-rule" />
       <FormulaBar wb={wb} host={host} />
-      <Grid wb={wb} width={size.width} height={gridHeight} />
+      <div className="wb-grid-row">
+        <Grid wb={wb} width={gridWidth} height={gridHeight} />
+        <Scrollbar wb={wb} vertical={true} />
+      </div>
+      <div className="wb-grid-row">
+        <Scrollbar wb={wb} vertical={false} />
+      </div>
       <div className="wb-rule" />
       <SheetTabs wb={wb} />
       {popupMenus(wb)}

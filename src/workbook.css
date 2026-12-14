@@ -292,7 +292,53 @@
   border-radius: 4px;
 }
 
-/* Grid */
+/* Grid and the two tracks around its virtual viewport */
+
+.wb-grid-row {
+  display: flex;
+  flex-direction: row;
+  flex: none;
+  background: var(--wb-header, #edf1f0);
+}
+
+.wb-scrollbar {
+  display: flex;
+  flex: none;
+  overflow: clip;
+  touch-action: none;
+  background: var(--wb-bar, #f5f6f6);
+}
+
+.wb-scroll-vertical {
+  flex-direction: column;
+  width: 16px;
+}
+
+.wb-scroll-horizontal {
+  flex-direction: row;
+  height: 16px;
+}
+
+.wb-thumb {
+  flex: none;
+  border-radius: 5px;
+  background: var(--wb-disabled, #859692);
+}
+
+.wb-scroll-vertical .wb-thumb {
+  width: 10px;
+  margin-left: 3px;
+}
+
+.wb-scroll-horizontal .wb-thumb {
+  height: 10px;
+  margin-top: 3px;
+}
+
+.wb-thumb:hover,
+.wb-thumb-dragging {
+  background: var(--wb-accent, #138368);
+}
 
 .wb-grid {
   display: flex;
@@ -415,6 +461,26 @@
   height: 27px;
   overflow: clip;
   background: #eceff3;
+}
+
+.wb-add-sheet {
+  flex: none;
+  width: 28px;
+  height: 23px;
+  margin: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  font-size: 19px;
+  line-height: 23px;
+  font-weight: 600;
+  color: var(--wb-accent, #138368);
+  background: var(--wb-field, #ffffff);
+}
+
+.wb-add-sheet:hover,
+.wb-tab-nav:hover {
+  background: var(--wb-active, #ccebe2);
 }
 
 .wb-tab {

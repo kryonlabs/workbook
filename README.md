@@ -21,6 +21,9 @@ edit never rounds a number.
   color), the fill handle, copy, cut and paste, undo and redo (text undo
   inside an edit goes word by word), inserting and deleting rows and
   columns, hidden rows and sheet tabs.
+- Click a menu heading, then move across the bar to switch menus. Drag the
+  scrollbars to move through the grid or click a track to move one page.
+  Click **+** beside the sheet tabs to add a sheet and start at A1.
 - Use the name box to go to a cell. Select rows to sort by the first
   selected column. Select a range and choose a function to edit a formula
   below it. The chart button builds a formula chart from two columns.

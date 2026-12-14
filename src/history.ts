@@ -2,7 +2,7 @@
 // kept within a step and cell budget. Typing into one cell is one step.
 
 import { cellText } from "./state";
-import type { Selection, UndoStep, WorkbookState } from "./state";
+import type { EditorSnapshot, Selection, UndoStep, WorkbookState } from "./state";
 
 const UndoLimit = 100;
 const UndoCellBudget = 2000000;
@@ -72,6 +72,12 @@ export function pushUndo(wb: WorkbookState): boolean {
   if (!snapshot) {
     return false;
   }
+  keepUndo(wb, snapshot);
+  return true;
+}
+
+// Commit a snapshot only after a fallible change succeeds.
+export function keepUndo(wb: WorkbookState, snapshot: EditorSnapshot): void {
   releaseSteps(wb.redo);
   wb.redo = [];
   wb.undo.push({ snapshot, selection: copySelection(wb.selection) });
@@ -85,7 +91,6 @@ export function pushUndo(wb: WorkbookState): boolean {
     releaseStep(wb.undo[0]);
     wb.undo = withoutFirst(wb.undo);
   }
-  return true;
 }
 
 // Ends the word-by-word history of the cell being edited. An edit that put

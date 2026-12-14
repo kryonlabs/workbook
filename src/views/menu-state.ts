@@ -66,6 +66,17 @@ export const toolMenu: Signal<ToolMenu> = signal(closedToolMenu());
 export const toolTip: Signal<ToolTip | null> = signal(null);
 export const nameDraft: Signal<string | null> = signal(null);
 
+export const commandMenu = signal({ id: "", x: 0, y: 0 });
+
+export function showCommands(id: string, x: number, y: number): void {
+  closeMenus();
+  commandMenu.value = { id, x, y };
+}
+
+export function closeCommands(): void {
+  commandMenu.value = { id: "", x: 0, y: 0 };
+}
+
 export function closeContextMenu(): void {
   contextMenu.value = closedContextMenu();
 }
@@ -86,8 +97,31 @@ export function closeToolTip(): void {
   toolTip.value = null;
 }
 
+// A click following a hover switch confirms that menu. A second click on
+// the same heading toggles it closed.
+let switchedByHover = false;
+
+export function hoverMenu(index: number): boolean {
+  if (openMenu.value < 0 || openMenu.value === index) {
+    return false;
+  }
+  switchedByHover = true;
+  openMenu.value = index;
+  return true;
+}
+
+export function toggleMenu(index: number): void {
+  const close = openMenu.value === index && !switchedByHover;
+  closeMenus();
+  if (!close) {
+    openMenu.value = index;
+  }
+}
+
 export function closeMenus(): void {
+  switchedByHover = false;
   openMenu.value = -1;
+  closeCommands();
   closeContextMenu();
   closeColorMenu();
   closeToolMenu();
@@ -98,6 +132,7 @@ export function closeMenus(): void {
 export function anyMenuOpen(): boolean {
   return (
     openMenu.value >= 0 ||
+    commandMenu.value.id !== "" ||
     contextMenu.value.kind !== "none" ||
     colorMenu.value.kind !== "none" ||
     toolMenu.value.kind !== "none"

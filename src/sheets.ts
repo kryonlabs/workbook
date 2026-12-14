@@ -3,13 +3,11 @@
 
 import { cssColor, inkOn } from "./colors";
 import { leaveEdit } from "./editing";
-import { recordChange } from "./history";
+import { keepUndo } from "./history";
 import { selectCell, settleChange } from "./selection";
-import { invalidate } from "./state";
+import { invalidate, setStatus } from "./state";
 import type { WorkbookState } from "./state";
 import { scrollToTop } from "./viewport";
-
-const MaxListedSheets = 64;
 
 export interface TabColors {
   fill: string;
@@ -47,13 +45,13 @@ export function listedSheets(wb: WorkbookState): number[] {
   const book = wb.book;
   const listed: number[] = [];
   const count = sheetCount(wb);
-  for (let index = 0; index < count && listed.length < MaxListedSheets; index += 1) {
+  for (let index = 0; index < count; index += 1) {
     if (wb.view.showHiddenSheets || (book && book.sheetVisible(index))) {
       listed.push(index);
     }
   }
-  for (let index = 0; listed.length === 0 && index < count; index += 1) {
-    if (index < MaxListedSheets) {
+  if (listed.length === 0) {
+    for (let index = 0; index < count; index += 1) {
       listed.push(index);
     }
   }
@@ -90,10 +88,30 @@ export function addSheet(wb: WorkbookState): void {
   if (!book) {
     return;
   }
-  recordChange(wb);
-  book.addSheet("Sheet" + String(book.sheetCount() + 1));
-  wb.view.sheet = book.sheetCount() - 1;
-  scrollToTop(wb);
+  leaveEdit(wb);
+  const count = book.sheetCount();
+  const names: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    names.push(book.sheetName(index).toLowerCase());
+  }
+  let number = count + 1;
+  while (names.indexOf("sheet" + String(number)) >= 0) {
+    number += 1;
+  }
+  const snapshot = book.snapshot();
+  if (!snapshot) {
+    setStatus(wb, "Could not save the undo state for a new sheet");
+    return;
+  }
+  if (!book.addSheet("Sheet" + String(number))) {
+    if (snapshot.release) {
+      snapshot.release();
+    }
+    setStatus(wb, "Could not add a sheet");
+    return;
+  }
+  keepUndo(wb, snapshot);
+  showSheet(wb, book.sheetCount() - 1);
   settleChange(wb);
 }
 
