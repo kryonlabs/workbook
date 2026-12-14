@@ -100,7 +100,7 @@ export function WorkbookView(props: { wb: WorkbookState; host: Host }): Element 
   });
   return (
     <div
-      className={"wb-window" + themeClass()}
+      className={"wb-window" + (size.width < 600 ? " wb-touch" : "") + themeClass()}
       style={`width:${size.width}px;height:${size.height}px`}
       onKeyDown={(event: KeyEvent) => windowKeyDown(wb, host, event)}
       onFrame={() => frame(wb, host)}

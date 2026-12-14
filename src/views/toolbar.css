@@ -14,6 +14,9 @@
 }
 .wb-toolbar .wb-tool,
 .wb-window .wb-object-tool {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -130,4 +133,30 @@
 .wb-window .wb-editbutton:hover,
 .wb-window .wb-fx:hover {
   background: var(--wb-hover, #e2e8e7);
+}
+
+/* Preserve the row heights used by the sheet's hit testing. */
+.wb-touch .wb-menubar,
+.wb-touch .wb-toolbar,
+.wb-touch .wb-objects {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.wb-touch .wb-menu-button,
+.wb-touch .wb-history {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
+  text-transform: none;
+  padding: 0;
+}
+.wb-touch .wb-menu-button {
+  border: 0px solid transparent;
+  border-radius: 6px;
+}
+.wb-touch .wb-tool,
+.wb-touch .wb-object-tool {
+  border-radius: 8px;
 }
