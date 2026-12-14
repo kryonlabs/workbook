@@ -46,6 +46,7 @@ export interface Host {
   newDocument?: () => void;
   print?: (preview?: boolean) => void;
   notify?: (message: string) => void;
+  inheritTheme?: boolean;
   saveTheme?: (mode: string) => void;
 }
 
@@ -139,6 +140,9 @@ export function toolMenuItems(wb: WorkbookState, kind: ToolMenuKind): MenuItem[]
 }
 
 function themeItems(host: Host): MenuItem[] {
+  if (host.inheritTheme) {
+    return [];
+  }
   const choice = (label: string, mode: string): MenuItem =>
     item(
       label,

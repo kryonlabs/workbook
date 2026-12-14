@@ -14,6 +14,7 @@ import {
 import { focusGrid } from "./input/pointer";
 import { createState, setStatus } from "./state";
 import type { Host } from "./views/menus";
+import { theme } from "./views/menu-state";
 import { WorkbookView } from "./views/WorkbookView";
 import "ziran/ui/popover.css";
 import "./workbook.css";
@@ -41,7 +42,9 @@ function transferred(response: string, saveAs: boolean): void {
   }
 }
 
+theme.value = "auto";
 const host: Host = {
+  inheritTheme: true,
   frame: () => {
     if (picking === "") {
       return false;

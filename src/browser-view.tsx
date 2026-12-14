@@ -203,7 +203,8 @@ let initialized = false;
 
 function initialize(embedded: boolean): void {
   const stored = files("init", embedded ? "embedded" : "");
-  theme.value = files("theme", "");
+  host.inheritTheme = embedded;
+  theme.value = embedded ? "auto" : files("theme", "");
   if (stored) {
     receive(stored);
   }
