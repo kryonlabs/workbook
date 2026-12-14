@@ -59,6 +59,12 @@ function closedToolMenu(): ToolMenu {
   return { kind: "none", x: 0 };
 }
 
+export const theme = signal("light");
+
+export function themeClass(): string {
+  return theme.value === "auto" ? "" : " wb-" + theme.value;
+}
+
 export const openMenu: Signal<number> = signal(-1);
 export const contextMenu: Signal<ContextMenu> = signal(closedContextMenu());
 export const colorMenu: Signal<ColorMenu> = signal(closedColorMenu());

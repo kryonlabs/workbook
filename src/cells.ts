@@ -2,7 +2,7 @@
 // selection tint applied. A merged range shows its first cell's content
 // across the whole range.
 
-import { blend, cssColor, inkOn, SelectionBlue, SelectionWash, White } from "./colors";
+import { blend, cssColor, inkOn, paperFor, SelectionTint } from "./colors";
 import type { CellStyle, MergeRange } from "ziran/gnumeric/workbook";
 import { columnHidden, rangeBounds, rowHidden, zoomFactor } from "./layout";
 import { DefaultFontSize } from "./metrics";
@@ -14,8 +14,8 @@ export type Alignment = "left" | "center" | "right";
 
 export interface CellLook {
   style: CellStyle | null;
-  automatic: boolean;
   text: string;
+  selected: boolean;
   fill: string;
   ink: string;
   bold: boolean;
@@ -72,24 +72,6 @@ export function fontPixels(style: CellStyle | null): number {
   return Math.max(6, Math.min(96, Math.floor(style.fontSize * 1.33 + 0.5)));
 }
 
-// The selected range is tinted except its active cell. Styled fills and ODS
-// documents keep their colors under a blue wash; plain cells turn light blue.
-function cellFill(
-  wb: WorkbookState,
-  row: number,
-  column: number,
-  style: CellStyle | null
-): number {
-  const styled = style !== null && style.hasBg;
-  const fill = styled && style ? style.bgRgba : White;
-  const active = row === wb.selection.row && column === wb.selection.column;
-  if (!showingSelection(wb) || active || !rangeContains(wb, row, column)) {
-    return fill;
-  }
-  const ods = wb.book ? wb.book.isOds() : false;
-  return styled || ods ? blend(fill, SelectionBlue, 56) : SelectionWash;
-}
-
 export function mergeAt(
   wb: WorkbookState,
   row: number,
@@ -107,14 +89,24 @@ export function cellLook(wb: WorkbookState, row: number, column: number): CellLo
   const sourceColumn = merge ? merge.startCol : column;
   const text = book ? book.cellDisplay(wb.view.sheet, sourceRow, sourceColumn) : "";
   const style = book ? book.cellStyle(wb.view.sheet, sourceRow, sourceColumn) : null;
-  const fill = cellFill(wb, row, column, style);
+  const active =
+    wb.selection.axis === "cells" &&
+    row === wb.selection.row &&
+    column === wb.selection.column;
+  const selected = !active && showingSelection(wb) && rangeContains(wb, row, column);
+  // Gnumeric reports black ink even on a new blank sheet. Treat unfilled
+  // default black as theme text for display only. Never change document styles.
+  const automatic =
+    !style || (!style.hasBg && (!style.hasFg || style.fgRgba === 0x000000ff));
+  const base = style && style.hasBg ? style.bgRgba : paperFor(style?.fgRgba || 0);
+  const fill = selected && !automatic ? blend(base, SelectionTint, 48) : base;
   const zoom = zoomFactor(wb);
   return {
     text,
     style,
-    automatic: (!style || (!style.hasBg && !style.hasFg)) && fill === White,
-    fill: cssColor(fill),
-    ink: style && style.hasFg ? cssColor(style.fgRgba) : inkOn(fill),
+    selected,
+    fill: automatic ? "" : cssColor(fill),
+    ink: automatic ? "" : style && style.hasFg ? cssColor(style.fgRgba) : inkOn(fill),
     bold: style ? style.bold : false,
     italic: style ? style.italic : false,
     underline: style ? style.underline : false,

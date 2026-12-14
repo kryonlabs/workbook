@@ -1,9 +1,10 @@
+import { themeClass } from "./menu-state";
 import type { Element } from "ziran";
 import type { MenuItem } from "./menus";
 
 export function MenuList(props: { items: MenuItem[]; close: () => void }): Element {
   return (
-    <div className="wb-menu-list">
+    <div className={"wb-menu-list" + themeClass()}>
       {props.items.map((entry: MenuItem): Element =>
         entry.separator ? (
           <div className="wb-menu-sep" />

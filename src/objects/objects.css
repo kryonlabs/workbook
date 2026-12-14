@@ -27,11 +27,11 @@
 }
 .wb-object-tool:hover,
 .wb-object-on {
-  border-color: var(--mui-divider, #a1b5c8);
-  background: var(--mui-selected, #cce9e0);
+  border-color: var(--wb-accent);
+  background: var(--wb-hover);
 }
 .wb-objects .wb-object-tool:disabled {
-  color: var(--mui-text-disabled, #839098);
+  color: var(--wb-disabled);
 }
 .wb-sheet-objects {
   height: 0;
@@ -44,9 +44,9 @@
   justify-content: center;
   flex: none;
   overflow: clip;
-  color: #253339;
-  background: #fff;
-  border: 1px solid #506777;
+  color: var(--wb-ink);
+  background: var(--wb-field);
+  border: 1px solid var(--wb-disabled);
   font-size: 13px;
 }
 .wb-drawing-1 {
@@ -68,7 +68,7 @@
   justify-content: flex-end;
   flex: none;
   height: 2px;
-  background: #314b5c;
+  background: var(--wb-ink);
   line-height: 2px;
 }
 .wb-drawing-5,
@@ -78,28 +78,29 @@
 .wb-drawing-7,
 .wb-drawing-8,
 .wb-drawing-9 {
-  background: #e9edf0;
+  background: var(--wb-header);
   border-radius: 4px;
 }
 .wb-drawing-7.wb-object-on {
-  background: #aedcca;
+  color: var(--wb-on-active);
+  background: var(--wb-active);
 }
 .wb-drawing-selected {
-  outline: 2px solid #178565;
+  outline: 2px solid var(--wb-accent);
 }
 .wb-object-track {
   display: flex;
   align-items: center;
   width: 95%;
   height: 5px;
-  background: #aec2c9;
+  background: var(--wb-line);
   border-radius: 3px;
 }
 .wb-object-thumb {
   flex: none;
   width: 12px;
   height: 18px;
-  background: #16745e;
+  background: var(--wb-accent);
   border-radius: 4px;
 }
 .wb-drawing-11 {
@@ -116,5 +117,6 @@
   line-height: 19px;
 }
 .wb-option-on {
-  background: #bfdbef;
+  color: var(--wb-on-active);
+  background: var(--wb-active);
 }

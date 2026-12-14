@@ -18,6 +18,7 @@ import {
   rangeBounds
 } from "../layout";
 import { HeaderHeight, RowHeaderWidth } from "../metrics";
+import { bottomRow, leftColumn, rightColumn, topRow } from "../selection";
 import { showingSelection } from "../state";
 import type { WorkbookState } from "../state";
 
@@ -40,12 +41,12 @@ function border(side: string, width: number, rgba: number): string {
 
 export function lookStyle(look: CellLook, height = 0): string {
   const cell = look.style;
-  let style = look.automatic
-    ? "background:var(--wb-field,#ffffff);color:var(--wb-ink,#111827)"
-    : `background:${look.fill};color:${look.ink}`;
   const script = cell?.script || 0;
   const size = script ? Math.round(look.fontSize * 0.75) : look.fontSize;
-  style += `;font-size:${size}px`;
+  let style = `font-size:${size}px`;
+  if (look.fill) {
+    style += `;background:${look.fill};color:${look.ink}`;
+  }
   if (cell) {
     const family = cell.fontName;
     if (family === "Noto Serif" || family === "Serif") {
@@ -106,7 +107,7 @@ function headerRow(wb: WorkbookState, lastColumn: number): Element {
     if (width <= 0) {
       continue;
     }
-    const selected = highlight && column === wb.selection.column;
+    const selected = highlight && column >= leftColumn(wb) && column <= rightColumn(wb);
     cells.push(
       <div
         key={"col" + String(column)}
@@ -140,7 +141,7 @@ function cellRow(
 ): Element {
   const layout = wb.view.layout;
   const highlight = showingSelection(wb) && wb.selection.axis !== "columns";
-  const selected = highlight && row === wb.selection.row;
+  const selected = highlight && row >= topRow(wb) && row <= bottomRow(wb);
   const cells: Element[] = [
     <div
       key="head"
@@ -188,7 +189,7 @@ function cellRow(
     cells.push(
       <div
         key={`cell${row}_${column}`}
-        className="wb-cell"
+        className={look.selected ? "wb-cell wb-range" : "wb-cell"}
         style={size(width - 1, height - 1) + ";" + lookStyle(look, height - 1)}
       >
         {merge || spans ? "" : look.text}

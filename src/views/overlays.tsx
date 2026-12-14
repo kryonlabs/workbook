@@ -24,8 +24,6 @@ import { formulaEditing, showingSelection } from "../state";
 import type { Rect, WorkbookState } from "../state";
 import { lookStyle } from "./grid-cells";
 
-const SelectionColor = "var(--wb-accent,#138368)";
-
 // Places `rect`, given in window coordinates, relative to the grid's corner.
 function place(wb: WorkbookState, rect: Rect, width: number, height: number): string {
   const bounds = wb.view.layout.bounds;
@@ -56,7 +54,8 @@ function outline(
   }
   const style =
     place(wb, bounds, bounds.width - inner, bounds.height - inner) +
-    `;border-width:${thickness}px;border-color:${color}`;
+    `;border-width:${thickness}px` +
+    (color ? `;border-color:${color}` : "");
   return pin(key, <div className="wb-outline" style={style} />);
 }
 
@@ -79,7 +78,10 @@ function mergedCells(wb: WorkbookState, merged: MergedArea[], out: Element[]): v
     out.push(
       pin(
         area.key,
-        <div className="wb-cell" style={style}>
+        <div
+          className={area.look.selected ? "wb-cell wb-range" : "wb-cell"}
+          style={style}
+        >
           {area.look.text}
         </div>
       )
@@ -94,7 +96,7 @@ function selectionMarks(wb: WorkbookState, out: Element[]): void {
   const bottom = Math.max(selection.row, selection.endRow);
   const right = Math.max(selection.column, selection.endColumn);
   const bounds = rangeBounds(wb.view.layout, top, left, bottom, right);
-  add(out, outline(wb, "selection", bounds, SelectionColor, 2));
+  add(out, outline(wb, "selection", bounds, "", 2));
   const handle = fillHandle(wb);
   if (handle.width > 0) {
     const knob = { x: handle.x + 2, y: handle.y + 2, width: 7, height: 7 };

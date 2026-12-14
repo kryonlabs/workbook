@@ -115,7 +115,7 @@ export function addSheet(wb: WorkbookState): void {
   settleChange(wb);
 }
 
-export function tabColors(wb: WorkbookState, sheet: number): TabColors {
+export function tabColors(wb: WorkbookState, sheet: number): TabColors | null {
   const color = wb.book ? wb.book.sheetTabColor(sheet) : null;
   if (color && color.hasBg) {
     return {
@@ -123,8 +123,5 @@ export function tabColors(wb: WorkbookState, sheet: number): TabColors {
       ink: color.hasFg ? cssColor(color.fgRgba) : inkOn(color.bgRgba)
     };
   }
-  if (sheet === wb.view.sheet) {
-    return { fill: "var(--wb-field,#ffffff)", ink: "var(--wb-ink,#111827)" };
-  }
-  return { fill: "var(--wb-header,#eef1f5)", ink: "var(--wb-ink,#475569)" };
+  return null;
 }

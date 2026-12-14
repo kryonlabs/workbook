@@ -49,7 +49,7 @@ export function SheetTabs(props: { wb: WorkbookState }): Element {
       <div
         key={"tab" + String(sheet)}
         className={"wb-tab" + (sheet === wb.view.sheet ? " wb-tab-selected" : "")}
-        style={`background:${colors.fill};color:${colors.ink}`}
+        style={colors ? `background:${colors.fill};color:${colors.ink}` : ""}
         onClick={() => {
           if (sheet !== wb.view.sheet) {
             showSheet(wb, sheet);
@@ -66,6 +66,9 @@ export function SheetTabs(props: { wb: WorkbookState }): Element {
   };
   return (
     <div className="wb-tabs">
+      {scrolls ? <TabScroll label="<" onPress={() => scrollTabs(-1)} /> : null}
+      {tabs}
+      {scrolls ? <TabScroll label=">" onPress={() => scrollTabs(1)} /> : null}
       <button
         id="wb-add-sheet"
         className="wb-add-sheet"
@@ -79,9 +82,6 @@ export function SheetTabs(props: { wb: WorkbookState }): Element {
       >
         +
       </button>
-      {scrolls ? <TabScroll label="<" onPress={() => scrollTabs(-1)} /> : null}
-      {tabs}
-      {scrolls ? <TabScroll label=">" onPress={() => scrollTabs(1)} /> : null}
       <div className="wb-status">{wb.status}</div>
     </div>
   );

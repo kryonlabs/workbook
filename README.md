@@ -23,7 +23,10 @@ edit never rounds a number.
   columns, hidden rows and sheet tabs.
 - Click a menu heading, then move across the bar to switch menus. Drag the
   scrollbars to move through the grid or click a track to move one page.
-  Click **+** beside the sheet tabs to add a sheet and start at A1.
+  Click **+** after the sheet tabs to add a sheet and start at A1.
+- Choose **Light theme** or **Dark theme** from **View**. The browser remembers
+  the choice. **Automatic theme** follows the site or system appearance.
+  Sheet colors and cell formatting are preserved when the theme changes.
 - Use the name box to go to a cell. Select rows to sort by the first
   selected column. Select a range and choose a function to edit a formula
   below it. The chart button builds a formula chart from two columns.

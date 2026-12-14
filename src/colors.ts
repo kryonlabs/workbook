@@ -1,9 +1,8 @@
 // Colors are packed as 0xRRGGBBAA numbers, like the document styles, and
 // become CSS text only when a view renders them.
 
-export const White = 0xffffffff;
-export const SelectionBlue = 0x2563ebff;
-export const SelectionWash = 0xe8f0feff;
+const White = 0xffffffff;
+export const SelectionTint = 0x2aa885ff;
 
 const DarkInk = "rgb(17,24,39)";
 const LightInk = "rgb(248,250,252)";
@@ -50,8 +49,15 @@ export function blend(base: number, tint: number, weight: number): number {
   );
 }
 
-// Text color that reads on the given fill.
+function dark(color: number): boolean {
+  return red(color) * 299 + green(color) * 587 + blue(color) * 114 < 140000;
+}
+
 export function inkOn(fill: number): string {
-  const luma = (red(fill) * 299 + green(fill) * 587 + blue(fill) * 114) / 1000;
-  return luma < 140 ? LightInk : DarkInk;
+  return dark(fill) ? LightInk : DarkInk;
+}
+
+// If only the text was colored, keep light text readable on an unfilled cell.
+export function paperFor(ink: number): number {
+  return dark(ink) ? White : 0x101c1fff;
 }

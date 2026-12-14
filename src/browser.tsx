@@ -10,6 +10,7 @@ import { printableSheet } from "./printing";
 import { focusGrid } from "./input/pointer";
 import { createState, setStatus } from "./state";
 import type { EditorDocument } from "./state";
+import { theme } from "./views/menu-state";
 import type { Host } from "./views/menus";
 import { WorkbookView } from "./views/WorkbookView";
 import "ziran/ui/popover.css";
@@ -165,6 +166,11 @@ function pickDocument(saveAs: boolean): void {
 }
 
 const host: Host = {
+  saveTheme: (mode) => {
+    if (files("theme", mode) !== "ok") {
+      setStatus(wb, "Could not save theme preference");
+    }
+  },
   notify: (message: string) => setStatus(wb, message),
   newDocument,
   print: printDocument,
@@ -188,6 +194,7 @@ const host: Host = {
 };
 
 const stored = files("init", "");
+theme.value = files("theme", "");
 if (stored) {
   receive(stored);
 }

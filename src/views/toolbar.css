@@ -46,12 +46,6 @@
 .wb-window .wb-menu-button:hover {
   background: var(--wb-hover, #e2e8e7);
 }
-.wb-toolbar .wb-tool-active,
-.wb-window .wb-object-on,
-.wb-window .wb-menu-open {
-  background: var(--wb-active, #ccebe2);
-  border-color: var(--wb-accent, #158367);
-}
 .wb-toolbar .wb-tool-accent {
   color: var(--wb-accent, #08735b);
 }
@@ -78,18 +72,19 @@
   background: var(--wb-field, #ffffff);
   border-color: var(--wb-line, #c5cecb);
 }
+.wb-toolbar .wb-tool.wb-tool-active,
+.wb-window .wb-object-tool.wb-object-on,
+.wb-window .wb-menu-button.wb-menu-open,
 .wb-window .wb-head-selected {
-  color: var(--wb-ink, #154339);
-  background: var(--wb-active, #ccebe2);
+  color: var(--wb-on-active);
+  background: var(--wb-active);
+  border-color: var(--wb-accent);
 }
 .wb-window .wb-outline {
   border-color: var(--wb-accent, #138368);
 }
 .wb-window .wb-handle {
   background: var(--wb-accent, #138368);
-}
-.wb-window .wb-tab-selected {
-  box-shadow: inset 0 2px 0 var(--wb-accent, #138368);
 }
 .wb-window .wb-rule,
 .wb-window .wb-row {

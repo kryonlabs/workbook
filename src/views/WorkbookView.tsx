@@ -1,6 +1,7 @@
 // The Workbook window: menu bar, toolbar, formula bar, the grid with its
 // overlays, sheet tabs and the status line.
 
+import { themeClass } from "./menu-state";
 import type { Element, KeyEvent, PointerEvent, WheelEvent } from "ziran";
 import { viewport } from "ziran";
 import { autosave } from "../document";
@@ -99,7 +100,7 @@ export function WorkbookView(props: { wb: WorkbookState; host: Host }): Element 
   });
   return (
     <div
-      className="wb-window"
+      className={"wb-window" + themeClass()}
       style={`width:${size.width}px;height:${size.height}px`}
       onKeyDown={(event: KeyEvent) => windowKeyDown(wb, host, event)}
       onFrame={() => frame(wb, host)}

@@ -42,8 +42,8 @@
   border: 1px solid #b6bec9;
   border-radius: 6px;
   padding: 20px;
-  color: #243449;
-  background: white;
+  color: var(--wb-ink);
+  background: var(--wb-field);
   box-shadow: 0 4px 24px #0f172a36;
 }
 
@@ -100,43 +100,21 @@
   border-radius: 2px;
 }
 
-/* Treat automatically colored cells as part of the workspace. Document
-   colors, including white fills, are always rendered as the author set them. */
-:root {
-  color-scheme: light dark;
-  --wb-bar: light-dark(#f6f7f7, #19292c);
-  --wb-field: light-dark(#ffffff, #101c1f);
-  --wb-header: light-dark(#eaf0ee, #233539);
-  --wb-ink: light-dark(#233332, #e1eeeb);
-  --wb-line: light-dark(#d1dcd8, #34494c);
-  --wb-active: light-dark(#c7eadd, #225348);
-  --wb-hover: light-dark(#e0ebe7, #354b4d);
-  --wb-accent: light-dark(#0a795e, #65dfb7);
-  --wb-disabled: light-dark(#748581, #839697);
-}
-.wb-grid,
-.wb-blank,
-.wb-inline,
-.wb-menu-list,
-.wb-tab-nav,
-.wb-editbutton,
-.wb-editbutton-off {
-  background: var(--wb-field);
-  color: var(--wb-ink);
-  border-color: var(--wb-line);
-}
-.wb-menu-item,
-.wb-menu-accel {
-  color: var(--wb-ink);
-}
-.wb-menu-item:hover {
-  background: var(--wb-hover);
-}
-.wb-menu-disabled {
-  color: var(--wb-disabled);
-}
-.wb-window .wb-tab-selected {
+.wb-window ::selection {
+  color: var(--wb-on-active);
   background: var(--wb-active);
+}
+.wb-window input {
+  caret-color: var(--wb-accent);
+}
+.wb-window input::placeholder {
+  color: var(--wb-disabled);
+  opacity: 1;
+}
+.wb-window input:focus-visible,
+.wb-add-sheet:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: -2px;
 }
 .wb-formula-input {
   min-width: 48px;
@@ -179,7 +157,7 @@
   cursor: default;
 }
 .wb-editbutton-off {
-  opacity: 0.65;
+  opacity: 0.85;
 }
 .wb-toolbar button:focus-visible,
 .wb-object-tool:focus-visible {

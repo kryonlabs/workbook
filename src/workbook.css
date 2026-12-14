@@ -4,12 +4,46 @@
    Overlays such as the selection outline are pinned over the grid with
    zero-height layers and margins. */
 
+/* Menus can be rendered outside the window. Keep both surfaces on the
+   same palette and always pair a selection fill with its own foreground. */
+:root,
+.wb-light {
+  --wb-bar: #f6f7f7;
+  --wb-field: #ffffff;
+  --wb-header: #eaf0ee;
+  --wb-ink: #233332;
+  --wb-line: #d1dcd8;
+  --wb-hover: #dcebe6;
+  --wb-active: #08674f;
+  --wb-on-active: #ffffff;
+  --wb-range: #bbe6d8;
+  --wb-accent: #087056;
+  --wb-disabled: #647572;
+}
+.wb-light {
+  color-scheme: light;
+}
+.wb-dark {
+  color-scheme: dark;
+  --wb-bar: #19292c;
+  --wb-field: #101c1f;
+  --wb-header: #233539;
+  --wb-ink: #e1eeeb;
+  --wb-line: #34494c;
+  --wb-hover: #354b4d;
+  --wb-active: #236453;
+  --wb-on-active: #f1fff9;
+  --wb-range: #205247;
+  --wb-accent: #65dfb7;
+  --wb-disabled: #9bb0ae;
+}
+
 .wb-window {
   display: flex;
   flex-direction: column;
   overflow: clip;
-  background: #ffffff;
-  color: #111827;
+  background: var(--wb-field);
+  color: var(--wb-ink);
   font-family: "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
   font-size: 13px;
   cursor: default;
@@ -18,7 +52,7 @@
 .wb-rule {
   flex: none;
   height: 1px;
-  background: #d0d8e0;
+  background: var(--wb-line);
 }
 
 /* Menu bar and menus */
@@ -29,7 +63,7 @@
   flex: none;
   height: 25px;
   padding: 0 2px;
-  background: #f8fafc;
+  background: var(--wb-bar);
 }
 
 .wb-menu-button {
@@ -39,24 +73,19 @@
   line-height: 25px;
   text-align: center;
   font-size: 12px;
-  color: #1f2937;
+  color: var(--wb-ink);
 }
 
 .wb-menu-button:hover {
-  background: #e8edf3;
-}
-
-.wb-menu-open,
-.wb-menu-button.wb-menu-open {
-  background: #dbe4ee;
+  background: var(--wb-hover);
 }
 
 .wb-menu-list {
   display: flex;
   flex-direction: column;
   padding: 4px 0;
-  background: #ffffff;
-  border: 1px solid #d0d8e0;
+  background: var(--wb-field);
+  border: 1px solid var(--wb-line);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
 }
@@ -66,11 +95,11 @@
   flex-direction: row;
   flex: none;
   height: 28px;
-  color: #111827;
+  color: var(--wb-ink);
 }
 
 .wb-menu-item:hover {
-  background: #e8f0fe;
+  background: var(--wb-hover);
 }
 
 .wb-menu-label {
@@ -88,11 +117,11 @@
   padding: 0 14px 0 0;
   text-align: right;
   font-size: 11px;
-  color: #64748b;
+  color: inherit;
 }
 
 .wb-menu-disabled {
-  color: #94a3b8;
+  color: var(--wb-disabled);
 }
 
 .wb-menu-disabled:hover {
@@ -103,7 +132,7 @@
   flex: none;
   height: 1px;
   margin: 4px 10px;
-  background: #d0d8e0;
+  background: var(--wb-line);
 }
 
 /* Toolbar */
@@ -121,7 +150,7 @@
   gap: 2px;
   height: 31px;
   padding: 3px 4px;
-  background: #f8fafc;
+  background: var(--wb-bar);
 }
 
 .wb-tool {
@@ -132,44 +161,14 @@
   line-height: 22px;
   text-align: center;
   font-size: 12px;
-  color: #1f2937;
-  background: #ffffff;
-  border: 1px solid #d0d8e0;
+  color: var(--wb-ink);
+  background: var(--wb-field);
+  border: 1px solid var(--wb-line);
   border-radius: 4px;
 }
 
-.wb-tool:hover {
-  background: #eef2f7;
-}
-
 .wb-tool-accent {
-  color: #ffffff;
   font-weight: 600;
-  background: #2563eb;
-  border-color: #2563eb;
-}
-
-.wb-tool-accent:hover {
-  background: #1d4ed8;
-}
-
-.wb-tool-active {
-  background: #d3dffb;
-  border-color: #2563eb;
-}
-
-.wb-tool-active:hover {
-  background: #c3d7fa;
-}
-
-.wb-tool-disabled {
-  color: #94a3b8;
-  background: #f1f5f9;
-  border-color: #e2e8f0;
-}
-
-.wb-tool-disabled:hover {
-  background: #f1f5f9;
 }
 
 .wb-tool-sep {
@@ -177,7 +176,7 @@
   width: 1px;
   height: 17px;
   margin: auto 3px;
-  background: #c6cfda;
+  background: var(--wb-line);
 }
 
 .wb-tool-bold {
@@ -221,7 +220,7 @@
   flex: none;
   height: 28px;
   padding: 2px 8px;
-  background: #f8fafc;
+  background: var(--wb-bar);
 }
 
 .wb-fx {
@@ -231,7 +230,7 @@
   line-height: 24px;
   font-size: 12px;
   font-style: italic;
-  color: #64748b;
+  color: var(--wb-ink);
 }
 
 .wb-formula-input {
@@ -240,9 +239,9 @@
   padding: 0 6px;
   font-size: 13px;
   font-family: inherit;
-  color: #111827;
-  background: #ffffff;
-  border: 1px solid #d0d8e0;
+  color: var(--wb-ink);
+  background: var(--wb-field);
+  border: 1px solid var(--wb-line);
   border-radius: 4px;
 }
 
@@ -254,9 +253,9 @@
   padding: 0 6px;
   font-size: 13px;
   font-family: inherit;
-  color: #111827;
-  background: #ffffff;
-  border: 1px solid #d0d8e0;
+  color: var(--wb-ink);
+  background: var(--wb-field);
+  border: 1px solid var(--wb-line);
   border-radius: 4px;
 }
 
@@ -268,14 +267,14 @@
   line-height: 20px;
   text-align: center;
   font-size: 12px;
-  color: #1f2937;
-  background: #ffffff;
-  border: 1px solid #d0d8e0;
+  color: var(--wb-ink);
+  background: var(--wb-field);
+  border: 1px solid var(--wb-line);
   border-radius: 4px;
 }
 
 .wb-editbutton:hover {
-  background: #eef2f7;
+  background: var(--wb-hover);
 }
 
 .wb-editbutton-off {
@@ -286,8 +285,8 @@
   line-height: 20px;
   text-align: center;
   font-size: 12px;
-  color: #b6c2d2;
-  background: #f8fafc;
+  color: var(--wb-disabled);
+  background: var(--wb-bar);
   border: 1px solid #e6ecf2;
   border-radius: 4px;
 }
@@ -345,7 +344,7 @@
   flex-direction: column;
   flex: none;
   overflow: clip;
-  background: #ffffff;
+  background: var(--wb-field);
 }
 
 .wb-rows {
@@ -359,11 +358,11 @@
   flex-direction: row;
   flex: none;
   gap: 1px;
-  background: #e2e8f0;
+  background: var(--wb-line);
 }
 
 .wb-header-row {
-  background: #d0d8e0;
+  background: var(--wb-line);
 }
 
 .wb-head {
@@ -371,37 +370,43 @@
   overflow: clip;
   text-align: center;
   font-size: 11px;
-  color: #5f6b7a;
-  background: #eceff3;
+  color: var(--wb-ink);
+  background: var(--wb-header);
 }
 
 .wb-head-selected {
   font-weight: 600;
-  color: #1d4ed8;
-  background: #d3dffb;
+  color: var(--wb-on-active);
+  background: var(--wb-active);
 }
 
 .wb-hidden-row {
   flex: none;
-  background: #eceff3;
+  background: var(--wb-header);
 }
 
 .wb-hidden-row-line {
   height: 1px;
   margin-top: 2px;
-  background: #9aa7b8;
+  background: var(--wb-disabled);
 }
 
 .wb-cell {
+  color: var(--wb-ink);
+  background: var(--wb-field);
   flex: none;
   overflow: clip;
   white-space: nowrap;
   padding: 0 4px;
 }
 
+.wb-range {
+  background: var(--wb-range);
+}
+
 .wb-blank {
   flex-grow: 1;
-  background: #ffffff;
+  background: var(--wb-field);
 }
 
 /* Overlays: a zero-height layer per overlay, placed by its margins. */
@@ -418,12 +423,12 @@
 
 .wb-outline {
   flex: none;
-  border: 1px solid #2563eb;
+  border: 1px solid var(--wb-accent);
 }
 
 .wb-handle {
   flex: none;
-  background: #2563eb;
+  background: var(--wb-accent);
 }
 
 .wb-inline {
@@ -431,8 +436,8 @@
   flex-direction: row;
   flex: none;
   overflow: clip;
-  background: #ffffff;
-  border: 1px solid #2563eb;
+  background: var(--wb-field);
+  border: 1px solid var(--wb-accent);
 }
 
 .wb-inline-text {
@@ -445,7 +450,7 @@
   flex: none;
   width: 1px;
   margin-top: 3px;
-  background: #2563eb;
+  background: var(--wb-accent);
 }
 
 .wb-chart {
@@ -460,7 +465,7 @@
   flex: none;
   height: 27px;
   overflow: clip;
-  background: #eceff3;
+  background: var(--wb-header);
 }
 
 .wb-add-sheet {
@@ -480,7 +485,7 @@
 
 .wb-add-sheet:hover,
 .wb-tab-nav:hover {
-  background: var(--wb-active, #ccebe2);
+  background: var(--wb-hover);
 }
 
 .wb-tab {
@@ -497,9 +502,16 @@
   margin-right: 1px;
 }
 
-.wb-tab-selected {
+.wb-tab:hover {
+  background: var(--wb-hover);
+}
+
+.wb-tab-selected,
+.wb-tab-selected:hover {
+  color: var(--wb-on-active);
+  background: var(--wb-active);
   font-weight: 600;
-  box-shadow: inset 0 2px 0 #2563eb;
+  box-shadow: inset 0 2px 0 var(--wb-accent);
 }
 
 .wb-tab-nav {
@@ -510,9 +522,9 @@
   line-height: 21px;
   text-align: center;
   font-size: 12px;
-  color: #1f2937;
-  background: #ffffff;
-  border: 1px solid #d0d8e0;
+  color: var(--wb-ink);
+  background: var(--wb-field);
+  border: 1px solid var(--wb-line);
   border-radius: 4px;
 }
 
@@ -527,5 +539,6 @@
   font-size: 13px;
   white-space: nowrap;
   overflow: clip;
-  color: #475569;
+  min-width: 0;
+  color: var(--wb-ink);
 }

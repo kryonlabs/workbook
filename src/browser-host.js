@@ -397,22 +397,61 @@ async function openWorkbookFile(file) {
   }
 }
 
+// Automatic mode follows the embedding page, or the site's preference and
+// the OS in a standalone tab. Explicit choices are scoped to Workbook.
+function followWorkbookTheme() {
+  const frame = window.frameElement;
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const sync = () => {
+    let scheme = frame
+      ? getComputedStyle(frame).colorScheme
+      : new URLSearchParams(location.search).get("theme");
+    if (!frame && !scheme) {
+      try {
+        scheme = localStorage.getItem("kryon-theme");
+      } catch {}
+    }
+    const dark = scheme === "dark" || (scheme !== "light" && system.matches);
+    document.documentElement.classList.toggle("wb-dark", dark);
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  };
+  sync();
+  system.addEventListener("change", sync);
+  if (frame) {
+    new MutationObserver(sync).observe(frame.ownerDocument.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "style"]
+    });
+  } else {
+    window.addEventListener("storage", (event) => {
+      if (event.key === "kryon-theme") {
+        sync();
+      }
+    });
+  }
+}
+
 function workbookRequest(operation, payload) {
+  if (operation === "theme") {
+    const key = "kryon.workbook.theme";
+    try {
+      if (!payload) {
+        const saved = localStorage.getItem(key);
+        return saved === "dark" || saved === "light" ? saved : "auto";
+      }
+      if (payload === "auto") {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, payload);
+      }
+      return "ok";
+    } catch {
+      return payload ? "error" : "auto";
+    }
+  }
   if (operation === "init") {
     document.title = "Kryon Workbook";
-    const frame = window.frameElement;
-    if (frame) {
-      const syncScheme = () => {
-        const scheme = getComputedStyle(frame).colorScheme;
-        document.documentElement.style.colorScheme =
-          scheme === "dark" || scheme === "light" ? scheme : "light dark";
-      };
-      syncScheme();
-      new MutationObserver(syncScheme).observe(frame.ownerDocument.documentElement, {
-        attributes: true,
-        attributeFilter: ["class", "data-theme", "style"]
-      });
-    }
+    followWorkbookTheme();
     document.addEventListener("dragover", (event) => event.preventDefault());
     document.addEventListener("drop", (event) => {
       event.preventDefault();

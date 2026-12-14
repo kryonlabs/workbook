@@ -21,6 +21,7 @@ import {
   recalculate
 } from "../structure";
 import { canRedo, canUndo, redo, undo } from "../undo";
+import { theme } from "./menu-state";
 import type { ColorKind, ContextKind } from "./menu-state";
 import type { ToolMenuKind } from "./menu-state";
 
@@ -45,6 +46,7 @@ export interface Host {
   newDocument?: () => void;
   print?: (preview?: boolean) => void;
   notify?: (message: string) => void;
+  saveTheme?: (mode: string) => void;
 }
 
 export function saveCurrent(wb: WorkbookState, host: Host): void {
@@ -136,6 +138,26 @@ export function toolMenuItems(wb: WorkbookState, kind: ToolMenuKind): MenuItem[]
   return [];
 }
 
+function themeItems(host: Host): MenuItem[] {
+  const choice = (label: string, mode: string): MenuItem =>
+    item(
+      label,
+      () => {
+        theme.value = mode;
+        if (host.saveTheme) {
+          host.saveTheme(mode);
+        }
+      },
+      theme.value === mode ? "✓" : ""
+    );
+  const items = [separator()];
+  if (host.saveTheme) {
+    items.push(choice("Automatic theme", "auto"));
+  }
+  items.push(choice("Light theme", "light"), choice("Dark theme", "dark"));
+  return items;
+}
+
 export function menuBar(wb: WorkbookState, host: Host): Menu[] {
   const hidden = hiddenSheetCount(wb);
   const sheet = wb.view.sheet;
@@ -201,7 +223,8 @@ export function menuBar(wb: WorkbookState, host: Host): Menu[] {
           () => setShowHiddenSheets(wb, !wb.view.showHiddenSheets),
           "",
           hidden === 0
-        )
+        ),
+        ...themeItems(host)
       ]
     },
     {
