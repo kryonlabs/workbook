@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "kryon/workbook",
+  "license": "BSD-3-Clause",
   "description": "Workbook spreadsheet editor for an embedded Ziran workspace",
   "entries": {
     "guest": { "source": "src/guest.tsx", "kind": "app" }
@@ -12,5 +13,6 @@
     "ziran/json": "latest",
     "ziran/text": "latest",
     "ziran/ui": "latest"
-  }
+  },
+  "assets": ["LICENSE"]
 }
