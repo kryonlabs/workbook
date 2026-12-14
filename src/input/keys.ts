@@ -2,15 +2,18 @@
 // bar's own keys while a cell is being edited.
 
 import type { KeyEvent } from "ziran";
+import { objectKey } from "../objects/pointer";
 import { clearCells, copyCells, cutCells, pasteCells } from "../clipboard";
 import { saveDocument } from "../document";
 import { beginEdit, cancelEdit, typeIntoCell } from "../editing";
+import { fileName } from "../paths";
 import { commitAndStep, goToFirstCell, selectAll, step } from "../navigation";
 import { invalidate } from "../state";
 import type { WorkbookState } from "../state";
 import { redo, undo } from "../undo";
 import { revealSelection } from "../viewport";
 import { anyMenuOpen, closeMenus, openMenu } from "../views/menu-state";
+import { boldSelection, italicSelection, underlineSelection } from "../views/menus";
 import type { Host } from "../views/menus";
 import { focusFormula, focusGrid } from "./pointer";
 
@@ -25,14 +28,18 @@ function saveShortcut(wb: WorkbookState, host: Host, event: KeyEvent): boolean {
   if (event.shiftKey) {
     host.pickDocument(true);
   } else {
-    saveDocument(wb, true);
+    if (saveDocument(wb, true)) {
+      host.notify?.("Saved " + fileName(wb.path));
+    }
   }
   return true;
 }
 
 function controlKey(wb: WorkbookState, host: Host, event: KeyEvent): boolean {
   const key = event.key;
-  if (key === "o") {
+  if (key === "n" && host.newDocument) {
+    host.newDocument();
+  } else if (key === "o") {
     host.pickDocument(false);
   } else if (key === "Home") {
     goToFirstCell(wb);
@@ -46,6 +53,14 @@ function controlKey(wb: WorkbookState, host: Host, event: KeyEvent): boolean {
     pasteCells(wb);
   } else if (key === "z") {
     undo(wb);
+  } else if (key === "b") {
+    boldSelection(wb);
+  } else if (key === "i") {
+    italicSelection(wb);
+  } else if (key === "u") {
+    underlineSelection(wb);
+  } else if (key === "p" && host.print) {
+    host.print();
   } else if (isRedo(event)) {
     redo(wb);
   } else {
@@ -69,6 +84,9 @@ function gridKey(wb: WorkbookState, key: string): boolean {
     wb.selection.axis = "cells";
     beginEdit(wb);
     focusFormula(wb);
+  } else if (key === "F2") {
+    beginEdit(wb);
+    focusFormula(wb);
   } else if (key === "Delete" || key === "Backspace") {
     clearCells(wb);
   } else {
@@ -83,6 +101,9 @@ function gridKey(wb: WorkbookState, key: string): boolean {
 // outside an edit the grid keys and shortcuts act on the selection. Typing a
 // character starts editing the selected cell.
 export function windowKeyDown(wb: WorkbookState, host: Host, event: KeyEvent): boolean {
+  if (!event.ctrlKey && !event.shiftKey && objectKey(wb, event.key)) {
+    return true;
+  }
   if (event.key === "F10" && !wb.edit.focused) {
     openMenu.value = openMenu.value < 0 ? 0 : -1;
     return true;

@@ -4,7 +4,7 @@
 
 import { blend, cssColor, inkOn, SelectionBlue, SelectionWash, White } from "./colors";
 import type { CellStyle, MergeRange } from "ziran/gnumeric/workbook";
-import { columnHidden, rangeBounds, rowHidden } from "./layout";
+import { columnHidden, rangeBounds, rowHidden, zoomFactor } from "./layout";
 import { DefaultFontSize } from "./metrics";
 import { rangeContains } from "./selection";
 import { showingSelection } from "./state";
@@ -13,11 +13,14 @@ import type { Rect, WorkbookState } from "./state";
 export type Alignment = "left" | "center" | "right";
 
 export interface CellLook {
+  style: CellStyle | null;
+  automatic: boolean;
   text: string;
   fill: string;
   ink: string;
   bold: boolean;
   italic: boolean;
+  underline: boolean;
   align: Alignment;
   fontSize: number;
 }
@@ -105,14 +108,18 @@ export function cellLook(wb: WorkbookState, row: number, column: number): CellLo
   const text = book ? book.cellDisplay(wb.view.sheet, sourceRow, sourceColumn) : "";
   const style = book ? book.cellStyle(wb.view.sheet, sourceRow, sourceColumn) : null;
   const fill = cellFill(wb, row, column, style);
+  const zoom = zoomFactor(wb);
   return {
     text,
+    style,
+    automatic: (!style || (!style.hasBg && !style.hasFg)) && fill === White,
     fill: cssColor(fill),
     ink: style && style.hasFg ? cssColor(style.fgRgba) : inkOn(fill),
     bold: style ? style.bold : false,
     italic: style ? style.italic : false,
+    underline: style ? style.underline : false,
     align: alignment(style, text),
-    fontSize: fontPixels(style)
+    fontSize: Math.max(6, Math.round(fontPixels(style) * zoom))
   };
 }
 

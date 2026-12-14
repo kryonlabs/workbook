@@ -1,11 +1,13 @@
 // Which menu is open: one of the menu bar's menus, a right-click menu on the
-// grid or the toolbar's color menu.
+// grid, the toolbar's color menu or the toolbar's font and size menus, plus
+// the toolbar tooltip and the name box draft.
 
 import { signal } from "ziran";
 import type { Signal } from "ziran";
 
 export type ContextKind = "none" | "rows" | "columns" | "cells";
 export type ColorKind = "none" | "text" | "fill";
+export type ToolMenuKind = "none" | "font" | "size";
 
 export interface ContextMenu {
   kind: ContextKind;
@@ -19,6 +21,19 @@ export interface ColorMenu {
   y: number;
 }
 
+export interface ToolMenu {
+  kind: ToolMenuKind;
+  x: number;
+}
+
+// The toolbar button a tooltip describes, with its top-left corner.
+export interface ToolTip {
+  id: string;
+  title: string;
+  x: number;
+  y: number;
+}
+
 function closedContextMenu(): ContextMenu {
   return { kind: "none", x: 0, y: 0 };
 }
@@ -27,9 +42,16 @@ function closedColorMenu(): ColorMenu {
   return { kind: "none", x: 0, y: 0 };
 }
 
+function closedToolMenu(): ToolMenu {
+  return { kind: "none", x: 0 };
+}
+
 export const openMenu: Signal<number> = signal(-1);
 export const contextMenu: Signal<ContextMenu> = signal(closedContextMenu());
 export const colorMenu: Signal<ColorMenu> = signal(closedColorMenu());
+export const toolMenu: Signal<ToolMenu> = signal(closedToolMenu());
+export const toolTip: Signal<ToolTip | null> = signal(null);
+export const nameDraft: Signal<string | null> = signal(null);
 
 export function closeContextMenu(): void {
   contextMenu.value = closedContextMenu();
@@ -39,16 +61,32 @@ export function closeColorMenu(): void {
   colorMenu.value = closedColorMenu();
 }
 
+export function closeToolMenu(): void {
+  toolMenu.value = closedToolMenu();
+}
+
+export function openToolMenu(kind: "font" | "size", x: number): void {
+  toolMenu.value = toolMenu.value.kind === kind ? closedToolMenu() : { kind, x };
+}
+
+export function closeToolTip(): void {
+  toolTip.value = null;
+}
+
 export function closeMenus(): void {
   openMenu.value = -1;
   closeContextMenu();
   closeColorMenu();
+  closeToolMenu();
+  closeToolTip();
+  nameDraft.value = null;
 }
 
 export function anyMenuOpen(): boolean {
   return (
     openMenu.value >= 0 ||
     contextMenu.value.kind !== "none" ||
-    colorMenu.value.kind !== "none"
+    colorMenu.value.kind !== "none" ||
+    toolMenu.value.kind !== "none"
   );
 }

@@ -29,6 +29,11 @@ export function columnHidden(wb: WorkbookState, column: number): boolean {
   return wb.book ? wb.book.colHidden(wb.view.sheet, column) : false;
 }
 
+// The view's zoom level scales cell sizes, not the row and column headers.
+export function zoomFactor(wb: WorkbookState): number {
+  return wb.view.zoom >= 10 ? wb.view.zoom / 100 : 1;
+}
+
 // A hidden row shows as a thin bar to click open; a longer hidden run keeps
 // only its first three bars.
 export function rowHeight(wb: WorkbookState, row: number): number {
@@ -41,7 +46,9 @@ export function rowHeight(wb: WorkbookState, row: number): number {
     return runContinues ? 0 : HiddenRowHeight;
   }
   const height = wb.book ? wb.book.rowHeight(wb.view.sheet, row) : 0;
-  return height > 0 ? clamp(height, MinRowHeight, MaxRowHeight) : DefaultRowHeight;
+  const full =
+    height > 0 ? clamp(height, MinRowHeight, MaxRowHeight) : DefaultRowHeight;
+  return Math.max(4, Math.round(full * zoomFactor(wb)));
 }
 
 export function columnWidth(wb: WorkbookState, column: number): number {
@@ -49,7 +56,9 @@ export function columnWidth(wb: WorkbookState, column: number): number {
     return 0;
   }
   const width = wb.book ? wb.book.colWidth(wb.view.sheet, column) : 0;
-  return width > 0 ? clamp(width, MinColumnWidth, MaxColumnWidth) : DefaultColumnWidth;
+  const full =
+    width > 0 ? clamp(width, MinColumnWidth, MaxColumnWidth) : DefaultColumnWidth;
+  return Math.max(4, Math.round(full * zoomFactor(wb)));
 }
 
 // Lays the shown sheet out inside `bounds` from the current scroll position.
@@ -219,7 +228,11 @@ export function contentRows(wb: WorkbookState): number {
   if (!book) {
     return 8;
   }
-  let rows = Math.max(8, book.rows(wb.view.sheet), reachedRow(wb) + 1);
+  let rows = Math.max(
+    lastVisibleRow(wb.view.layout) + 1,
+    book.rows(wb.view.sheet),
+    reachedRow(wb) + 1
+  );
   const chartBottom = chartsExtent(wb, true);
   if (chartBottom > 0) {
     let row = 0;
@@ -236,7 +249,11 @@ export function contentColumns(wb: WorkbookState): number {
   if (!book) {
     return 8;
   }
-  let columns = Math.max(8, book.columns(wb.view.sheet), reachedColumn(wb) + 1);
+  let columns = Math.max(
+    lastVisibleColumn(wb.view.layout) + 1,
+    book.columns(wb.view.sheet),
+    reachedColumn(wb) + 1
+  );
   const chartRight = chartsExtent(wb, false);
   if (chartRight > 0) {
     let column = 0;

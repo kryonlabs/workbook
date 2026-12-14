@@ -1,11 +1,20 @@
-// The right-click menu and the toolbar's color menu.
+// The right-click menu, the toolbar's color menu and the toolbar's font and
+// size menus.
 
 import type { Element } from "ziran";
 import { Popover } from "ziran/ui/popover";
+import { ToolMenusTop } from "../metrics";
 import type { WorkbookState } from "../state";
-import { closeColorMenu, closeContextMenu, colorMenu, contextMenu } from "./menu-state";
+import {
+  closeColorMenu,
+  closeContextMenu,
+  closeToolMenu,
+  colorMenu,
+  contextMenu,
+  toolMenu
+} from "./menu-state";
 import { MenuList } from "./MenuList";
-import { colorItems, contextItems } from "./menus";
+import { colorItems, contextItems, toolMenuItems } from "./menus";
 import type { MenuItem } from "./menus";
 
 // The right-click menu reads the clipboard, so it is built only while open.
@@ -36,6 +45,18 @@ export function popupMenus(wb: WorkbookState): Element[] {
       onClose={closeContextMenu}
     >
       <MenuList items={contextMenuItems(wb)} close={closeContextMenu} />
+    </Popover>,
+    <Popover
+      id="wb-tool-menu"
+      open={() => toolMenu.value.kind !== "none"}
+      position={() => ({ x: toolMenu.value.x, y: ToolMenusTop })}
+      width={180}
+      onClose={closeToolMenu}
+    >
+      <MenuList
+        items={toolMenuItems(wb, toolMenu.value.kind)}
+        close={closeToolMenu}
+      />
     </Popover>
   ];
 }

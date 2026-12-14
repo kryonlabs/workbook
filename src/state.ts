@@ -118,6 +118,7 @@ export interface View {
   layout: GridLayout;
   tabScroll: number;
   showHiddenSheets: boolean;
+  zoom: number;
 }
 
 export interface Clicks {
@@ -250,7 +251,8 @@ export function createState(
       scrollColumn: 0,
       layout: freshLayout(),
       tabScroll: 0,
-      showHiddenSheets: false
+      showHiddenSheets: false,
+      zoom: 100
     },
     clicks: { at: 0, row: -1, column: -1 },
     charts: [],

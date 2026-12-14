@@ -90,6 +90,22 @@ const host: Host = {
         ? "File dialogs are not available yet; save with Ctrl+S"
         : "File dialogs are not available yet; open by path or drop"
     );
+  },
+  newDocument: (): void => {
+    const book = createWorkbook();
+    if (!book) {
+      setStatus(wb, "Could not create a workbook");
+      return;
+    }
+    if (finance) {
+      finance = false;
+      cancelRefresh();
+    }
+    adoptDocument(wb, book, "", false);
+    setStatus(wb, "New workbook; Save As gives it a file");
+  },
+  notify: (message: string): void => {
+    setStatus(wb, message);
   }
 };
 

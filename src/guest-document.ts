@@ -49,6 +49,23 @@ export function pollPick(): string {
   return (exchange("pickPoll") as string | undefined) ?? "error";
 }
 
+// The host creates a fresh workbook and then reports documentChanged; false
+// when this host does not provide new documents.
+export function requestNewDocument(): boolean {
+  return exchange("newDocument") === true;
+}
+
+// Asks the host to print the workbook; false when it cannot.
+export function printDocument(): boolean {
+  return exchange("print") === true;
+}
+
+// Shows a message outside the document view; hosts without notifications
+// ignore it.
+export function notifyHost(message: string): void {
+  exchange("notify", 0, [message]);
+}
+
 export const clipboard: WorkbookClipboard = {
   read: () => (exchange("clipboardRead") as string | undefined) ?? "",
   write: (text) => exchange("clipboardWrite", 0, [text]) === true,

@@ -3,6 +3,7 @@
 // bottom pixel of each row show as grid lines.
 
 import type { Element } from "ziran";
+import { cssColor } from "../colors";
 import { columnName } from "ziran/formula/reference";
 import { cellLook, mergeAt, mergedArea } from "../cells";
 import type { CellLook, MergedArea } from "../cells";
@@ -13,7 +14,8 @@ import {
   lastVisibleColumn,
   lastVisibleRow,
   rowHeight,
-  rowHidden
+  rowHidden,
+  rangeBounds
 } from "../layout";
 import { HeaderHeight, RowHeaderWidth } from "../metrics";
 import { showingSelection } from "../state";
@@ -32,13 +34,59 @@ function size(width: number, height: number): string {
   return `width:${width}px;height:${height}px;line-height:${height}px`;
 }
 
-export function lookStyle(look: CellLook): string {
-  let style = `background:${look.fill};color:${look.ink};font-size:${look.fontSize}px`;
+function border(side: string, width: number, rgba: number): string {
+  return width > 0 ? `;border-${side}:${width}px solid ${cssColor(rgba)}` : "";
+}
+
+export function lookStyle(look: CellLook, height = 0): string {
+  const cell = look.style;
+  let style = look.automatic
+    ? "background:var(--wb-field,#ffffff);color:var(--wb-ink,#111827)"
+    : `background:${look.fill};color:${look.ink}`;
+  const script = cell?.script || 0;
+  const size = script ? Math.round(look.fontSize * 0.75) : look.fontSize;
+  style += `;font-size:${size}px`;
+  if (cell) {
+    const family = cell.fontName;
+    if (family === "Noto Serif" || family === "Serif") {
+      style += ";font-family:serif";
+    } else if (family === "DejaVu Sans Mono" || family === "Monospace") {
+      style += ";font-family:monospace";
+    }
+    if (cell.indent) {
+      style += `;padding-left:${Math.min(cell.indent, 15) * size + 4}px`;
+    }
+    if (height && (script || cell.alignV || cell.wrap)) {
+      const line = Math.min(height, Math.ceil(size * 1.2));
+      const gap = height - line;
+      const top = script
+        ? script > 0
+          ? 0
+          : gap
+        : cell.alignV === 1 || cell.wrap
+          ? 0
+          : cell.alignV === 4
+            ? Math.floor(gap / 2)
+            : gap;
+      style += `;line-height:${line}px;padding-top:${top}px`;
+    }
+    if (cell.wrap) {
+      style += ";white-space:normal";
+    }
+    style +=
+      border("top", cell.borderTopWidth || 0, cell.borderTopRgba || 0) +
+      border("bottom", cell.borderBottomWidth || 0, cell.borderBottomRgba || 0) +
+      border("left", cell.borderLeftWidth || 0, cell.borderLeftRgba || 0) +
+      border("right", cell.borderRightWidth || 0, cell.borderRightRgba || 0);
+  }
   if (look.bold) {
     style += ";font-weight:700";
   }
   if (look.italic) {
     style += ";font-style:italic";
+  }
+  if (look.underline) {
+    style += ";text-decoration:underline";
   }
   if (look.align !== "left") {
     style += ";text-align:" + look.align;
@@ -109,6 +157,28 @@ function cellRow(
     }
     const look = cellLook(wb, row, column);
     const merge = mergeAt(wb, row, column);
+    // Center Across Selection leaves the individual cells editable. Draw the
+    // label once, across adjacent empty cells with the same alignment.
+    let spans = false;
+    if (!merge && look.style?.alignH === 64 && look.text && wb.book) {
+      let end = column;
+      while (
+        end < lastColumn &&
+        wb.book.cellStyle(wb.view.sheet, row, end + 1)?.alignH === 64 &&
+        !wb.book.cellDisplay(wb.view.sheet, row, end + 1) &&
+        !mergeAt(wb, row, end + 1)
+      ) {
+        end++;
+      }
+      if (end > column) {
+        spans = true;
+        merged.push({
+          key: `across${row}_${column}`,
+          bounds: rangeBounds(layout, row, column, row, end),
+          look
+        });
+      }
+    }
     if (merge) {
       const area = mergedArea(wb, merge, row, column);
       if (area) {
@@ -119,9 +189,9 @@ function cellRow(
       <div
         key={`cell${row}_${column}`}
         className="wb-cell"
-        style={size(width - 1, height - 1) + ";" + lookStyle(look)}
+        style={size(width - 1, height - 1) + ";" + lookStyle(look, height - 1)}
       >
-        {merge ? "" : look.text}
+        {merge || spans ? "" : look.text}
       </div>
     );
   }

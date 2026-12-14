@@ -2,7 +2,15 @@ import { parseJson } from "ziran";
 import { modes } from "ziran/app/protocol";
 import { isObject } from "ziran/json/json";
 import { adoptDocument, saveDocument } from "./document";
-import { clipboard, guestDocument, pickDocument, pollPick } from "./guest-document";
+import {
+  clipboard,
+  guestDocument,
+  notifyHost,
+  pickDocument,
+  pollPick,
+  printDocument,
+  requestNewDocument
+} from "./guest-document";
 import { focusGrid } from "./input/pointer";
 import { createState, setStatus } from "./state";
 import type { Host } from "./views/menus";
@@ -60,6 +68,22 @@ const host: Host = {
     } else {
       transferred(response, saveAs);
     }
+  },
+  newDocument: () => {
+    if (workbook.saving.dirty && !saveDocument(workbook, true)) {
+      return;
+    }
+    if (!requestNewDocument()) {
+      setStatus(workbook, "The host does not provide new workbooks");
+    }
+  },
+  print: () => {
+    if (!printDocument()) {
+      setStatus(workbook, "Printing is not available here");
+    }
+  },
+  notify: (message: string) => {
+    notifyHost(message);
   }
 };
 

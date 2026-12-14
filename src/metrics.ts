@@ -5,7 +5,9 @@ export const MaxColumns = 16384;
 
 export const MenuBarHeight = 26;
 export const ToolbarHeight = 32;
-export const GridTop = MenuBarHeight + 60;
+export const ToolMenusTop = MenuBarHeight + 2 * ToolbarHeight;
+export const ObjectToolbarHeight = 32;
+export const GridTop = MenuBarHeight + 60 + ToolbarHeight + ObjectToolbarHeight;
 export const TabsHeight = 28;
 
 export const HeaderHeight = 24;

@@ -108,6 +108,12 @@
 
 /* Toolbar */
 
+.wb-toolbars {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
 .wb-toolbar {
   display: flex;
   flex-direction: row;
@@ -120,6 +126,8 @@
 
 .wb-tool {
   flex: none;
+  overflow: clip;
+  white-space: nowrap;
   height: 22px;
   line-height: 22px;
   text-align: center;
@@ -143,6 +151,58 @@
 
 .wb-tool-accent:hover {
   background: #1d4ed8;
+}
+
+.wb-tool-active {
+  background: #d3dffb;
+  border-color: #2563eb;
+}
+
+.wb-tool-active:hover {
+  background: #c3d7fa;
+}
+
+.wb-tool-disabled {
+  color: #94a3b8;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+.wb-tool-disabled:hover {
+  background: #f1f5f9;
+}
+
+.wb-tool-sep {
+  flex: none;
+  width: 1px;
+  height: 17px;
+  margin: auto 3px;
+  background: #c6cfda;
+}
+
+.wb-tool-bold {
+  font-weight: 700;
+}
+
+.wb-tool-italic {
+  font-style: italic;
+  font-family: Georgia, "Noto Serif", serif;
+}
+
+.wb-tool-underline {
+  text-decoration: underline;
+}
+
+.wb-tip {
+  flex: none;
+  height: 24px;
+  line-height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: clip;
+  color: #1f2937;
+  background: #ffffff;
 }
 
 /* Formula bar */
@@ -175,6 +235,52 @@
   color: #111827;
   background: #ffffff;
   border: 1px solid #d0d8e0;
+  border-radius: 4px;
+}
+
+.wb-namebox {
+  flex: none;
+  width: 72px;
+  height: 22px;
+  margin-right: 4px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #111827;
+  background: #ffffff;
+  border: 1px solid #d0d8e0;
+  border-radius: 4px;
+}
+
+.wb-editbutton {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 2px 0 0;
+  line-height: 20px;
+  text-align: center;
+  font-size: 12px;
+  color: #1f2937;
+  background: #ffffff;
+  border: 1px solid #d0d8e0;
+  border-radius: 4px;
+}
+
+.wb-editbutton:hover {
+  background: #eef2f7;
+}
+
+.wb-editbutton-off {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 2px 0 0;
+  line-height: 20px;
+  text-align: center;
+  font-size: 12px;
+  color: #b6c2d2;
+  background: #f8fafc;
+  border: 1px solid #e6ecf2;
   border-radius: 4px;
 }
 

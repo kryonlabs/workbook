@@ -17,6 +17,8 @@ import {
 import { layoutGrid } from "../layout";
 import { GridTop, TabsHeight } from "../metrics";
 import type { WorkbookState } from "../state";
+import { ObjectToolbar } from "../objects/toolbar";
+import { SheetObjects } from "../objects/sheet";
 import { FormulaBar } from "./FormulaBar";
 import { gridRows } from "./grid-cells";
 import { MenuBar } from "./MenuBar";
@@ -73,6 +75,7 @@ function Grid(props: { wb: WorkbookState; width: number; height: number }): Elem
       {rows.rows}
       <div className="wb-pins" style={`margin-top:${-rows.height}px`}>
         {gridOverlays(wb, rows.merged)}
+        <SheetObjects wb={wb} />
       </div>
     </div>
   );
@@ -98,7 +101,8 @@ export function WorkbookView(props: { wb: WorkbookState; host: Host }): Element 
     >
       <MenuBar wb={wb} host={host} />
       <div className="wb-rule" />
-      <Toolbar wb={wb} />
+      <Toolbar wb={wb} host={host} />
+      <ObjectToolbar wb={wb} />
       <div className="wb-rule" />
       <FormulaBar wb={wb} host={host} />
       <Grid wb={wb} width={size.width} height={gridHeight} />
