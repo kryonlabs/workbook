@@ -452,7 +452,6 @@ function workbookRequest(operation, payload) {
   if (operation === "init") {
     const embedded = payload === "embedded";
     if (!embedded) {
-      document.title = "Kryon Workbook";
       followWorkbookTheme();
     }
     const acceptsDrop = (event) => !embedded || event.target.closest?.(".wb-window");

@@ -1,7 +1,9 @@
 import { viewport } from "ziran";
-import type { Element } from "ziran";
+import type { Element, PointerEvent } from "ziran";
 import { focusGrid } from "../input/pointer";
-import { addSheet, listedSheets, showSheet, tabColors } from "../sheets";
+import { closeMenus, sheetMenu } from "./menu-state";
+import { leaveEdit } from "../editing";
+import { addSheet, canEditSheets, listedSheets, showSheet, tabColors } from "../sheets";
 import { invalidate } from "../state";
 import type { WorkbookState } from "../state";
 
@@ -50,6 +52,25 @@ export function SheetTabs(props: { wb: WorkbookState }): Element {
         key={"tab" + String(sheet)}
         className={"wb-tab" + (sheet === wb.view.sheet ? " wb-tab-selected" : "")}
         style={colors ? `background:${colors.fill};color:${colors.ink}` : ""}
+        title={wb.book ? wb.book.sheetName(sheet) : ""}
+        onContextMenu={(event: PointerEvent) => {
+          closeMenus();
+          leaveEdit(wb);
+          if (sheet !== wb.view.sheet) {
+            showSheet(wb, sheet);
+          }
+          focusGrid();
+          if (canEditSheets(wb)) {
+            sheetMenu.value = {
+              panel: "menu",
+              sheet,
+              x: event.clientX,
+              y: event.clientY,
+              offset: 0
+            };
+          }
+          return true;
+        }}
         onClick={() => {
           if (sheet !== wb.view.sheet) {
             showSheet(wb, sheet);

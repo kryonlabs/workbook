@@ -542,3 +542,64 @@
   min-width: 0;
   color: var(--wb-ink);
 }
+
+.wb-tab-heading,
+.wb-tab-message {
+  color: var(--wb-ink);
+  padding: 0 14px;
+  line-height: 26px;
+  white-space: nowrap;
+  overflow: clip;
+  text-overflow: ellipsis;
+}
+
+.wb-tab-heading {
+  font-weight: 600;
+}
+
+.wb-sheet-name {
+  width: 250px;
+  color: var(--wb-ink);
+  background: var(--wb-field);
+  margin: 4px 12px;
+  padding: 0 6px;
+  height: 28px;
+  border: 1px solid var(--wb-accent);
+  border-radius: 4px;
+}
+
+.wb-tab-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  padding: 4px 10px;
+}
+
+.wb-tab-option,
+.wb-tab-swatch {
+  margin: 2px 4px;
+  height: 28px;
+  width: 84px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--wb-ink);
+  background: var(--wb-header);
+}
+
+.wb-tab-swatch {
+  width: 34px;
+}
+
+.wb-tab-swatch:hover {
+  border: 2px solid var(--wb-ink);
+}
+
+.wb-tab-accept {
+  background: var(--wb-active);
+  color: var(--wb-on-active);
+}
+
+.wb-tab-delete {
+  background: #b62f39;
+  color: #ffffff;
+}

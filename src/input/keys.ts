@@ -11,7 +11,7 @@ import { invalidate } from "../state";
 import type { WorkbookState } from "../state";
 import { redo, undo } from "../undo";
 import { revealSelection } from "../viewport";
-import { anyMenuOpen, closeMenus, openMenu } from "../views/menu-state";
+import { anyMenuOpen, closeMenus, openMenu, sheetMenu } from "../views/menu-state";
 import {
   boldSelection,
   italicSelection,
@@ -103,6 +103,13 @@ function gridKey(wb: WorkbookState, key: string): boolean {
 // outside an edit the grid keys and shortcuts act on the selection. Typing a
 // character starts editing the selected cell.
 export function windowKeyDown(wb: WorkbookState, host: Host, event: KeyEvent): boolean {
+  if (sheetMenu.value) {
+    if (event.key === "Escape") {
+      closeMenus();
+      focusGrid();
+    }
+    return sheetMenu.value?.panel !== "rename";
+  }
   if (!event.ctrlKey && !event.shiftKey && objectKey(wb, event.key)) {
     return true;
   }

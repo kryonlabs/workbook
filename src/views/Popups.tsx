@@ -14,6 +14,7 @@ import {
   menuPosition,
   toolMenu
 } from "./menu-state";
+import { sheetPopup } from "./SheetMenu";
 import { MenuList } from "./MenuList";
 import { colorItems, contextItems, toolMenuItems } from "./menus";
 import type { MenuItem } from "./menus";
@@ -29,6 +30,7 @@ function contextMenuItems(wb: WorkbookState): MenuItem[] {
 
 export function popupMenus(wb: WorkbookState): Element[] {
   return [
+    sheetPopup(wb),
     <Popover
       id="wb-color-menu"
       open={() => colorMenu.value.kind !== "none"}

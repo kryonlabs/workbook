@@ -7,6 +7,7 @@ import { leaveEdit } from "./editing";
 import { recordChange } from "./history";
 import { pointsToX, pointsToY } from "./layout";
 import { settleChange } from "./selection";
+import { canEditSheets } from "./sheets";
 import { setStatus } from "./state";
 import type { ChartImage, WorkbookState } from "./state";
 import { scrollToTop } from "./viewport";
@@ -127,7 +128,7 @@ function cellName(row: number, column: number): string {
 // values, with a bar of squares per row scaled to the largest value.
 export function createFormulaChart(wb: WorkbookState): void {
   const book = wb.book;
-  if (!book) {
+  if (!book || !canEditSheets(wb)) {
     return;
   }
   leaveEdit(wb);

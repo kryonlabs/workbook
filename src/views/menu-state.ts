@@ -22,6 +22,22 @@ export type ContextKind = "none" | "rows" | "columns" | "cells";
 export type ColorKind = "none" | "text" | "fill";
 export type ToolMenuKind = "none" | "font" | "size";
 
+export type SheetPanel = "menu" | "rename" | "color" | "unhide" | "delete";
+
+export interface SheetMenu {
+  panel: SheetPanel;
+  sheet: number;
+  x: number;
+  y: number;
+  offset: number;
+}
+
+export const sheetMenu: Signal<SheetMenu | null> = signal(null);
+
+export function closeSheetMenu(): void {
+  sheetMenu.value = null;
+}
+
 export interface ContextMenu {
   kind: ContextKind;
   x: number;
@@ -128,6 +144,7 @@ export function closeMenus(): void {
   switchedByHover = false;
   openMenu.value = -1;
   closeCommands();
+  closeSheetMenu();
   closeContextMenu();
   closeColorMenu();
   closeToolMenu();
@@ -138,6 +155,7 @@ export function closeMenus(): void {
 export function anyMenuOpen(): boolean {
   return (
     openMenu.value >= 0 ||
+    sheetMenu.value !== null ||
     commandMenu.value.id !== "" ||
     contextMenu.value.kind !== "none" ||
     colorMenu.value.kind !== "none" ||

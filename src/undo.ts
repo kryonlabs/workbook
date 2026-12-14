@@ -4,6 +4,8 @@
 import { noteChange } from "./changes";
 import { endEdit, redoText, undoText } from "./editing";
 import { copySelection, finishEditStep, releaseStep, withoutLast } from "./history";
+import { dismissObject } from "./objects/pointer";
+import { firstVisibleSheet } from "./sheets";
 import { selectCell } from "./selection";
 import { clamp, invalidate, setStatus } from "./state";
 import type { UndoStep, WorkbookState } from "./state";
@@ -22,8 +24,13 @@ function restore(wb: WorkbookState, step: UndoStep): void {
   if (!book) {
     return;
   }
-  book.restore(step.snapshot);
-  const sheet = clamp(step.selection.sheet, 0, book.sheetCount() - 1);
+  dismissObject();
+  wb.view.tabSheet = -1;
+  const selected = clamp(step.selection.sheet, 0, book.sheetCount() - 1);
+  const sheet =
+    wb.view.showHiddenSheets || book.sheetVisible(selected)
+      ? selected
+      : firstVisibleSheet(wb);
   if (sheet !== wb.view.sheet) {
     wb.view.sheet = sheet;
     scrollToTop(wb);
@@ -62,6 +69,11 @@ function travel(wb: WorkbookState, backwards: boolean): void {
   }
   const step = from[from.length - 1];
   const kept = { snapshot: current, selection: copySelection(wb.selection) };
+  if (!book.restore(step.snapshot)) {
+    current.release?.();
+    setStatus(wb, "Could not restore the workbook");
+    return;
+  }
   if (backwards) {
     wb.undo = withoutLast(wb.undo);
     wb.redo.push(kept);

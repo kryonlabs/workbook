@@ -24,9 +24,11 @@ export function isOdsPath(path: string): boolean {
   return hasExtension(path, ".ods");
 }
 
+export function isCsvPath(path: string): boolean {
+  return hasExtension(path, ".csv");
+}
+
 // Documents Workbook can open and save in place.
 export function isDocumentPath(path: string): boolean {
-  return (
-    isOdsPath(path) || hasExtension(path, ".gnumeric") || hasExtension(path, ".csv")
-  );
+  return isOdsPath(path) || hasExtension(path, ".gnumeric") || isCsvPath(path);
 }

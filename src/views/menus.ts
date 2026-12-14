@@ -10,7 +10,7 @@ import {
   addSheet,
   hiddenSheetCount,
   setShowHiddenSheets,
-  sheetCount,
+  listedSheets,
   showSheet
 } from "../sheets";
 import type { WorkbookState } from "../state";
@@ -57,7 +57,7 @@ export function saveCurrent(wb: WorkbookState, host: Host): void {
   }
 }
 
-function item(
+export function item(
   label: string,
   run: () => void,
   shortcut = "",
@@ -66,7 +66,7 @@ function item(
   return { label, shortcut, disabled, separator: false, run };
 }
 
-function separator(): MenuItem {
+export function separator(): MenuItem {
   return { label: "", shortcut: "", disabled: true, separator: true, run: () => {} };
 }
 
@@ -160,7 +160,8 @@ function themeItems(host: Host): MenuItem[] {
 
 export function menuBar(wb: WorkbookState, host: Host): Menu[] {
   const hidden = hiddenSheetCount(wb);
-  const sheet = wb.view.sheet;
+  const listed = listedSheets(wb);
+  const tab = listed.indexOf(wb.view.sheet);
   return [
     {
       label: "File",
@@ -240,12 +241,12 @@ export function menuBar(wb: WorkbookState, host: Host): Menu[] {
       label: "Sheet",
       items: [
         item("Add sheet", () => addSheet(wb)),
-        item("Previous sheet", () => showSheet(wb, sheet - 1), "", sheet === 0),
+        item("Previous sheet", () => showSheet(wb, listed[tab - 1]), "", tab <= 0),
         item(
           "Next sheet",
-          () => showSheet(wb, sheet + 1),
+          () => showSheet(wb, listed[tab + 1]),
           "",
-          sheet + 1 >= sheetCount(wb)
+          tab + 1 >= listed.length
         ),
         item("Recalculate", () => recalculate(wb)),
         item("Create formula chart from selection", () => createFormulaChart(wb))

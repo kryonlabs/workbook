@@ -1,7 +1,12 @@
 import { native, parseJson } from "ziran";
 import { format, parse } from "ziran/csv/csv";
 import { numberText } from "ziran/formula/number";
-import { columnName, findReference, relocate } from "ziran/formula/reference";
+import {
+  columnName,
+  findReference,
+  relocate,
+  sheetPrefix
+} from "ziran/formula/reference";
 import { createDocument } from "ziran/gnumeric/document";
 import { beginBytes } from "ziran/zip/zip";
 import { pasteCells } from "./clipboard";
@@ -56,6 +61,7 @@ const services = {
   save,
   columnName,
   findReference,
+  sheetPrefix,
   relocate
 };
 

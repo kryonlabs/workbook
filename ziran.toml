@@ -2,7 +2,7 @@
 id = "workbook"
 source = "src/app.tsx"
 api = 1
-sequence = 3
+sequence = 5
 ui = true
 
 [entries]

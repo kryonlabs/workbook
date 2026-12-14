@@ -24,6 +24,11 @@ edit never rounds a number.
 - Click a menu heading, then move across the bar to switch menus. Drag the
   scrollbars to move through the grid or click a track to move one page.
   Click **+** after the sheet tabs to add a sheet and start at A1.
+- Right-click a tab to insert a sheet before or after it, rename or duplicate
+  it, move it left or right, choose or clear a tab color, hide it or confirm
+  deletion. **Unhide…** lists hidden sheets by name. Hide and Delete require
+  another visible sheet. These changes autosave and support Undo and Redo.
+  On Linux, save a CSV as `.gnumeric` or `.ods` before editing tabs.
 - Choose **Light theme** or **Dark theme** from **View**. The browser remembers
   the choice. **Automatic theme** follows the site or system appearance.
   Sheet colors and cell formatting are preserved when the theme changes.
@@ -130,6 +135,13 @@ embeds `guest.zx` and provides the `workbook-document` service. Requests
 carry an operation, the active document ID and its arguments. The host
 owns the workbook, file imports and clipboard. The guest uses temporary
 tokens for undo snapshots, copied ranges and chart images.
+
+Sheet commands return a boolean. The guest uses `addSheet(name)`,
+`renameSheet(index, name)`, `duplicateSheet(index, name)`, `moveSheet(index, to)`,
+`setSheetVisible(index, visible)`, `setSheetTabColor(index, rgba)` and
+`deleteSheet(index)`. Indices include hidden sheets and start at zero. A copy
+appears immediately after its source. `to` is the final index, and zero for
+`rgba` restores automatic colors.
 
 The `save` command commits a pending edit and saves the private document.
 After importing a dropped file, the host sends `documentChanged` so the

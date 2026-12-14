@@ -3,12 +3,13 @@
 // ODS documents autosave through a short-lived `cell copy-ods` process, so
 // compressing the archive never blocks editing.
 
+import { closeSheetMenu } from "./views/menu-state";
 import { dismissObject } from "./objects/pointer";
 import { retrySaveLater } from "./changes";
 import { forgetCopiedCells } from "./clipboard";
 import { commitEdit, endEdit } from "./editing";
 import { clearHistory, finishEditStep } from "./history";
-import { fileName, folderOf, isDocumentPath, isOdsPath } from "./paths";
+import { fileName, folderOf, isCsvPath, isDocumentPath, isOdsPath } from "./paths";
 import { selectCell } from "./selection";
 import { firstVisibleSheet } from "./sheets";
 import { freshEdit, freshPick, invalidate, setStatus } from "./state";
@@ -27,6 +28,7 @@ export function adoptDocument(
   loadFailed: boolean
 ): void {
   finishBackgroundSave(wb, true);
+  closeSheetMenu();
   forgetCopiedCells(wb);
   clearHistory(wb);
   dismissObject();
@@ -69,6 +71,11 @@ export function saveDocument(wb: WorkbookState, finishEdit: boolean): boolean {
     selectCell(wb, wb.selection.row, wb.selection.column);
   }
   if (wb.path.length === 0) {
+    return false;
+  }
+  // Undo can restore additional sheets even after saving a single sheet as CSV.
+  if (wb.files && isCsvPath(wb.path) && book.sheetCount() > 1) {
+    retrySaveLater(wb, "CSV only saves one sheet. Choose .gnumeric or .ods.");
     return false;
   }
   const writing = wb.saving.writer !== null;
