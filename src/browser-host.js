@@ -450,10 +450,21 @@ function workbookRequest(operation, payload) {
     }
   }
   if (operation === "init") {
-    document.title = "Kryon Workbook";
-    followWorkbookTheme();
-    document.addEventListener("dragover", (event) => event.preventDefault());
+    const embedded = payload === "embedded";
+    if (!embedded) {
+      document.title = "Kryon Workbook";
+      followWorkbookTheme();
+    }
+    const acceptsDrop = (event) => !embedded || event.target.closest?.(".wb-window");
+    document.addEventListener("dragover", (event) => {
+      if (acceptsDrop(event)) {
+        event.preventDefault();
+      }
+    });
     document.addEventListener("drop", (event) => {
+      if (!acceptsDrop(event)) {
+        return;
+      }
       event.preventDefault();
       const file = event.dataTransfer.files[0];
       if (file) {
