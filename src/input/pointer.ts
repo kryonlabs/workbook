@@ -2,6 +2,7 @@
 // references, dragging the fill handle, the right-click menu and scrolling.
 
 import { focus } from "ziran";
+import { pressObject, dragObject, releaseObject } from "../objects/pointer";
 import { beginEdit, leaveEdit } from "../editing";
 import { aimFill, applyFill, fillHandle, startFill } from "../fill";
 import {
@@ -110,6 +111,9 @@ export function pointerDown(
   shift: boolean
 ): void {
   closeMenus();
+  if (pressObject(wb, x, y)) {
+    return;
+  }
   const hit = hitTest(wb, x, y);
   const onCell = hit.inBody && hit.rowShown && hit.columnShown;
   if (hit.inBody && rowHidden(wb, hit.row)) {
@@ -175,6 +179,9 @@ function scrollWhileDragging(wb: WorkbookState, x: number, y: number): void {
 }
 
 export function pointerMove(wb: WorkbookState, x: number, y: number): boolean {
+  if (dragObject(wb, x, y)) {
+    return true;
+  }
   if (wb.drag === "none") {
     return false;
   }
@@ -210,6 +217,9 @@ export function pointerMove(wb: WorkbookState, x: number, y: number): boolean {
 }
 
 export function pointerUp(wb: WorkbookState): void {
+  if (releaseObject(wb)) {
+    return;
+  }
   if (wb.drag === "none") {
     return;
   }

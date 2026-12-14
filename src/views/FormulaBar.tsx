@@ -3,24 +3,30 @@
 // selected cell's full stored value: formulas as written and numbers at full
 // precision, whatever the display format.
 
-import type { Element, KeyEvent, SelectionEvent } from "ziran";
+import type { Element, KeyEvent, PointerEvent, SelectionEvent } from "ziran";
 import { columnName } from "ziran/formula/reference";
-import { applyInput, beginEdit, cancelEdit, commitEdit, endEdit, selectText } from "../editing";
-import { focusGrid } from "../input/pointer";
+import {
+  applyInput,
+  beginEdit,
+  cancelEdit,
+  commitEdit,
+  endEdit,
+  selectText
+} from "../editing";
+import { focusFormula, focusGrid } from "../input/pointer";
+import { fillSelection } from "../fill-selection";
 import { formulaKeyDown } from "../input/keys";
 import { goToReference } from "../navigation";
-import { nameDraft } from "./menu-state";
-import { selectCell } from "../selection";
+import { nameDraft, toolTip, closeToolTip } from "./menu-state";
+import { selectCell, singleCellSelected } from "../selection";
 import { FormulaInputId } from "../input/pointer";
-import { setStatus } from "../state";
+import { invalidate, setStatus } from "../state";
 import type { WorkbookState } from "../state";
 import type { Host } from "./menus";
 
 // The name box shows the selected cell's reference until a draft is typed.
 function selectionReference(wb: WorkbookState): string {
-  return (
-    columnName(wb.selection.column) + String(wb.selection.row + 1)
-  );
+  return columnName(wb.selection.column) + String(wb.selection.row + 1);
 }
 
 function acceptEdit(wb: WorkbookState): void {
@@ -45,6 +51,39 @@ function nameBoxKey(wb: WorkbookState, event: KeyEvent): boolean {
   return true;
 }
 
+function editButton(
+  id: string,
+  title: string,
+  label: string,
+  available: boolean,
+  run: () => void
+): Element {
+  return (
+    <button
+      id={id}
+      className={available ? "wb-editbutton" : "wb-editbutton-off"}
+      aria-label={title}
+      aria-disabled={!available}
+      onPointerMove={(event: PointerEvent) => {
+        if (toolTip.value?.id === id) {
+          return false;
+        }
+        toolTip.value = { id, title, x: event.clientX, y: event.clientY + 20 };
+        return true;
+      }}
+      onPointerLeave={closeToolTip}
+      onClick={() => {
+        closeToolTip();
+        if (available) {
+          run();
+        }
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
 export function FormulaBar(props: { wb: WorkbookState; host: Host }): Element {
   const wb = props.wb;
   const editing = wb.edit.focused;
@@ -62,32 +101,28 @@ export function FormulaBar(props: { wb: WorkbookState; host: Host }): Element {
         }}
         onKeyDown={(event: KeyEvent) => nameBoxKey(wb, event)}
       />
-      <div
-        id="wb-edit-cancel"
-        className={editing ? "wb-editbutton" : "wb-editbutton-off"}
-        title="Cancel the edit (Escape)"
-        onClick={() => {
-          if (editing) {
-            cancelEdit(wb);
-            focusGrid();
-          }
-        }}
-      >
-        ✕
-      </div>
-      <div
-        id="wb-edit-accept"
-        className={editing ? "wb-editbutton" : "wb-editbutton-off"}
-        title="Accept the edit (Enter)"
-        onClick={() => {
-          if (editing) {
-            acceptEdit(wb);
-          }
-        }}
-      >
-        ✓
-      </div>
-      <div className="wb-fx">fx</div>
+      {editButton("wb-edit-cancel", "Cancel change", "✕", editing, () => {
+        cancelEdit(wb);
+        focusGrid();
+      })}
+      {editButton("wb-edit-accept", "Accept change", "↵", editing, () =>
+        acceptEdit(wb)
+      )}
+      {editButton(
+        "wb-edit-multiple",
+        "Accept change in multiple cells",
+        "▾",
+        editing && !singleCellSelected(wb),
+        () => fillSelection(wb)
+      )}
+      {editButton("wb-enter-formula", "Enter formula...", "=", true, () => {
+        beginEdit(wb);
+        if (!wb.edit.text.startsWith("=")) {
+          applyInput(wb, "=" + wb.edit.text);
+        }
+        focusFormula(wb);
+        invalidate(wb);
+      })}
       <input
         id={FormulaInputId}
         className="wb-formula-input"

@@ -24,7 +24,7 @@ import { formulaEditing, showingSelection } from "../state";
 import type { Rect, WorkbookState } from "../state";
 import { lookStyle } from "./grid-cells";
 
-const SelectionColor = "#2563eb";
+const SelectionColor = "var(--wb-accent,#138368)";
 
 // Places `rect`, given in window coordinates, relative to the grid's corner.
 function place(wb: WorkbookState, rect: Rect, width: number, height: number): string {
@@ -75,7 +75,7 @@ function mergedCells(wb: WorkbookState, merged: MergedArea[], out: Element[]): v
     const style =
       place(wb, bounds, width, height) +
       `;line-height:${height}px;` +
-      lookStyle(area.look);
+      lookStyle(area.look, height);
     out.push(
       pin(
         area.key,

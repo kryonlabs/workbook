@@ -1,0 +1,138 @@
+/* Use a continuous surface, grouped tools and the same focus accent in the
+   three rows. A selected tool remains distinct from one being hovered. */
+.wb-window .wb-toolbar,
+.wb-window .wb-objects,
+.wb-window .wb-menubar,
+.wb-window .wb-formula {
+  background: var(--wb-bar, #f5f6f6);
+  color: var(--wb-ink, #263536);
+}
+.wb-window .wb-toolbar {
+  align-items: center;
+  height: 32px;
+  padding: 1px 4px;
+}
+.wb-toolbar .wb-tool,
+.wb-window .wb-object-tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  color: var(--wb-ink, #263536);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+}
+.wb-toolbar .wb-tool-bold,
+.wb-toolbar .wb-tool-italic,
+.wb-toolbar .wb-tool-underline {
+  font-size: 16px;
+}
+.wb-toolbar .wb-tool-sep {
+  height: 24px;
+  margin: 0 2px;
+  background: var(--wb-line, #d7dcda);
+}
+#wb-tool-zoom,
+#wb-tool-undo,
+#wb-tool-redo {
+  border-color: var(--wb-line, #d7dcda);
+}
+.wb-toolbar .wb-tool:hover,
+.wb-window .wb-object-tool:hover,
+.wb-window .wb-menu-button:hover {
+  background: var(--wb-hover, #e2e8e7);
+}
+.wb-toolbar .wb-tool-active,
+.wb-window .wb-object-on,
+.wb-window .wb-menu-open {
+  background: var(--wb-active, #ccebe2);
+  border-color: var(--wb-accent, #158367);
+}
+.wb-toolbar .wb-tool-accent {
+  color: var(--wb-accent, #08735b);
+}
+.wb-toolbar .wb-tool-disabled,
+.wb-toolbar .wb-tool-disabled:hover {
+  color: var(--wb-disabled, #8a9798);
+  background: transparent;
+}
+.wb-window .wb-menu-button,
+.wb-window .wb-status,
+.wb-window .wb-editbutton,
+.wb-window .wb-fx {
+  color: var(--wb-ink, #263536);
+}
+.wb-window .wb-tabs,
+.wb-window .wb-head,
+.wb-window .wb-hidden-row {
+  color: var(--wb-ink, #263536);
+  background: var(--wb-header, #edf1f0);
+}
+.wb-window .wb-formula-input,
+.wb-window .wb-namebox {
+  color: var(--wb-ink, #263536);
+  background: var(--wb-field, #ffffff);
+  border-color: var(--wb-line, #c5cecb);
+}
+.wb-window .wb-head-selected {
+  color: var(--wb-ink, #154339);
+  background: var(--wb-active, #ccebe2);
+}
+.wb-window .wb-outline {
+  border-color: var(--wb-accent, #138368);
+}
+.wb-window .wb-handle {
+  background: var(--wb-accent, #138368);
+}
+.wb-window .wb-tab-selected {
+  box-shadow: inset 0 2px 0 var(--wb-accent, #138368);
+}
+.wb-window .wb-rule,
+.wb-window .wb-row {
+  background: var(--wb-line, #d7dcda);
+}
+
+.wb-history {
+  width: 18px;
+  height: 30px;
+  padding: 0;
+  flex: none;
+  font-size: 12px;
+  border: 1px solid var(--wb-line, #d7dcda);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--wb-ink, #263536);
+}
+.wb-history:hover {
+  background: var(--wb-hover, #e2e8e7);
+}
+.wb-history:disabled {
+  color: var(--wb-disabled, #8a9798);
+}
+.wb-window .wb-fx,
+.wb-window .wb-editbutton,
+.wb-window .wb-editbutton-off {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 23px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+  font-style: normal;
+  color: var(--wb-ink, #263536);
+  border: 0;
+  background: transparent;
+}
+.wb-window .wb-editbutton-off {
+  color: var(--wb-disabled, #8a9798);
+}
+.wb-window .wb-editbutton:hover,
+.wb-window .wb-fx:hover {
+  background: var(--wb-hover, #e2e8e7);
+}

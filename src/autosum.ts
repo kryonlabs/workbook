@@ -2,7 +2,7 @@
 // above it, or inserts the same sum into the formula being edited.
 
 import { columnName } from "ziran/formula/reference";
-import { noteChange } from "./changes";
+import { settleChange } from "./selection";
 import { replaceText } from "./editing";
 import { recordChange, withoutLast } from "./history";
 import { cellText, setStatus } from "./state";
@@ -53,6 +53,5 @@ export function autoSum(wb: WorkbookState): void {
     setStatus(wb, "Could not fill the sum");
     return;
   }
-  book.evaluateChanged(sheet);
-  noteChange(wb);
+  settleChange(wb);
 }

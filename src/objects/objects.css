@@ -1,0 +1,120 @@
+.wb-objects {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: none;
+  height: 32px;
+  padding: 0 4px;
+  background: var(--mui-surface, #f7f8fa);
+  color: var(--mui-text, #253339);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wb-object-tool {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 19px;
+  font-family: "DejaVu Sans", sans-serif;
+  color: inherit;
+  background: transparent;
+}
+.wb-object-tool:hover,
+.wb-object-on {
+  border-color: var(--mui-divider, #a1b5c8);
+  background: var(--mui-selected, #cce9e0);
+}
+.wb-objects .wb-object-tool:disabled {
+  color: var(--mui-text-disabled, #839098);
+}
+.wb-sheet-objects {
+  height: 0;
+  flex: none;
+  pointer-events: none;
+}
+.wb-drawing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: clip;
+  color: #253339;
+  background: #fff;
+  border: 1px solid #506777;
+  font-size: 13px;
+}
+.wb-drawing-1 {
+  border-radius: 50%;
+}
+.wb-drawing-2 {
+  align-items: flex-start;
+  justify-content: flex-start;
+  background: transparent;
+}
+.wb-drawing-3,
+.wb-drawing-4 {
+  background: transparent;
+  border: 0;
+}
+.wb-drawn-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  height: 2px;
+  background: #314b5c;
+  line-height: 2px;
+}
+.wb-drawing-5,
+.wb-drawing-6 {
+  border: 0;
+}
+.wb-drawing-7,
+.wb-drawing-8,
+.wb-drawing-9 {
+  background: #e9edf0;
+  border-radius: 4px;
+}
+.wb-drawing-7.wb-object-on {
+  background: #aedcca;
+}
+.wb-drawing-selected {
+  outline: 2px solid #178565;
+}
+.wb-object-track {
+  display: flex;
+  align-items: center;
+  width: 95%;
+  height: 5px;
+  background: #aec2c9;
+  border-radius: 3px;
+}
+.wb-object-thumb {
+  flex: none;
+  width: 12px;
+  height: 18px;
+  background: #16745e;
+  border-radius: 4px;
+}
+.wb-drawing-11 {
+  align-items: flex-start;
+}
+.wb-options {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.wb-option {
+  height: 19px;
+  padding: 0 4px;
+  line-height: 19px;
+}
+.wb-option-on {
+  background: #bfdbef;
+}

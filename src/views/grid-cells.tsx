@@ -97,7 +97,7 @@ export function lookStyle(look: CellLook, height = 0): string {
 function headerRow(wb: WorkbookState, lastColumn: number): Element {
   const layout = wb.view.layout;
   const height = HeaderHeight - 1;
-  const highlight = showingSelection(wb) && wb.selection.axis === "columns";
+  const highlight = showingSelection(wb) && wb.selection.axis !== "rows";
   const cells: Element[] = [
     <div key="corner" className="wb-head" style={size(RowHeaderWidth - 1, height)} />
   ];
@@ -139,7 +139,7 @@ function cellRow(
   merged: MergedArea[]
 ): Element {
   const layout = wb.view.layout;
-  const highlight = showingSelection(wb) && wb.selection.axis === "rows";
+  const highlight = showingSelection(wb) && wb.selection.axis !== "columns";
   const selected = highlight && row === wb.selection.row;
   const cells: Element[] = [
     <div

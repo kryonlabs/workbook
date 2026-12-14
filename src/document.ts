@@ -3,6 +3,7 @@
 // ODS documents autosave through a short-lived `cell copy-ods` process, so
 // compressing the archive never blocks editing.
 
+import { dismissObject } from "./objects/pointer";
 import { retrySaveLater } from "./changes";
 import { forgetCopiedCells } from "./clipboard";
 import { commitEdit, endEdit } from "./editing";
@@ -28,6 +29,7 @@ export function adoptDocument(
   finishBackgroundSave(wb, true);
   forgetCopiedCells(wb);
   clearHistory(wb);
+  dismissObject();
   wb.book = book;
   wb.path = path;
   wb.status = "";
