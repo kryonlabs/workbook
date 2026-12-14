@@ -5,6 +5,8 @@
 
 import type { Element, PointerEvent } from "ziran";
 import type { CellStyle } from "ziran/gnumeric/workbook";
+import { viewport } from "ziran";
+import { measureTextWidth } from "ziran/ui/text-width";
 import { Popover } from "ziran/ui/popover";
 import { hasIcon, ToolIcon } from "./ToolIcon";
 import { sortRows } from "../actions";
@@ -26,7 +28,14 @@ import { bottomRow, leftColumn, rightColumn, topRow } from "../selection";
 import type { WorkbookState } from "../state";
 import { formatSelection } from "../structure";
 import { canRedo, canUndo, redo, undo } from "../undo";
-import { closeToolTip, colorMenu, openToolMenu, toolMenu, toolTip } from "./menu-state";
+import {
+  closeToolTip,
+  colorMenu,
+  menuPosition,
+  openToolMenu,
+  toolMenu,
+  toolTip
+} from "./menu-state";
 import type { ColorKind } from "./menu-state";
 import {
   CurrencyFormat,
@@ -96,6 +105,14 @@ function openColorMenu(kind: ColorKind, x: number): void {
   colorMenu.value = { kind, x, y: ToolMenusTop };
 }
 
+function describeTool(id: string, title: string, x: number, top: number): boolean {
+  if (toolTip.value?.id === id) {
+    return false;
+  }
+  toolTip.value = { id, title, x, y: top + ToolbarHeight };
+  return true;
+}
+
 function toolButton(entry: Tool, left: number, top: number): Element {
   let className = "wb-tool";
   if (entry.active) {
@@ -117,18 +134,9 @@ function toolButton(entry: Tool, left: number, top: number): Element {
       aria-label={entry.title}
       aria-disabled={entry.disabled}
       style={`width:${entry.width}px`}
-      onPointerMove={(event: PointerEvent) => {
-        if (toolTip.value?.id === entry.id) {
-          return false;
-        }
-        toolTip.value = {
-          id: entry.id,
-          title: entry.title,
-          x: event.clientX,
-          y: top + ToolbarHeight
-        };
-        return true;
-      }}
+      onPointerMove={(event: PointerEvent) =>
+        describeTool(entry.id, entry.title, event.clientX, top)
+      }
       onPointerLeave={() => {
         if (toolTip.value?.id === entry.id) {
           closeToolTip();
@@ -140,13 +148,15 @@ function toolButton(entry: Tool, left: number, top: number): Element {
         if (entry.disabled) {
           return;
         }
+        const tip = toolTip.value;
+        const anchor = tip && tip.id === entry.id ? Math.min(left, tip.x) : left;
         closeToolTip();
         if (entry.menu === "commands") {
-          showCommands(entry.id, left, top + ToolbarHeight);
+          showCommands(entry.id, anchor, top + ToolbarHeight);
         } else if (entry.menu !== "") {
-          openToolMenu(entry.menu === "font" ? "font" : "size", left);
+          openToolMenu(entry.menu === "font" ? "font" : "size", anchor);
         } else if (entry.color !== "") {
-          openColorMenu(entry.color === "text" ? "text" : "fill", left);
+          openColorMenu(entry.color === "text" ? "text" : "fill", anchor);
         } else {
           entry.run();
         }
@@ -158,12 +168,19 @@ function toolButton(entry: Tool, left: number, top: number): Element {
 }
 
 function historyButton(entry: Tool, x: number, top: number): Element {
+  const id = entry.id + "-history";
+  const title =
+    entry.id === "wb-tool-undo" ? "Undo several actions" : "Redo several actions";
   return (
     <button
       className="wb-history"
       disabled={entry.disabled}
-      id={entry.id + "-history"}
-      aria-label={entry.title}
+      id={id}
+      aria-label={title}
+      onPointerMove={(event: PointerEvent) =>
+        describeTool(id, title, event.clientX, top)
+      }
+      onPointerLeave={closeToolTip}
       onClick={() => {
         closeToolTip();
         showCommands(entry.id, x, top + ToolbarHeight);
@@ -418,6 +435,12 @@ function withMenus(wb: WorkbookState, groups: Tool[][]): Tool[][] {
 export function Toolbar(props: { wb: WorkbookState; host: Host }): Element {
   const wb = props.wb;
   const groups = withMenus(wb, formatTools(wb, activeStyle(wb)));
+  // Use the renderer's font metrics. Gnumeric centers the full label under
+  // the tool and only wraps it when the window is too narrow.
+  const label = measureTextWidth("wb-tip-measure", () => toolTip.value?.title || "");
+  const tipWidth = (): number =>
+    Math.min(viewport().width, Math.ceil(label.width()) + 28);
+
   return (
     <div className="wb-toolbars">
       <div className="wb-toolbar" role="toolbar" aria-label="Standard">
@@ -429,31 +452,31 @@ export function Toolbar(props: { wb: WorkbookState; host: Host }): Element {
       <Popover
         id="wb-command-menu"
         open={() => commandMenu.value.id !== ""}
-        position={() => ({ x: commandMenu.value.x, y: commandMenu.value.y })}
+        position={() => menuPosition(commandMenu.value.x, commandMenu.value.y, 180)}
         width={180}
         onClose={closeCommands}
       >
         <MenuList items={commands(wb)} close={closeCommands} />
       </Popover>
+      {label.measurements}
       <Popover
         id="wb-toolbar-tip"
         open={() => toolTip.value !== null}
-        position={() => ({
-          x: toolTip.value ? toolTip.value.x : 0,
-          y: toolTip.value ? toolTip.value.y : 0
-        })}
-        placement="bottom-start"
-        width={() =>
-          toolTip.value
-            ? Math.min(
-                320,
-                Math.max(72, Math.ceil(toolTip.value.title.length * 6.6) + 24)
-              )
-            : 72
+        position={() =>
+          menuPosition(
+            (toolTip.value?.x || 0) - Math.floor(tipWidth() / 2),
+            (toolTip.value?.y || 0) + 5,
+            tipWidth(),
+            56
+          )
         }
+        placement="bottom-start"
+        width={tipWidth}
         onClose={closeToolTip}
       >
-        <div className="wb-tip">{toolTip.value ? toolTip.value.title : ""}</div>
+        <div className="wb-tip" role="tooltip">
+          {toolTip.value ? toolTip.value.title : ""}
+        </div>
       </Popover>
     </div>
   );

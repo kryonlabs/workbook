@@ -18,6 +18,7 @@ import {
 import { adoptDocument, openDocument, saveDocument } from "./document";
 import { cancelRefresh, pollRefresh, startRefresh } from "./geld/refresh";
 import { styleProfileSheet } from "./geld/style";
+import { choosePath, printDocument, saveAs, saveBeforeReplacing } from "./native-files";
 import { fileName } from "./paths";
 import { startupDocument } from "./profile";
 import { createState, setStatus } from "./state";
@@ -66,7 +67,7 @@ function openStartupDocument(): void {
 // A dropped document replaces the open one; the geld refresh belongs to the
 // profile document only.
 function openDropped(path: string): void {
-  if (openDocument(wb, path) && finance) {
+  if (saveBeforeReplacing(wb) && openDocument(wb, path) && finance) {
     finance = false;
     cancelRefresh();
   }
@@ -83,15 +84,25 @@ const host: Host = {
     const refreshed = finance && pollRefresh(wb);
     return dropped.length > 0 || refreshed;
   },
-  pickDocument: (saveAs: boolean): void => {
-    setStatus(
-      wb,
-      saveAs
-        ? "File dialogs are not available yet; save with Ctrl+S"
-        : "File dialogs are not available yet; open by path or drop"
-    );
+  pickDocument: (save: boolean): void => {
+    if (save) {
+      const previous = wb.path;
+      if (saveAs(wb) && finance && wb.path !== previous) {
+        finance = false;
+        cancelRefresh();
+      }
+    } else {
+      const path = choosePath(wb, false);
+      if (path) {
+        openDropped(path);
+      }
+    }
   },
+  print: (preview = false): void => printDocument(wb, preview),
   newDocument: (): void => {
+    if (!saveBeforeReplacing(wb)) {
+      return;
+    }
     const book = createWorkbook();
     if (!book) {
       setStatus(wb, "Could not create a workbook");
@@ -102,7 +113,7 @@ const host: Host = {
       cancelRefresh();
     }
     adoptDocument(wb, book, "", false);
-    setStatus(wb, "New workbook; Save As gives it a file");
+    setStatus(wb, "New workbook. Press Ctrl+S to choose a file.");
   },
   notify: (message: string): void => {
     setStatus(wb, message);

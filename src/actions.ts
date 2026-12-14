@@ -1,7 +1,7 @@
 import { columnName } from "ziran/formula/reference";
 import type { Clipboard } from "ziran/gnumeric/workbook";
 import { beginEdit, leaveEdit, replaceText } from "./editing";
-import { recordChange, withoutLast } from "./history";
+import { recordChange, releaseStep, withoutLast } from "./history";
 import { focusFormula, focusGrid } from "./input/pointer";
 import { MaxRows } from "./metrics";
 import {
@@ -57,6 +57,10 @@ export function sortRows(wb: WorkbookState, descending: boolean): void {
     setStatus(wb, "Select two or more rows to sort by the first column");
     return;
   }
+  if ((bottom - top + 1) * (right - left + 1) > 100000) {
+    setStatus(wb, "Select at most 100,000 cells to sort");
+    return;
+  }
   const rows: SortRow[] = [];
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
@@ -86,7 +90,9 @@ export function sortRows(wb: WorkbookState, descending: boolean): void {
       rows[index].position !== index + top &&
       !book.pasteRange(sheet, top + index, left, rows[index].cells)
     ) {
-      book.restore(wb.undo[wb.undo.length - 1].snapshot);
+      const previous = wb.undo[wb.undo.length - 1];
+      book.restore(previous.snapshot);
+      releaseStep(previous);
       wb.undo = withoutLast(wb.undo);
       setStatus(wb, "Could not move the selected rows");
       return;

@@ -2,7 +2,7 @@ import type { Element } from "ziran";
 import { Popover } from "ziran/ui/popover";
 import { MenuBarHeight } from "../metrics";
 import type { WorkbookState } from "../state";
-import { openMenu } from "./menu-state";
+import { menuPosition, openMenu } from "./menu-state";
 import { MenuList } from "./MenuList";
 import { menuBar } from "./menus";
 import type { Host } from "./menus";
@@ -41,7 +41,7 @@ export function MenuBar(props: { wb: WorkbookState; host: Host }): Element {
       <Popover
         id={"wb-menu-" + String(index)}
         open={() => openMenu.value === index}
-        position={() => ({ x: 2 + index * MenuButtonWidth, y: MenuBarHeight })}
+        position={() => menuPosition(2 + index * MenuButtonWidth, MenuBarHeight, 240)}
         width={240}
         onClose={close}
       >

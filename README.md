@@ -10,19 +10,24 @@ edit never rounds a number.
 
 ## Features
 
-- Documents: open a document from the command line or by dropping it on the
-  window. The title follows the document's file name. Changes save 500 ms
-  after the last edit; ODS documents are compressed by a short-lived
-  `cell copy-ods` process so editing never waits for the archive.
+- On Linux, use File → Open, drop a file or pass its path on the command
+  line. Changes to a named document save 500 ms after the last edit.
+  `cell copy-ods` compresses ODS files in the background. Ctrl+N creates a
+  blank workbook. Ctrl+S chooses a file for a new document. Ctrl+Shift+S
+  saves a copy under a new name. Print preview and Ctrl+P use visible
+  values in the active sheet, up to 100,000 cells.
 - Editing: cell and range selection, whole rows and columns, reference
   picking while a formula is edited (each reference is outlined in its own
   color), the fill handle, copy, cut and paste, undo and redo (text undo
   inside an edit goes word by word), inserting and deleting rows and
   columns, hidden rows and sheet tabs.
-- Appearance: bold, italic, text and fill colors from the toolbar; number
-  formats, fonts and alignment from the menus; right-click menus on cells,
-  row headers and column headers; embedded charts drawn from the document,
-  and formula charts made from a selected label and value column.
+- Use the name box to go to a cell. Select rows to sort by the first
+  selected column. Select a range and choose a function to edit a formula
+  below it. The chart button builds a formula chart from two columns.
+- Hover over a tool for its name. The formatting row controls fonts, text
+  and fill colors, alignment, merges, number formats and borders. The
+  object row places drawings and controls by dragging on the sheet.
+  Scroll each toolbar sideways on narrow screens.
 - Profiles: `WORKBOOK_PROFILE` names a workspace with its own data folder.
   The `geld` profile opens `~/Documents/Geld/Geld_Portfolio.ods`, styles its
   section and total rows, and refreshes its rates once when it opens:
@@ -65,15 +70,52 @@ Workbook depends on published Ziran packages listed in `ziran.toml`, which
 declares the `workbook`, `cell` and `guest` entries. From this folder:
 
     ../../../ziran install
+    ../../../ziran link ziran/gnumeric "$PWD/../../../modules/gnumeric"
     ../../../ziran build .
 
-This writes `build/workbook.zx`, `build/cell.zx` and `build/guest.zx`.
+Use the checkout link until a package with the new engine and dialog
+bindings is available. This writes `build/workbook.zx`, `build/cell.zx` and `build/guest.zx`.
 `ziran run build/workbook.zx -- [DOCUMENT]` starts the app and
 `ziran run build/cell.zx -- COMMAND ...` runs `cell`. The installed
 `workbook`, `cell` and `geld` commands are launchers for these two images;
 `geld` sets `WORKBOOK_PROFILE=geld`. ODS autosave runs `cell`, so it must be
 on `PATH`. The `gnumeric` module links `libspreadsheet-1.12` through
 pkg-config; see its README for the development files it needs.
+
+## Browser
+
+`src/browser.tsx` runs the same editor as the desktop window. It uses the
+portable `ziran/gnumeric/document` entry and compiles the existing built-in
+Workbook calculation engine into WebAssembly. No spreadsheet server is
+required. Use the Ziran checkout with Emscripten available and run from
+`apps/kryon/workbook`.
+
+```sh
+../../../ziran install
+../../../ziran link ziran/gnumeric "$PWD/../../../modules/gnumeric"
+sh build-web.sh
+```
+
+The local link selects the web provider until it is published. The build
+looks for `workbook__engine.c` and its headers in the checkout's
+`apps/harmony/native/linux/sessions` directory. Set `WORKBOOK_ENGINE_DIR`
+to use an existing engine source directory elsewhere. Serve all five files
+from `site-kryon/live/workbook/` together over HTTP. The page is `index.html`.
+The other four files are `index.js`, `index-native-module.mjs`, `index.wasm`
+and `index-web.zx`. The Kryon site embeds the directory at `#workbook`.
+
+The browser saves the current document to local storage. Ctrl+O and drag
+and drop import a local file. Ctrl+S saves in this browser. Ctrl+Shift+S
+lets you download a `.gnumeric` workbook or the first sheet's displayed
+values as `.csv`. Changes never overwrite the file you opened. Use Ctrl+V
+to paste external text. The toolbar can also paste Workbook's last copy.
+
+Browser imports cover Gnumeric v10 XML (plain or gzip), CSV and the data
+and formulas in ODS files with up to 8 MiB of ZIP data and 1 MiB of
+`content.xml`. Keep originals for documents with ODS formatting, complex
+Gnumeric styles, embedded charts, named expressions, array formulas or
+print settings. Browser export does not preserve all of those features.
+Use the native app for ODS output and the geld profile.
 
 ## Embedding
 

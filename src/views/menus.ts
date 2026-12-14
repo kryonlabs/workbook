@@ -47,6 +47,14 @@ export interface Host {
   notify?: (message: string) => void;
 }
 
+export function saveCurrent(wb: WorkbookState, host: Host): void {
+  if (!wb.path || wb.saving.loadFailed) {
+    host.pickDocument(true);
+  } else if (saveDocument(wb, true)) {
+    host.notify?.("Saved " + fileName(wb.path));
+  }
+}
+
 function item(
   label: string,
   run: () => void,
@@ -135,23 +143,36 @@ export function menuBar(wb: WorkbookState, host: Host): Menu[] {
     {
       label: "File",
       items: [
-        item("New", () => {
-          if (host.newDocument) {
-            host.newDocument();
-          }
-        }, "Ctrl+N", !host.newDocument),
+        item(
+          "New",
+          () => {
+            if (host.newDocument) {
+              host.newDocument();
+            }
+          },
+          "Ctrl+N",
+          !host.newDocument
+        ),
         item("Open…", () => host.pickDocument(false), "Ctrl+O"),
-        item("Save", () => {
-          if (saveDocument(wb, true)) {
-            host.notify?.("Saved " + fileName(wb.path));
-          }
-        }, "Ctrl+S"),
+        item(
+          "Save",
+          () => {
+            saveCurrent(wb, host);
+          },
+          "Ctrl+S"
+        ),
         item("Save As…", () => host.pickDocument(true), "Ctrl+Shift+S"),
-        item("Print", () => {
-          if (host.print) {
-            host.print();
-          }
-        }, "Ctrl+P", !host.print)
+        item("Print preview", () => host.print?.(true), "", !host.print),
+        item(
+          "Print",
+          () => {
+            if (host.print) {
+              host.print();
+            }
+          },
+          "Ctrl+P",
+          !host.print
+        )
       ]
     },
     {

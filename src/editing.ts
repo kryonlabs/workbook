@@ -59,8 +59,7 @@ export function commitEdit(wb: WorkbookState): void {
     return;
   }
   if (!wb.edit.recorded) {
-    pushUndo(wb);
-    wb.edit.recorded = true;
+    wb.edit.recorded = pushUndo(wb);
   }
   book.setCell(selection.sheet, selection.row, selection.column, wb.edit.text);
   book.evaluateChanged(selection.sheet);
@@ -240,13 +239,10 @@ export function applyInput(wb: WorkbookState, value: string): void {
 
 // A printable key on the grid starts editing the selected cell with it.
 export function typeIntoCell(wb: WorkbookState, typed: string): void {
-  const selection = wb.selection;
-  selection.axis = "cells";
-  selection.endRow = selection.row;
-  selection.endColumn = selection.column;
+  wb.selection.axis = "cells";
   beginEdit(wb);
   wb.edit.run = "none";
-  replaceText(wb, "typing", wb.edit.text.length, wb.edit.text.length, typed);
+  replaceText(wb, "typing", 0, wb.edit.text.length, typed);
 }
 
 export function selectText(wb: WorkbookState, anchor: number, caret: number): void {

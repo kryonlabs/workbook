@@ -2,18 +2,22 @@
 // bar's own keys while a cell is being edited.
 
 import type { KeyEvent } from "ziran";
+import { fillSelection } from "../fill-selection";
 import { objectKey } from "../objects/pointer";
 import { clearCells, copyCells, cutCells, pasteCells } from "../clipboard";
-import { saveDocument } from "../document";
 import { beginEdit, cancelEdit, typeIntoCell } from "../editing";
-import { fileName } from "../paths";
 import { commitAndStep, goToFirstCell, selectAll, step } from "../navigation";
 import { invalidate } from "../state";
 import type { WorkbookState } from "../state";
 import { redo, undo } from "../undo";
 import { revealSelection } from "../viewport";
 import { anyMenuOpen, closeMenus, openMenu } from "../views/menu-state";
-import { boldSelection, italicSelection, underlineSelection } from "../views/menus";
+import {
+  boldSelection,
+  italicSelection,
+  saveCurrent,
+  underlineSelection
+} from "../views/menus";
 import type { Host } from "../views/menus";
 import { focusFormula, focusGrid } from "./pointer";
 
@@ -28,9 +32,7 @@ function saveShortcut(wb: WorkbookState, host: Host, event: KeyEvent): boolean {
   if (event.shiftKey) {
     host.pickDocument(true);
   } else {
-    if (saveDocument(wb, true)) {
-      host.notify?.("Saved " + fileName(wb.path));
-    }
+    saveCurrent(wb, host);
   }
   return true;
 }
@@ -151,7 +153,9 @@ export function formulaKeyDown(
   if (!wb.edit.focused) {
     return false;
   }
-  if (event.key === "Enter" && !event.ctrlKey) {
+  if (event.key === "Enter" && event.ctrlKey) {
+    fillSelection(wb);
+  } else if (event.key === "Enter") {
     commitAndStep(wb, "down");
     focusGrid();
   } else if (event.key === "Tab") {

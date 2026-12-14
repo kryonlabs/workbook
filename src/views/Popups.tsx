@@ -11,6 +11,7 @@ import {
   closeToolMenu,
   colorMenu,
   contextMenu,
+  menuPosition,
   toolMenu
 } from "./menu-state";
 import { MenuList } from "./MenuList";
@@ -31,7 +32,7 @@ export function popupMenus(wb: WorkbookState): Element[] {
     <Popover
       id="wb-color-menu"
       open={() => colorMenu.value.kind !== "none"}
-      position={() => ({ x: colorMenu.value.x, y: colorMenu.value.y })}
+      position={() => menuPosition(colorMenu.value.x, colorMenu.value.y, 180)}
       width={180}
       onClose={closeColorMenu}
     >
@@ -40,7 +41,7 @@ export function popupMenus(wb: WorkbookState): Element[] {
     <Popover
       id="wb-grid-menu"
       open={() => contextMenu.value.kind !== "none"}
-      position={() => ({ x: contextMenu.value.x, y: contextMenu.value.y })}
+      position={() => menuPosition(contextMenu.value.x, contextMenu.value.y, 200, 300)}
       width={200}
       onClose={closeContextMenu}
     >
@@ -49,14 +50,11 @@ export function popupMenus(wb: WorkbookState): Element[] {
     <Popover
       id="wb-tool-menu"
       open={() => toolMenu.value.kind !== "none"}
-      position={() => ({ x: toolMenu.value.x, y: ToolMenusTop })}
+      position={() => menuPosition(toolMenu.value.x, ToolMenusTop, 180)}
       width={180}
       onClose={closeToolMenu}
     >
-      <MenuList
-        items={toolMenuItems(wb, toolMenu.value.kind)}
-        close={closeToolMenu}
-      />
+      <MenuList items={toolMenuItems(wb, toolMenu.value.kind)} close={closeToolMenu} />
     </Popover>
   ];
 }

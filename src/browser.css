@@ -1,0 +1,188 @@
+.wb-window div,
+.wb-formula-input {
+  box-sizing: border-box;
+}
+
+.wb-window {
+  user-select: none;
+}
+
+.wb-grid:focus {
+  outline: none;
+}
+
+.wb-window .wb-outline {
+  box-sizing: content-box;
+}
+
+.wb-pin {
+  display: flow-root;
+  pointer-events: none;
+}
+
+.wb-menubar,
+.wb-toolbar {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wb-print {
+  display: none;
+  border-collapse: collapse;
+  font: 10pt sans-serif;
+}
+
+.wb-print td {
+  border: 1px solid #b6bec9;
+  padding: 3pt 6pt;
+  white-space: pre-wrap;
+}
+
+.wb-preview {
+  border: 1px solid #b6bec9;
+  border-radius: 6px;
+  padding: 20px;
+  color: #243449;
+  background: white;
+  box-shadow: 0 4px 24px #0f172a36;
+}
+
+.wb-preview::backdrop {
+  background: #0f172a50;
+}
+
+.wb-preview button {
+  color: #ffffff;
+  background: #146650;
+  border-radius: 4px;
+  padding: 5px 14px;
+  margin-right: 8px;
+}
+
+.wb-preview .wb-print {
+  display: table;
+  min-width: 100%;
+}
+
+.wb-print caption {
+  margin: 16px 0 8px;
+  font-weight: bold;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body > :not(.wb-print) {
+    display: none !important;
+  }
+
+  .wb-print {
+    color: black;
+    background: white;
+    display: table;
+  }
+}
+
+#wb-toolbar-tip,
+#wb-object-tip,
+#wb-toolbar-tip *,
+#wb-object-tip * {
+  pointer-events: none !important;
+}
+
+#wb-toolbar-tip {
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+}
+
+/* Treat automatically colored cells as part of the workspace. Document
+   colors, including white fills, are always rendered as the author set them. */
+:root {
+  color-scheme: light dark;
+  --wb-bar: light-dark(#f6f7f7, #19292c);
+  --wb-field: light-dark(#ffffff, #101c1f);
+  --wb-header: light-dark(#eaf0ee, #233539);
+  --wb-ink: light-dark(#233332, #e1eeeb);
+  --wb-line: light-dark(#d1dcd8, #34494c);
+  --wb-active: light-dark(#c7eadd, #225348);
+  --wb-hover: light-dark(#e0ebe7, #354b4d);
+  --wb-accent: light-dark(#0a795e, #65dfb7);
+  --wb-disabled: light-dark(#748581, #839697);
+}
+.wb-grid,
+.wb-blank,
+.wb-inline,
+.wb-menu-list,
+.wb-tab-nav,
+.wb-editbutton,
+.wb-editbutton-off {
+  background: var(--wb-field);
+  color: var(--wb-ink);
+  border-color: var(--wb-line);
+}
+.wb-menu-item,
+.wb-menu-accel {
+  color: var(--wb-ink);
+}
+.wb-menu-item:hover {
+  background: var(--wb-hover);
+}
+.wb-menu-disabled {
+  color: var(--wb-disabled);
+}
+.wb-window .wb-tab-selected {
+  background: var(--wb-active);
+}
+.wb-formula-input {
+  min-width: 48px;
+}
+.wb-toolbar svg,
+.wb-objects svg {
+  pointer-events: none;
+}
+.wb-window .wb-toolbar .wb-tool,
+.wb-window .wb-object-tool {
+  box-sizing: border-box;
+}
+.wb-tool svg path {
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wb-object-tool svg path {
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wb-menu-list {
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+}
+#wb-grid-menu .wb-menu-list {
+  max-height: min(300px, 80vh);
+}
+#wb-command-menu .wb-menu-list {
+  max-height: min(360px, 65vh);
+  overflow-y: auto;
+}
+.wb-window .wb-formula .wb-namebox {
+  width: clamp(60px, 13vw, 168px);
+  box-sizing: border-box;
+}
+.wb-formula button {
+  cursor: default;
+}
+.wb-editbutton-off {
+  opacity: 0.65;
+}
+.wb-toolbar button:focus-visible,
+.wb-object-tool:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: -3px;
+}

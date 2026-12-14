@@ -2,8 +2,21 @@
 // grid, the toolbar's color menu or the toolbar's font and size menus, plus
 // the toolbar tooltip and the name box draft.
 
-import { signal } from "ziran";
+import { signal, viewport } from "ziran";
 import type { Signal } from "ziran";
+
+export function menuPosition(
+  x: number,
+  y: number,
+  width: number,
+  height = 0
+): { x: number; y: number } {
+  const size = viewport();
+  return {
+    x: Math.max(0, Math.min(x, size.width - width - 4)),
+    y: Math.max(0, Math.min(y, size.height - height - 4))
+  };
+}
 
 export type ContextKind = "none" | "rows" | "columns" | "cells";
 export type ColorKind = "none" | "text" | "fill";
