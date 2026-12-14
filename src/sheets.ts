@@ -106,7 +106,7 @@ export function tabColors(wb: WorkbookState, sheet: number): TabColors {
     };
   }
   if (sheet === wb.view.sheet) {
-    return { fill: "#f1f5f9", ink: "#111827" };
+    return { fill: "var(--wb-field,#ffffff)", ink: "var(--wb-ink,#111827)" };
   }
-  return { fill: "#eef1f5", ink: "#64748b" };
+  return { fill: "var(--wb-header,#eef1f5)", ink: "var(--wb-ink,#475569)" };
 }

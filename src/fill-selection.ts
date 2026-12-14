@@ -1,7 +1,14 @@
 import { commitEdit, endEdit } from "./editing";
-import { recordChange } from "./history";
+import { recordChange, releaseStep, withoutLast } from "./history";
 import { focusGrid } from "./input/pointer";
-import { bottomRow, leftColumn, rightColumn, settleChange, topRow } from "./selection";
+import {
+  bottomRow,
+  leftColumn,
+  rightColumn,
+  selectCell,
+  settleChange,
+  topRow
+} from "./selection";
 import { setStatus } from "./state";
 import type { WorkbookState } from "./state";
 
@@ -22,6 +29,12 @@ export function fillSelection(wb: WorkbookState): void {
     return;
   }
   commitEdit(wb);
+  if (top === bottom && left === right) {
+    endEdit(wb);
+    selectCell(wb, selection.row, selection.column);
+    focusGrid();
+    return;
+  }
   const sheet = selection.sheet;
   const source = book.copyRange(
     sheet,
@@ -35,13 +48,19 @@ export function fillSelection(wb: WorkbookState): void {
     return;
   }
   endEdit(wb);
+  // The step now represents a range edit, even when its first cell stayed
+  // unchanged. Finishing the single-cell edit must not discard that step.
+  wb.edit.recorded = false;
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
       if (row === selection.row && column === selection.column) {
         continue;
       }
       if (!book.pasteRange(sheet, row, column, source)) {
-        book.restore(wb.undo[wb.undo.length - 1].snapshot);
+        const previous = wb.undo[wb.undo.length - 1];
+        book.restore(previous.snapshot);
+        releaseStep(previous);
+        wb.undo = withoutLast(wb.undo);
         settleChange(wb);
         setStatus(wb, "Could not fill the selected cells");
         return;

@@ -4,7 +4,7 @@
 import { columnName } from "ziran/formula/reference";
 import { settleChange } from "./selection";
 import { replaceText } from "./editing";
-import { recordChange, withoutLast } from "./history";
+import { recordChange, releaseStep, withoutLast } from "./history";
 import { cellText, setStatus } from "./state";
 import type { WorkbookState } from "./state";
 
@@ -49,6 +49,7 @@ export function autoSum(wb: WorkbookState): void {
     return;
   }
   if (!book.setCell(sheet, row, column, sum)) {
+    releaseStep(wb.undo[wb.undo.length - 1]);
     wb.undo = withoutLast(wb.undo);
     setStatus(wb, "Could not fill the sum");
     return;

@@ -193,16 +193,24 @@
   text-decoration: underline;
 }
 
+#wb-tip-measure,
 .wb-tip {
-  flex: none;
-  height: 24px;
-  line-height: 24px;
-  padding: 0 8px;
-  font-size: 12px;
+  font:
+    13.3333px/19px "Noto Sans",
+    sans-serif;
+}
+#wb-tip-measure {
   white-space: nowrap;
-  overflow: clip;
-  color: #1f2937;
-  background: #ffffff;
+}
+.wb-tip {
+  box-sizing: border-box;
+  flex: none;
+  padding: 14px;
+  white-space: normal;
+  text-align: center;
+  color: #ffffff;
+  background: #000000;
+  border-radius: 2px;
 }
 
 /* Formula bar */
