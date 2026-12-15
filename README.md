@@ -77,12 +77,12 @@ documents in `gnumeric`.
 
 ## Building
 
-Build from `apps/kryon/workbook` in a Ziran checkout with the module
-repositories under `modules/` at the root. `ziran.toml` pins the source
+Build from `Projects/kryon/workbook` with the SDK module
+repositories under `Projects/ziran/modules/`. `ziran.toml` pins the source
 revisions used by the app, including the Gnumeric sheet operations. Run
 
-    ../../../ziran install
-    ../../../ziran build .
+    ../../ziran/ziran install
+    ../../ziran/ziran build .
 
 The build writes `build/workbook.zx`, `build/cell.zx` and `build/guest.zx`.
 `ziran run build/workbook.zx -- [DOCUMENT]` starts the app and
@@ -98,15 +98,15 @@ pkg-config; see its README for the development files it needs.
 portable `ziran/gnumeric/document` entry and compiles the existing built-in
 Workbook calculation engine into WebAssembly. No spreadsheet server is
 required. Use the Ziran checkout with Emscripten available and run from
-`apps/kryon/workbook`.
+`../kryon/workbook`.
 
 ```sh
-../../../ziran install
+../../ziran/ziran install
 sh build-web.sh
 ```
 
 The build looks for `workbook__engine.c` and its headers in the checkout's
-`apps/harmony/native/linux/sessions` directory. Set `WORKBOOK_ENGINE_DIR`
+`../harmony/harmony/native/linux/sessions` directory. Set `WORKBOOK_ENGINE_DIR`
 to use an existing engine source directory elsewhere. Serve all five files
 from `site-kryon/live/workbook/` together over HTTP. The page is `index.html`.
 The other four files are `index.js`, `index-native-module.mjs`, `index.wasm`
