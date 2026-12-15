@@ -77,15 +77,14 @@ documents in `gnumeric`.
 
 ## Building
 
-Workbook depends on published Ziran packages listed in `ziran.toml`, which
-declares the `workbook`, `cell` and `guest` entries. From this folder:
+Build from `apps/kryon/workbook` in a Ziran checkout with the module
+repositories under `modules/` at the root. `ziran.toml` pins the source
+revisions used by the app, including the Gnumeric sheet operations. Run
 
     ../../../ziran install
-    ../../../ziran link ziran/gnumeric "$PWD/../../../modules/gnumeric"
     ../../../ziran build .
 
-Use the checkout link until a package with the new engine and dialog
-bindings is available. This writes `build/workbook.zx`, `build/cell.zx` and `build/guest.zx`.
+The build writes `build/workbook.zx`, `build/cell.zx` and `build/guest.zx`.
 `ziran run build/workbook.zx -- [DOCUMENT]` starts the app and
 `ziran run build/cell.zx -- COMMAND ...` runs `cell`. The installed
 `workbook`, `cell` and `geld` commands are launchers for these two images;
@@ -103,12 +102,10 @@ required. Use the Ziran checkout with Emscripten available and run from
 
 ```sh
 ../../../ziran install
-../../../ziran link ziran/gnumeric "$PWD/../../../modules/gnumeric"
 sh build-web.sh
 ```
 
-The local link selects the web provider until it is published. The build
-looks for `workbook__engine.c` and its headers in the checkout's
+The build looks for `workbook__engine.c` and its headers in the checkout's
 `apps/harmony/native/linux/sessions` directory. Set `WORKBOOK_ENGINE_DIR`
 to use an existing engine source directory elsewhere. Serve all five files
 from `site-kryon/live/workbook/` together over HTTP. The page is `index.html`.
