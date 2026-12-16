@@ -73,7 +73,10 @@ fill, sheets, structure edits, charts, the grid layout and cell looks, the
 views under `src/views/`, pointer and keyboard input under `src/input/`, and
 the geld profile under `src/geld/`. Generic logic lives in C modules:
 formula references and number text in `formula`, delimited text in `csv`,
-documents in `gnumeric`.
+documents in `gnumeric`. The browser view passes source text to
+`createCsvDocument` and sheet data to `createDocument`. The document imports
+CSV and formula operations directly. The view supplies calculation, display
+formatting and file saving through the browser host.
 
 ## Building
 

@@ -1,13 +1,5 @@
 import { native, parseJson } from "ziran";
-import { format, parse } from "ziran/csv/csv";
-import { numberText } from "ziran/formula/number";
-import {
-  columnName,
-  findReference,
-  relocate,
-  sheetPrefix
-} from "ziran/formula/reference";
-import { createDocument } from "ziran/gnumeric/document";
+import { createCsvDocument, createDocument } from "ziran/gnumeric/document";
 import { beginBytes } from "ziran/zip/zip";
 import { pasteCells } from "./clipboard";
 import { adoptDocument, saveDocument } from "./document";
@@ -53,17 +45,7 @@ function formatNumber(value: number, look: { format: number; digits: number }): 
   );
 }
 
-const services = {
-  calculate,
-  numberText,
-  formatNumber,
-  format,
-  save,
-  columnName,
-  findReference,
-  sheetPrefix,
-  relocate
-};
+const services = { calculate, formatNumber, save };
 
 function readOds(size: number): unknown[] | null {
   const input = beginBytes(size);
@@ -107,17 +89,16 @@ function load(data: FileData): void {
     }
     sheets = imported;
   }
-  const book = createDocument(sheets, services) as EditorDocument;
-  if (data.csv !== undefined) {
-    const table = parse(data.csv, ",");
-    for (let row = 0; row < table.length; row++) {
-      for (let column = 0; column < table[row].length; column++) {
-        if (table[row][column] !== "") {
-          book.setCell(0, row, column, table[row][column]);
-        }
-      }
-    }
-    book.evaluate();
+  let book: EditorDocument;
+  try {
+    book = (
+      data.csv === undefined
+        ? createDocument(sheets, services)
+        : createCsvDocument(data.csv, services)
+    ) as EditorDocument;
+  } catch (error) {
+    setStatus(wb, String(error));
+    return;
   }
   adoptDocument(wb, book, data.name, false);
 }
