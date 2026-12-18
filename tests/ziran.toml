@@ -1,0 +1,17 @@
+[app]
+id = "workbook-structure-tests"
+source = "structure.ts"
+api = 1
+
+[entries]
+structure = "structure.ts"
+
+[dependencies]
+"ziran/formula" = "c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e"
+"ziran/gnumeric" = "7eb6fc01188118af9a139266914ced1a2d31af50"
+
+[sources]
+"ziran/formula" = "../../../ziran/modules/formula"
+"ziran/gnumeric" = "../../../ziran/modules/gnumeric"
+"ziran/csv" = "../../../ziran/modules/csv"
+"ziran/text" = "../../../ziran/modules/text"

@@ -1,0 +1,234 @@
+import { createWorkbook, openWorkbook } from "ziran/gnumeric/workbook";
+import { createDocument } from "ziran/gnumeric/document";
+
+function form(tag: string, nativeText: string, builtinText: string): string {
+  return tag.charAt(0) === "n" ? nativeText : builtinText;
+}
+
+interface Book {
+  setCell(sheet: number, row: number, column: number, text: string): boolean;
+  cellText(sheet: number, row: number, column: number): string;
+  editStructure(
+    sheet: number,
+    at: number,
+    count: number,
+    rows: boolean,
+    insert: boolean
+  ): boolean;
+}
+
+let checks = 0;
+let failures = 0;
+
+function expect(
+  book: Book,
+  label: string,
+  sheet: number,
+  row: number,
+  column: number,
+  wanted: string
+): void {
+  checks++;
+  const actual = book.cellText(sheet, row, column);
+  if (actual !== wanted) {
+    failures++;
+    print("FAIL " + label + "\n  got  " + actual + "\n  want " + wanted);
+  }
+}
+
+interface NativeBook {
+  renameSheet(index: number, name: string): boolean;
+  addSheet(name: string): boolean;
+}
+
+function nativeBook(): Book {
+  const book = createWorkbook() as unknown as NativeBook & Book;
+  if (!book) throw new Error("createWorkbook failed");
+  if (!book.renameSheet(0, "Übersicht")) throw new Error("rename failed");
+  if (!book.addSheet("Kurse")) throw new Error("addSheet failed");
+  return book;
+}
+
+function documentBook(): Book {
+  const book = createDocument(
+    [
+      { name: "Übersicht", cells: {} },
+      { name: "Kurse", cells: {} }
+    ],
+    {
+      calculate: (names: unknown, cells: unknown) => {
+        const list = cells as unknown[];
+        const results: unknown[] = [];
+        for (let index = 0; index < list.length; index++) {
+          results.push(null);
+        }
+        return results;
+      }
+    }
+  ) as unknown as Book;
+  if (!book) throw new Error("createDocument failed");
+  return book;
+}
+
+function deleteRowShiftsBelow(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 0, "5");
+  book.setCell(0, 4, 0, "=A1");
+  book.setCell(0, 5, 0, "=$A$1");
+  book.setCell(0, 9, 0, "=SUM(A1:A10)");
+  if (!book.editStructure(0, 1, 1, true, false)) throw new Error(tag + " delete failed");
+  expect(book, tag + " relative", 0, 3, 0, "=A1");
+  expect(book, tag + " absolute", 0, 4, 0, "=$A$1");
+  expect(book, tag + " range", 0, 8, 0, form(tag, "=sum(A1:A9)", "=SUM(A1:A9)"));
+}
+
+function deleteReferencedRow(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 0, "5");
+  book.setCell(0, 4, 0, "=A1");
+  book.setCell(0, 1, 1, "=SUM(A1:A10)");
+  if (!book.editStructure(0, 0, 1, true, false)) throw new Error(tag + " delete failed");
+  expect(book, tag + " cell", 0, 3, 0, "=#REF!");
+  expect(book, tag + " clipped range", 0, 0, 1, form(tag, "=sum(A1:A9)", "=SUM(A1:A9)"));
+}
+
+function deleteRangeStart(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 0, "=SUM(A5:A8)");
+  if (!book.editStructure(0, 4, 1, true, false)) throw new Error(tag + " delete failed");
+  expect(book, tag + " shrink", 0, 0, 0, form(tag, "=sum(A5:A7)", "=SUM(A5:A7)"));
+}
+
+function deleteRangeEnd(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 0, "=SUM(A2:A5)");
+  if (!book.editStructure(0, 4, 1, true, false)) throw new Error(tag + " delete failed");
+  expect(book, tag + " shrink", 0, 0, 0, form(tag, "=sum(A2:A4)", "=SUM(A2:A4)"));
+}
+
+function deleteSeveralRows(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 9, 1, "=A10+A2");
+  book.setCell(0, 9, 3, "=SUM(A1:A10)");
+  book.setCell(0, 9, 5, "=$A$10");
+  if (!book.editStructure(0, 1, 3, true, false)) throw new Error(tag + " delete failed");
+  expect(book, tag + " dead ref", 0, 6, 1, "=A7+#REF!");
+  expect(book, tag + " range", 0, 6, 3, form(tag, "=sum(A1:A7)", "=SUM(A1:A7)"));
+  expect(book, tag + " absolute", 0, 6, 5, "=$A$7");
+}
+
+function deleteRowMixedMarkers(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 6, "=A5+$A$5+B$5+$B5");
+  if (!book.editStructure(0, 1, 1, true, false)) throw new Error(tag + " delete failed");
+  expect(book, tag + " mixed", 0, 0, 6, "=A4+$A$4+B$4+$B4");
+}
+
+function deleteRowCrossSheet(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 2, "='Kurse'!A5");
+  book.setCell(1, 0, 0, "='Übersicht'!A5");
+  book.setCell(1, 1, 0, "='Übersicht'!$A$5");
+  if (!book.editStructure(0, 1, 1, true, false)) throw new Error(tag + " delete failed");
+  expect(book, tag + " other sheet", 1, 0, 0, form(tag, "=Übersicht!A4", "='Übersicht'!A4"));
+  expect(book, tag + " other absolute", 1, 1, 0, form(tag, "=Übersicht!$A$4", "='Übersicht'!$A$4"));
+  expect(book, tag + " home untouched", 0, 0, 2, form(tag, "=Kurse!A5", "='Kurse'!A5"));
+}
+
+function insertRowShiftsDown(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 0, "5");
+  book.setCell(0, 4, 0, "=A1");
+  book.setCell(0, 9, 0, "=A5");
+  book.setCell(0, 0, 1, "=SUM(A1:A10)");
+  if (!book.editStructure(0, 1, 1, true, true)) throw new Error(tag + " insert failed");
+  expect(book, tag + " above stays", 0, 5, 0, "=A1");
+  expect(book, tag + " shifted ref", 0, 10, 0, "=A6");
+  expect(book, tag + " range grows", 0, 0, 1, form(tag, "=sum(A1:A11)", "=SUM(A1:A11)"));
+}
+
+function insertTwoRows(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 9, 0, "=A5");
+  if (!book.editStructure(0, 1, 2, true, true)) throw new Error(tag + " insert failed");
+  expect(book, tag + " two rows", 0, 11, 0, "=A7");
+}
+
+function deleteColumn(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 0, "1");
+  book.setCell(0, 0, 1, "2");
+  book.setCell(0, 0, 2, "=A1+B1");
+  book.setCell(0, 0, 4, "=B1+C1");
+  book.setCell(0, 0, 5, "=SUM(A1:C1)");
+  if (!book.editStructure(0, 1, 1, false, false)) throw new Error(tag + " delete failed");
+  expect(book, tag + " dead ref", 0, 0, 1, "=A1+#REF!");
+  expect(book, tag + " shifted and dead", 0, 0, 3, "=#REF!+B1");
+  expect(book, tag + " range", 0, 0, 4, form(tag, "=sum(A1:B1)", "=SUM(A1:B1)"));
+}
+
+function insertColumn(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 0, "1");
+  book.setCell(0, 0, 1, "2");
+  book.setCell(0, 0, 2, "=A1+B1");
+  book.setCell(0, 0, 4, "=B1+C1");
+  book.setCell(0, 0, 5, "=SUM(A1:C1)");
+  if (!book.editStructure(0, 1, 1, false, true)) throw new Error(tag + " insert failed");
+  expect(book, tag + " shifted ref", 0, 0, 3, "=A1+C1");
+  expect(book, tag + " both shift", 0, 0, 5, "=C1+D1");
+  expect(book, tag + " range", 0, 0, 6, form(tag, "=sum(A1:D1)", "=SUM(A1:D1)"));
+}
+
+function keepsStringLiterals(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 0, 3, '="Höhe"&A5');
+  book.setCell(0, 0, 4, '="A5"&A5');
+  if (!book.editStructure(0, 1, 1, true, false)) throw new Error(tag + " delete failed");
+  expect(book, tag + " umlaut literal", 0, 0, 3, '="Höhe"&A4');
+  expect(book, tag + " ref-shaped literal", 0, 0, 4, '="A5"&A4');
+}
+
+interface SavingBook {
+  save(path: string): boolean;
+}
+
+function roundTripKeepsFormulas(tag: string): void {
+  const book = nativeBook();
+  book.setCell(0, 0, 0, "5");
+  book.setCell(0, 4, 0, "=A1");
+  book.setCell(1, 0, 0, "='Übersicht'!A1");
+  if (!book.editStructure(0, 1, 1, true, false)) throw new Error(tag + " delete failed");
+  const path = "/tmp/workbook-tests-roundtrip.gnumeric";
+  if (!(book as unknown as SavingBook).save(path)) throw new Error(tag + " save failed");
+  const back = openWorkbook(path) as unknown as Book;
+  if (!back) throw new Error(tag + " reopen failed");
+  expect(back, tag + " saved relative", 0, 3, 0, "=A1");
+  expect(back, tag + " saved cross-sheet", 1, 0, 0, "=Übersicht!A1");
+}
+
+const cases: Array<[string, (make: () => Book, tag: string) => void]> = [
+  ["delete row shifts", deleteRowShiftsBelow],
+  ["delete referenced row", deleteReferencedRow],
+  ["delete range start", deleteRangeStart],
+  ["delete range end", deleteRangeEnd],
+  ["delete several rows", deleteSeveralRows],
+  ["delete row mixed markers", deleteRowMixedMarkers],
+  ["delete row cross sheet", deleteRowCrossSheet],
+  ["insert row shifts", insertRowShiftsDown],
+  ["insert two rows", insertTwoRows],
+  ["delete column", deleteColumn],
+  ["insert column", insertColumn],
+  ["keep string literals", keepsStringLiterals]
+];
+
+for (const [name, run] of cases) {
+  run(nativeBook, "native  " + name);
+  run(documentBook, "builtin " + name);
+}
+roundTripKeepsFormulas("native  round trip");
+
+print("checks: " + checks + ", failures: " + failures);
+if (failures > 0) {
+  throw new Error(failures + " structure test(s) failed");
+}
