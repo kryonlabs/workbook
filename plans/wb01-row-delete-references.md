@@ -70,3 +70,26 @@ declared boolean`. The `gnumeric` module emits `bold`/`italic`/
 `workbook.ts` declares them `boolean`; the current runtime rejects the
 mismatch. The installed revision 5 stays in place (it works and shifts
 references correctly); the module typing fix belongs to the gnumeric lane.
+
+## Delivered 2026-12-18 (site and desktop, without waiting on the package lane)
+
+- gnumeric fe18c23 (pushed): cellStyle and sheetTabColor emitted hasBg/hasFg/
+  bold/italic/underline/wrap as numbers while workbook.ts declares boolean;
+  every unbox crashed the app at first toolbar render. All boolean-declared
+  methods and MergeRange were audited — only these eight fields drifted.
+- Desktop installed as revision 6 (current -> revisions/6, replaces 5):
+  rebuilt from formula 1cb04f01 + gnumeric fe18c23; boots via
+  `werk --app workbook`; verified on a private display (probe reads of the
+  saved file after a real menu-driven delete + Ctrl+Z round trip).
+- Site live/workbook rebuilt from the same heads and deployed
+  (ziran 219d4c206, wrangler pages deploy kryon, commit-hash pinned).
+  Headless Chromium on the live page: deleting a row above shifts =A5 to
+  =A4, refs to the deleted row become =#REF!, =SUM(A1:A10) shrinks to
+  =SUM(A1:A9), undo restores the exact formulas. Live asset hashes match
+  the committed bytes.
+- Still the package lane's job: republishing the package index at the new
+  heads (stale published pins fail with "invalid ZX01 package image
+  header"); also the committed web build's natives.ts list predates the
+  pcre2 linkage (another lane's uncommitted work) — a web build from a
+  clean checkout needs that lane's natives.ts commit or an EMCC_CFLAGS
+  append of src/pcre2.c.
