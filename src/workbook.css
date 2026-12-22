@@ -397,6 +397,7 @@
   flex: none;
   overflow: clip;
   white-space: nowrap;
+  box-sizing: border-box;
   padding: 0 4px;
 }
 
