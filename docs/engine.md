@@ -23,10 +23,10 @@ from and what the new engine covers.
 
 | Where | Engine today | Functions | Origin |
 |---|---|---:|---|
-| Linux app, `cell`, Werkzeug on Linux | installed `libspreadsheet` 1.12.57 | 636 | Gnumeric, GPL |
+| Linux app, `cell`, Werkzeug on Linux | installed `libspreadsheet` 1.12.57 | 639 | Gnumeric, GPL |
 | Web, Android, Werkzeug on both | `workbook__engine.c` (98,110 generated lines) | 598 in its manifest, plus basic ones such as `SUM` and `IF` that the manifest leaves out | 514 internal functions ported from Gnumeric by their commits' own words, 331 matched to its results. All of it counts as ported |
 
-Together that is 650 function names, found by asking the installed program
+Together that is 653 function names, found by asking the installed program
 which names it knows and adding the manifest. 14 of them, such as `XLOOKUP` and
 `TEXTSPLIT`, exist only on the web and Android. The rewrite adds the names of
 the OpenFormula and Office Open XML standards that both engines lack, such as
@@ -37,7 +37,7 @@ the OpenFormula and Office Open XML standards that both engines lack, such as
 | Values, formula parser, references, recalculation | | 1,800 |
 | Cells, sheets, styles, fill, copy, undo | | 1,500 |
 | Typed input and number formats | | 1,000 |
-| Math, text, logic, lookup, dates, conditional sums, basic statistics | 260 | 2,700 |
+| Math, text, logic, lookup, dates, conditional sums, basic statistics | 263 | 2,700 |
 | Finance and bonds | 57 | 900 |
 | Distributions, special functions, random numbers | 148 | 1,900 |
 | Matrices, regression, statistical tests | 40 | 1,200 |
