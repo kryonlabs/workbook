@@ -7,12 +7,12 @@
     "guest": { "source": "src/guest.tsx", "kind": "app" }
   },
   "dependencies": {
-    "ziran/app": "latest",
-    "ziran/csv": "latest",
-    "ziran/formula": "latest",
-    "ziran/json": "latest",
-    "ziran/text": "latest",
-    "ziran/ui": "latest"
+    "ziran/app": "3bdeacced203c5457c2e40cb97b7bf3c39714ae7",
+    "ziran/csv": "be2376c44c66a80339a292ab77f1de2890da2423",
+    "ziran/formula": "4d39fcdbf866df08cd1d8d5e917d553db356ebf8",
+    "ziran/json": "677d0f77458faa6d0ba06f2d5987693d22ed2285",
+    "ziran/text": "a892758422024a31675632ff6cda9876719bf38a",
+    "ziran/ui": "715964dff7ea09009823d077d7f60fa2b9377833"
   },
   "assets": ["LICENSE"]
 }
