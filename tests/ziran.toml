@@ -7,8 +7,8 @@ api = 1
 structure = "structure.ts"
 
 [dependencies]
-"ziran/formula" = "cceb41ef20bf374677156b8bd50e3a7a3ca45f4d"
-"ziran/gnumeric" = "d0f3ca6e58052791a5b9e07ff5040518c2cbf21d"
+"ziran/formula" = "dd1e74f8e576c1dc0ccb22464d31d5f4da88f0ea"
+"ziran/gnumeric" = "93718807c89b6f343951c79010cf92b3951923cb"
 
 [sources]
 "ziran/formula" = "../../../ziran/modules/formula"

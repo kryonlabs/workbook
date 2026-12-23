@@ -2,4 +2,4 @@
 
 ## Unreleased
 
-- Deleting rows or columns keeps SUM totals working and moves the remaining references.
+- Deleting rows or columns updates arithmetic, text, totals and statistics while keeping missing required inputs visible.

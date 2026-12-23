@@ -115,6 +115,37 @@ function deleteSumInputs(make: () => Book, tag: string): void {
   );
 }
 
+function deleteInputs(make: () => Book, tag: string): void {
+  const book = make();
+  const examples = [
+    ["AVERAGE(A1,A2,A3,A4)", "average(A1,A2)", "AVERAGE(A1,A2)"],
+    ["MIN(A2,A3,A4)", "min(A2)", "MIN(A2)"],
+    ["MAX(A1,A2,A3)", "max(A1)", "MAX(A1)"],
+    ["COUNT(A2,A3)", "count()", "COUNT()"],
+    ["PRODUCT(A2,A4)", "product(A2)", "PRODUCT(A2)"],
+    ["MEDIAN(A1,A2:A3,A4)", "median(A1,A2)", "MEDIAN(A1,A2)"],
+    ["AVERAGE(A2,A3)", "average(#REF!)", "AVERAGE(#REF!)"],
+    ["IF(A4,A2,A1)", "if(A2,#REF!,A1)", "IF(A2,#REF!,A1)"],
+    ["A4/A2", "A2/#REF!", "A2/#REF!"],
+    ["A4/-A2", "A2/-#REF!", "A2/-#REF!"],
+    ["VLOOKUP(A4,B1:C5,2,0)", "vlookup(A2,B1:C3,2,0)", "VLOOKUP(A2,B1:C3,2,0)"],
+    ["AVERAGE(A2,A3,A4,A2,A3)", "average(A2)", "AVERAGE(A2)"],
+    ["ROUND(A4,2)", "round(A2,2)", "ROUND(A2,2)"],
+    ["A4-A2+A1", "A2-0+A1", "A2-0+A1"],
+    ['A2&A4', '""&A2', '""&A2'],
+    ["IF(A4,MAX(A2,A4),A1)", "if(A2,max(A2),A1)", "IF(A2,MAX(A2),A1)"],
+    ["SUMIF(A1:A5,1,B1:B5)", "sumif(A1:A3,1,B1:B3)", "SUMIF(A1:A3,1,B1:B3)"]
+  ];
+  for (let i = 0; i < examples.length; ++i) {
+    book.setCell(0, 8, i + 1, "=" + examples[i][0]);
+  }
+  if (!book.editStructure(0, 1, 2, true, false)) throw new Error(tag + " delete failed");
+  for (let i = 0; i < examples.length; ++i) {
+    const example = examples[i];
+    expect(book, tag + example[0], 0, 6, i + 1, "=" + form(tag, example[1], example[2]));
+  }
+}
+
 function deleteRangeStart(make: () => Book, tag: string): void {
   const book = make();
   book.setCell(0, 0, 0, "=SUM(A5:A8)");
@@ -135,7 +166,7 @@ function deleteSeveralRows(make: () => Book, tag: string): void {
   book.setCell(0, 9, 3, "=SUM(A1:A10)");
   book.setCell(0, 9, 5, "=$A$10");
   if (!book.editStructure(0, 1, 3, true, false)) throw new Error(tag + " delete failed");
-  expect(book, tag + " dead ref", 0, 6, 1, "=A7+#REF!");
+  expect(book, tag + " dead ref", 0, 6, 1, "=A7+0");
   expect(book, tag + " range", 0, 6, 3, form(tag, "=sum(A1:A7)", "=SUM(A1:A7)"));
   expect(book, tag + " absolute", 0, 6, 5, "=$A$7");
 }
@@ -185,8 +216,8 @@ function deleteColumn(make: () => Book, tag: string): void {
   book.setCell(0, 0, 4, "=B1+C1");
   book.setCell(0, 0, 5, "=SUM(A1:C1)");
   if (!book.editStructure(0, 1, 1, false, false)) throw new Error(tag + " delete failed");
-  expect(book, tag + " dead ref", 0, 0, 1, "=A1+#REF!");
-  expect(book, tag + " shifted and dead", 0, 0, 3, "=#REF!+B1");
+  expect(book, tag + " dead ref", 0, 0, 1, "=A1+0");
+  expect(book, tag + " shifted and dead", 0, 0, 3, "=0+B1");
   expect(book, tag + " range", 0, 0, 4, form(tag, "=sum(A1:B1)", "=SUM(A1:B1)"));
 }
 
@@ -235,6 +266,7 @@ function roundTripKeepsFormulas(tag: string): void {
 const cases: Array<[string, (make: () => Book, tag: string) => void]> = [
   ["delete row shifts", deleteRowShiftsBelow],
   ["delete referenced row", deleteReferencedRow],
+  ["delete inputs", deleteInputs],
   ["delete sum inputs", deleteSumInputs],
   ["delete range start", deleteRangeStart],
   ["delete range end", deleteRangeEnd],

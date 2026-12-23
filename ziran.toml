@@ -2,7 +2,7 @@
 id = "workbook"
 source = "src/app.tsx"
 api = 1
-sequence = 7
+sequence = 8
 ui = true
 
 [entries]
@@ -16,8 +16,8 @@ guest = "src/guest.tsx"
 "ziran/clipboard" = "a2fd2a2a2613d799411bd2c8429ccac77dc83330"
 "ziran/csv" = "0edbe9aaeae9d8889727afa9c49037e4d96d11c0"
 "ziran/files" = "61a7f77de6409490bd00e53a669ca60b9c000e61"
-"ziran/formula" = "cceb41ef20bf374677156b8bd50e3a7a3ca45f4d"
-"ziran/gnumeric" = "d0f3ca6e58052791a5b9e07ff5040518c2cbf21d"
+"ziran/formula" = "dd1e74f8e576c1dc0ccb22464d31d5f4da88f0ea"
+"ziran/gnumeric" = "93718807c89b6f343951c79010cf92b3951923cb"
 "ziran/host" = "a0a9ef173759fc2dcd26a08da240af54f0fd6e86"
 "ziran/http" = "ad9baf1283ca00a345a06da353f0d1b26f95232e"
 "ziran/json" = "eeab1d23fc428966ab54df074cdafdb57102e0e8"
