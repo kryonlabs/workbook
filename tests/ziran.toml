@@ -7,11 +7,14 @@ api = 1
 structure = "structure.ts"
 
 [dependencies]
-"ziran/formula" = "c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e"
-"ziran/gnumeric" = "7eb6fc01188118af9a139266914ced1a2d31af50"
+"ziran/formula" = "cceb41ef20bf374677156b8bd50e3a7a3ca45f4d"
+"ziran/gnumeric" = "d0f3ca6e58052791a5b9e07ff5040518c2cbf21d"
 
 [sources]
 "ziran/formula" = "../../../ziran/modules/formula"
 "ziran/gnumeric" = "../../../ziran/modules/gnumeric"
 "ziran/csv" = "../../../ziran/modules/csv"
 "ziran/text" = "../../../ziran/modules/text"
+"ziran/math" = "../../../ziran/modules/math"
+"ziran/time" = "../../../ziran/modules/time"
+"ziran/bytes" = "../../../ziran/modules/bytes"

@@ -2,7 +2,7 @@
 id = "workbook"
 source = "src/app.tsx"
 api = 1
-sequence = 5
+sequence = 7
 ui = true
 
 [entries]
@@ -12,22 +12,22 @@ guest = "src/guest.tsx"
 
 [dependencies]
 "ziran/app" = "3bdeacced203c5457c2e40cb97b7bf3c39714ae7"
-"ziran/bytes" = "4ef57b299299a20fb4e144231c8fa16a2a9242af"
-"ziran/clipboard" = "5c42923c63e856d02866c380a3c806835f5070f3"
-"ziran/csv" = "be2376c44c66a80339a292ab77f1de2890da2423"
-"ziran/files" = "58ac3bc4ed221e346c19b48d3fc0041ba0e89d2c"
-"ziran/formula" = "4d39fcdbf866df08cd1d8d5e917d553db356ebf8"
-"ziran/gnumeric" = "77ac574cef90128818937b28d7f6fe131dd0efc8"
-"ziran/host" = "7fe24022f7665d68cfa998753c47d2e9b774a53a"
-"ziran/http" = "b6685aea893e86bf4e01152a318258d2e6bca82a"
-"ziran/json" = "677d0f77458faa6d0ba06f2d5987693d22ed2285"
-"ziran/namespace" = "8994ef9a90a071a6722ba49c357824cd584353af"
-"ziran/process" = "a69ed3a4c83d085adf8736afe7649d412f537601"
-"ziran/scroll" = "0e65abf9e543d1170043fd1bf19727404a605696"
-"ziran/text" = "a892758422024a31675632ff6cda9876719bf38a"
-"ziran/time" = "7da1cf90cdf4523f67a73b18f7b953ba50d33c86"
-"ziran/ui" = "715964dff7ea09009823d077d7f60fa2b9377833"
-"ziran/zip" = "781283f87338cfb1dfdb87eacf8371c284fa2fa0"
+"ziran/bytes" = "9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02"
+"ziran/clipboard" = "a2fd2a2a2613d799411bd2c8429ccac77dc83330"
+"ziran/csv" = "0edbe9aaeae9d8889727afa9c49037e4d96d11c0"
+"ziran/files" = "61a7f77de6409490bd00e53a669ca60b9c000e61"
+"ziran/formula" = "cceb41ef20bf374677156b8bd50e3a7a3ca45f4d"
+"ziran/gnumeric" = "d0f3ca6e58052791a5b9e07ff5040518c2cbf21d"
+"ziran/host" = "a0a9ef173759fc2dcd26a08da240af54f0fd6e86"
+"ziran/http" = "ad9baf1283ca00a345a06da353f0d1b26f95232e"
+"ziran/json" = "eeab1d23fc428966ab54df074cdafdb57102e0e8"
+"ziran/namespace" = "8672c4b43d6e2a4a23a0d8fc6113845b4769d18c"
+"ziran/process" = "e391011d765b7fc493cb3a5af4c47ec260156987"
+"ziran/scroll" = "1f9107ce596beb4a94fbca6426695256bfabe3d3"
+"ziran/text" = "c9e4dc846f76b61e54428ab8efa39a501cc40df9"
+"ziran/time" = "3c3536df907e8d25736bb3f279f9fdc40c7947c9"
+"ziran/ui" = "31479a4e308c93eae604aba1a8741e2d91f101e8"
+"ziran/zip" = "068bd9920e3238298a9d5a07334008bbe0b5e7fb"
 
 [sources]
 "ziran/app" = "../../ziran/modules/app"

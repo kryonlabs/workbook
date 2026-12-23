@@ -8,11 +8,11 @@
   },
   "dependencies": {
     "ziran/app": "3bdeacced203c5457c2e40cb97b7bf3c39714ae7",
-    "ziran/csv": "be2376c44c66a80339a292ab77f1de2890da2423",
-    "ziran/formula": "4d39fcdbf866df08cd1d8d5e917d553db356ebf8",
-    "ziran/json": "677d0f77458faa6d0ba06f2d5987693d22ed2285",
-    "ziran/text": "a892758422024a31675632ff6cda9876719bf38a",
-    "ziran/ui": "715964dff7ea09009823d077d7f60fa2b9377833"
+    "ziran/csv": "0edbe9aaeae9d8889727afa9c49037e4d96d11c0",
+    "ziran/formula": "cceb41ef20bf374677156b8bd50e3a7a3ca45f4d",
+    "ziran/json": "eeab1d23fc428966ab54df074cdafdb57102e0e8",
+    "ziran/text": "c9e4dc846f76b61e54428ab8efa39a501cc40df9",
+    "ziran/ui": "31479a4e308c93eae604aba1a8741e2d91f101e8"
   },
   "assets": ["LICENSE"]
 }

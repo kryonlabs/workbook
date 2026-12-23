@@ -92,6 +92,29 @@ function deleteReferencedRow(make: () => Book, tag: string): void {
   expect(book, tag + " clipped range", 0, 0, 1, form(tag, "=sum(A1:A9)", "=SUM(A1:A9)"));
 }
 
+function deleteSumInputs(make: () => Book, tag: string): void {
+  const book = make();
+  book.setCell(0, 9, 1, "=SUM(A1:A2,$A$3,A7)");
+  book.setCell(0, 9, 2, "=SUM(A3:A4)");
+  book.setCell(0, 9, 3, "=SUM(A3*2,A7)");
+  book.setCell(1, 0, 0, "=SUM(A3,'Übersicht'!A3)");
+  book.setCell(0, 9, 4, "=SUM(MAX(A1,A2),SUM(A3),A4)");
+  if (!book.editStructure(0, 2, 2, true, false))
+    throw new Error(tag + " delete failed");
+  expect(book, tag, 0, 7, 1, form(tag, "=sum(A1:A2,0,A5)", "=SUM(A1:A2,0,A5)"));
+  expect(book, tag, 0, 7, 2, form(tag, "=sum(0)", "=SUM(0)"));
+  expect(book, tag, 0, 7, 3, form(tag, "=sum(#REF!*2,A5)", "=SUM(#REF!*2,A5)"));
+  expect(book, tag, 1, 0, 0, form(tag, "=sum(A3,0)", "=SUM(A3,0)"));
+  expect(
+    book,
+    tag,
+    0,
+    7,
+    4,
+    form(tag, "=sum(max(A1,A2),sum(0),0)", "=SUM(MAX(A1,A2),SUM(0),0)")
+  );
+}
+
 function deleteRangeStart(make: () => Book, tag: string): void {
   const book = make();
   book.setCell(0, 0, 0, "=SUM(A5:A8)");
@@ -198,18 +221,21 @@ function roundTripKeepsFormulas(tag: string): void {
   book.setCell(0, 0, 0, "5");
   book.setCell(0, 4, 0, "=A1");
   book.setCell(1, 0, 0, "='Übersicht'!A1");
+  book.setCell(0, 0, 1, "=SUM(A1,A2,A4)");
   if (!book.editStructure(0, 1, 1, true, false)) throw new Error(tag + " delete failed");
   const path = "/tmp/workbook-tests-roundtrip.gnumeric";
   if (!(book as unknown as SavingBook).save(path)) throw new Error(tag + " save failed");
   const back = openWorkbook(path) as unknown as Book;
   if (!back) throw new Error(tag + " reopen failed");
   expect(back, tag + " saved relative", 0, 3, 0, "=A1");
+  expect(back, tag + " saved sum", 0, 0, 1, "=sum(A1,0,A3)");
   expect(back, tag + " saved cross-sheet", 1, 0, 0, "=Übersicht!A1");
 }
 
 const cases: Array<[string, (make: () => Book, tag: string) => void]> = [
   ["delete row shifts", deleteRowShiftsBelow],
   ["delete referenced row", deleteReferencedRow],
+  ["delete sum inputs", deleteSumInputs],
   ["delete range start", deleteRangeStart],
   ["delete range end", deleteRangeEnd],
   ["delete several rows", deleteSeveralRows],
