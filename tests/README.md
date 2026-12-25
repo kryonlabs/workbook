@@ -8,9 +8,9 @@ The tests cover absolute markers, other sheets, nested calls and string literals
 The suite runs every rule against the native
 engine (`ziran/gnumeric/workbook`) and the portable one
 (`ziran/gnumeric/document`), and round-trips an edited workbook through a
-save and reopen.
+save, reopen, row deletion and undo.
 
 Run from this folder (the same pkg-config setup as the app build applies):
 
-    ../../ziran/ziran update
-    ../../ziran/ziran run .
+    ../../../ziran/ziran update
+    ../../../ziran/ziran run .

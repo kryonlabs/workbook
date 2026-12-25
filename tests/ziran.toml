@@ -7,10 +7,13 @@ api = 1
 structure = "structure.ts"
 
 [dependencies]
+"ziran/process" = "e391011d765b7fc493cb3a5af4c47ec260156987"
 "ziran/formula" = "dd1e74f8e576c1dc0ccb22464d31d5f4da88f0ea"
 "ziran/gnumeric" = "93718807c89b6f343951c79010cf92b3951923cb"
 
 [sources]
+"ziran/process" = "../../../ziran/modules/process"
+"ziran/javascript" = "../../../ziran/modules/javascript"
 "ziran/formula" = "../../../ziran/modules/formula"
 "ziran/gnumeric" = "../../../ziran/modules/gnumeric"
 "ziran/csv" = "../../../ziran/modules/csv"
@@ -18,3 +21,4 @@ structure = "structure.ts"
 "ziran/math" = "../../../ziran/modules/math"
 "ziran/time" = "../../../ziran/modules/time"
 "ziran/bytes" = "../../../ziran/modules/bytes"
+"ziran/json" = "../../../ziran/modules/json"

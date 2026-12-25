@@ -1,3 +1,5 @@
+import { env, unlink } from "ziran/process/process";
+import type { Workbook } from "ziran/gnumeric/workbook";
 import { createWorkbook, openWorkbook } from "ziran/gnumeric/workbook";
 import { createDocument } from "ziran/gnumeric/document";
 
@@ -36,13 +38,8 @@ function expect(
   }
 }
 
-interface NativeBook {
-  renameSheet(index: number, name: string): boolean;
-  addSheet(name: string): boolean;
-}
-
-function nativeBook(): Book {
-  const book = createWorkbook() as unknown as NativeBook & Book;
+function nativeBook(): Workbook {
+  const book = createWorkbook();
   if (!book) throw new Error("createWorkbook failed");
   if (!book.renameSheet(0, "Übersicht")) throw new Error("rename failed");
   if (!book.addSheet("Kurse")) throw new Error("addSheet failed");
@@ -243,10 +240,6 @@ function keepsStringLiterals(make: () => Book, tag: string): void {
   expect(book, tag + " ref-shaped literal", 0, 0, 4, '="A5"&A4');
 }
 
-interface SavingBook {
-  save(path: string): boolean;
-}
-
 function roundTripKeepsFormulas(tag: string): void {
   const book = nativeBook();
   book.setCell(0, 0, 0, "5");
@@ -254,13 +247,27 @@ function roundTripKeepsFormulas(tag: string): void {
   book.setCell(1, 0, 0, "='Übersicht'!A1");
   book.setCell(0, 0, 1, "=SUM(A1,A2,A4)");
   if (!book.editStructure(0, 1, 1, true, false)) throw new Error(tag + " delete failed");
-  const path = "/tmp/workbook-tests-roundtrip.gnumeric";
-  if (!(book as unknown as SavingBook).save(path)) throw new Error(tag + " save failed");
-  const back = openWorkbook(path) as unknown as Book;
+  const path = (env("TMPDIR") || "/tmp") + "/workbook-tests-roundtrip.gnumeric";
+  if (!book.save(path)) throw new Error(tag + " save failed");
+  book.free();
+  const back = openWorkbook(path);
+  unlink(path);
   if (!back) throw new Error(tag + " reopen failed");
   expect(back, tag + " saved relative", 0, 3, 0, "=A1");
   expect(back, tag + " saved sum", 0, 0, 1, "=sum(A1,0,A3)");
   expect(back, tag + " saved cross-sheet", 1, 0, 0, "=Übersicht!A1");
+
+  const before = back.snapshot();
+  if (!before || !back.editStructure(0, 1, 1, true, false)) {
+    throw new Error(tag + " delete after reopen failed");
+  }
+  expect(back, tag + " shifted after reopen", 0, 2, 0, "=A1");
+  if (!back.restore(before)) throw new Error(tag + " undo failed");
+  back.evaluate();
+  expect(back, tag + " restored position", 0, 3, 0, "=A1");
+  expect(back, tag + " restored sum", 0, 0, 1, "=sum(A1,0,A3)");
+  expect(back, tag + " restored cross-sheet", 1, 0, 0, "=Übersicht!A1");
+  back.free();
 }
 
 const cases: Array<[string, (make: () => Book, tag: string) => void]> = [
