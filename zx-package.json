@@ -9,10 +9,10 @@
   "dependencies": {
     "ziran/app": "3bdeacced203c5457c2e40cb97b7bf3c39714ae7",
     "ziran/csv": "0edbe9aaeae9d8889727afa9c49037e4d96d11c0",
-    "ziran/formula": "dd1e74f8e576c1dc0ccb22464d31d5f4da88f0ea",
-    "ziran/json": "eeab1d23fc428966ab54df074cdafdb57102e0e8",
+    "ziran/formula": "ecdaa502353e482c079a527af0ab0a1619e8671d",
+    "ziran/json": "49983f0e0b4e1269c8f1939cbacc6f9d3b9d1463",
     "ziran/text": "c9e4dc846f76b61e54428ab8efa39a501cc40df9",
-    "ziran/ui": "31479a4e308c93eae604aba1a8741e2d91f101e8"
+    "ziran/ui": "ab9f7899f483906842684d819998a825c6c3aba4"
   },
   "assets": ["LICENSE"]
 }
