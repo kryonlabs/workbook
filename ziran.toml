@@ -26,7 +26,7 @@ guest = "src/guest.tsx"
 "ziran/scroll" = "ed2af4bb7795a9df5a56346ae8e4b252a360a166"
 "ziran/text" = "c9e4dc846f76b61e54428ab8efa39a501cc40df9"
 "ziran/time" = "3c3536df907e8d25736bb3f279f9fdc40c7947c9"
-"ziran/ui" = "ab9f7899f483906842684d819998a825c6c3aba4"
+"ziran/ui" = "f366d1b551ee46e59784caffd26eb04f1d112f7e"
 "ziran/zip" = "8e71204b685f8ba2d7adbe2305ea62edae45b276"
 
 [sources]
