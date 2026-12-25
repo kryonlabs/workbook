@@ -14,3 +14,19 @@ Run from this folder (the same pkg-config setup as the app build applies):
 
     ../../../ziran/ziran update
     ../../../ziran/ziran run .
+
+## Saved workbook checks
+
+From this folder, pass the directory containing the four legacy samples.
+
+    ./run.sh "$HOME/plans/reference/workbook-engine/samples"
+
+The runner creates a private temporary output directory. It tests both
+`.gnumeric` files through the native adapter and the portable Spreadsheet
+module, including the repeated formulas and the text beginning with `=`.
+It checks cached results separately with Spreadsheet's `tests/cases/kept.xlsx`.
+
+The Android sheet array and browser storage wrapper go through Workbook's
+editor with the candidate Spreadsheet calculator on Linux. This checks file
+contents and editing behavior. Browser storage and phone integration still
+need their own host tests.

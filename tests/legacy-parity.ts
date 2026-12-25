@@ -1,5 +1,9 @@
 import { openWorkbook } from "ziran/gnumeric/workbook";
-import type { Workbook } from "ziran/gnumeric/workbook";
+import type { Workbook as NativeBook } from "ziran/gnumeric/workbook";
+import { openWorkbook as openBytes, type Workbook as PortableBook } from "ziran/spreadsheet/workbook";
+import { readRegular } from "ziran/process/process";
+
+type Workbook = NativeBook | PortableBook;
 
 const TwoDecimals = 521;
 const Bold = 500;
@@ -10,16 +14,27 @@ function equal(label: string, actual: string, expected: string): void {
   }
 }
 
-function load(path: string): Workbook {
+function load(path: string, portable: boolean): Workbook {
+  if (portable) {
+    const bytes = readRegular(path, 1024 * 1024);
+    if (!bytes) throw new Error("Cannot read " + path);
+    return openBytes(bytes, path);
+  }
   const book = openWorkbook(path);
   if (!book) throw new Error("Cannot open " + path);
   return book;
 }
 
 function reopen(book: Workbook, path: string): Workbook {
+  if ("fileBytes" in book) {
+    const bytes = book.fileBytes(path);
+    if (!bytes) throw new Error("Cannot encode " + path);
+    book.free();
+    return openBytes(bytes, path);
+  }
   if (!book.save(path)) throw new Error("Cannot save " + path);
   book.free();
-  return load(path);
+  return load(path, false);
 }
 
 // Read the current results without forcing a fresh calculation on open.
@@ -53,8 +68,8 @@ function checkWerkzeug(book: Workbook, stage: string, edited: boolean): void {
   }
 }
 
-export function legacyParity(samples: string, output: string): void {
-  const shop = load(samples + "/linux-workbook.gnumeric");
+export function legacyParity(samples: string, output: string, portable: boolean): void {
+  const shop = load(samples + "/linux-workbook.gnumeric", portable);
   checkShop(shop, "Linux original", false);
   const editorText = shop.cellText(0, 5, 1);
   if (!shop.setCell(0, 5, 1, editorText)) throw new Error("Linux B6 edit failed");
@@ -70,7 +85,7 @@ export function legacyParity(samples: string, output: string): void {
   checkShop(savedShop, "Linux reopened", true);
   savedShop.free();
 
-  const tool = load(samples + "/werkzeug-0.4.7-workbook.gnumeric");
+  const tool = load(samples + "/werkzeug-0.4.7-workbook.gnumeric", portable);
   checkWerkzeug(tool, "Werkzeug original", false);
   if (!tool.setCell(0, 0, 0, "125")) throw new Error("Werkzeug A1 edit failed");
   tool.evaluateChanged(0);
@@ -81,4 +96,26 @@ export function legacyParity(samples: string, output: string): void {
   const savedTool = reopen(tool, output + "/werkzeug-edited.gnumeric");
   checkWerkzeug(savedTool, "Werkzeug reopened", true);
   savedTool.free();
+}
+
+// The JSON samples contain formulas but no serialized results. Use the engine's
+// XLSX fixture to distinguish a saved result from a fresh calculation.
+export function cachedResults(path: string): void {
+  const book = load(path, true);
+  equal("saved B2", book.cellDisplay(0, 1, 1), "77");
+  if (!book.setCell(0, 8, 5, "1")) throw new Error("F9 edit failed");
+  book.evaluateChanged(0);
+  equal("unrelated edit", book.cellDisplay(0, 1, 1), "77");
+  if (!book.setCell(0, 0, 0, "13")) throw new Error("A1 edit failed");
+  book.evaluateChanged(0);
+  equal("invalidated B2", book.cellDisplay(0, 1, 1), "#UNSUPPORTED!");
+  equal("dependent C2", book.cellDisplay(0, 1, 2), "#UNSUPPORTED!");
+  if (!book.setCell(0, 8, 0, "=_xlfn.NORM.DIST(A1,0,1,TRUE)") ||
+      !book.setCell(0, 8, 1, "=NO_SUCH_FUNCTION(A1)")) {
+    throw new Error("Formula edit failed");
+  }
+  book.evaluateChanged(0);
+  equal("known Excel function", book.cellDisplay(0, 8, 0), "#UNSUPPORTED!");
+  equal("unknown function", book.cellDisplay(0, 8, 1), "#NAME?");
+  book.free();
 }

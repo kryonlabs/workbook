@@ -1,3 +1,5 @@
+import { jsonParity } from "./json-parity";
+import { cachedResults, legacyParity } from "./legacy-parity";
 import { env, unlink } from "ziran/process/process";
 import type { Workbook } from "ziran/gnumeric/workbook";
 import { createWorkbook, openWorkbook } from "ziran/gnumeric/workbook";
@@ -296,4 +298,15 @@ roundTripKeepsFormulas("native  round trip");
 print("checks: " + checks + ", failures: " + failures);
 if (failures > 0) {
   throw new Error(failures + " structure test(s) failed");
+}
+
+const samples = env("WORKBOOK_SAMPLES");
+if (samples) {
+  const output = env("TMPDIR");
+  if (!output) throw new Error("Set TMPDIR to a private output directory");
+  legacyParity(samples, output, false);
+  legacyParity(samples, output, true);
+  jsonParity(samples);
+  cachedResults("../../../ziran/modules/spreadsheet/tests/cases/kept.xlsx");
+  print("Legacy workbook round trips passed");
 }
