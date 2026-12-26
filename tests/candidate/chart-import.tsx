@@ -1,20 +1,10 @@
 import { component, createRoot } from "ziran/react";
-import { fileLibrary } from "ziran/files/workspace";
-import { openWorkbook } from "ziran/spreadsheet/workbook";
 import type { SheetChart } from "ziran/spreadsheet/workbook";
 import { CandidateChart } from "../../src/candidate/chart-view";
 
-const files = fileLibrary("workbook-chart-import");
-const file = files.open("charts.xlsx", 262144);
-const bytes: number[] = [];
-while (bytes.length < file.size()) {
-  const chunk = file.read(bytes.length, Math.min(65536, file.size() - bytes.length));
-  if (!chunk.length) throw new Error("Short chart fixture");
-  for (const byte of chunk) bytes.push(byte);
-}
-file.close();
-files.close();
-const book = openWorkbook(bytes, "charts.xlsx");
+import { sampleCharts } from "./sample-charts";
+
+const book = sampleCharts();
 const charts: SheetChart[] = [];
 const names = [
   "combo",
@@ -38,6 +28,20 @@ for (let i = 0; i < names.length; i++) {
     throw new Error("Missing second plot");
   charts.push(chart);
 }
+// The original sheets named surface and surface3d contain bar3DChart XML.
+// Use a distinct, explicitly generated surface workbook for those two kinds.
+const surfaces = sampleCharts("surfaces.xlsx");
+for (const kind of ["stock", "surface", "surface3d"]) {
+  const source = kind === "stock" ? book : surfaces;
+  let sheet = 0;
+  while (sheet < source.sheetCount() && source.sheetName(sheet) !== kind) sheet++;
+  if (sheet === source.sheetCount()) throw new Error("Missing " + kind);
+  const plot = source.chart(sheet, 0)?.plots[0];
+  if (!plot || plot.kind !== kind || plot.series.length < 2 || !plot.series[0].values.length) {
+    throw new Error("Invalid imported " + kind);
+  }
+}
+surfaces.free();
 book.free();
 const render = createRoot(
   component(() => (

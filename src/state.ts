@@ -2,7 +2,7 @@
 // its own record; the modules beside this one change them.
 
 import { signal } from "ziran";
-import type { Signal } from "ziran";
+import type { Element, Signal } from "ziran";
 import type {
   Clipboard,
   Snapshot,
@@ -179,6 +179,7 @@ export type EditorSnapshot = Snapshot & {
 export interface EditorDocument extends Workbook {
   save: (path: string, privateSave?: boolean) => boolean;
   chartBounds: (sheet: number, chart: number) => ChartBounds | null;
+  chartView?: (sheet: number, index: number, width: number, height: number) => Element | null;
   chartPng: (sheet: number, chart: number, width: number, height: number) => ImageHandleLike | null;
   snapshot: () => EditorSnapshot | null;
   canAutosave?: (path: string) => boolean;

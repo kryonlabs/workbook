@@ -9,9 +9,14 @@ ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-special.tsx --target zx -o buil
 $sdk/ziran build build/chart-special.zx --target native -o build/chart-special
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py --special
 
+python3 surface-input.py
 ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-import.tsx --target zx -o build/chart-import.zx
 $sdk/ziran build build/chart-import.zx --target native -o build/chart-import
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py --import < ~/plans/reference/workbook-engine/samples/charts/charts.xlsx
+
+ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-grid.tsx --target zx -o build/chart-grid.zx
+$sdk/ziran build build/chart-grid.zx --target native -o build/chart-grid
+env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py --grid < ~/plans/reference/workbook-engine/samples/charts/charts.xlsx
 """
 import os
 import sys
@@ -22,11 +27,13 @@ from PIL import Image
 
 if os.environ.get('HARMONY_DESKTOP_RECOVERY') != '0' or not os.environ.get('ZX_NAMESPACE_ROOT'):
     raise SystemExit('Use tools/private-app')
-entry = {(): 'chart-screen', ('--import',): 'chart-import', ('--special',): 'chart-special'}[tuple(sys.argv[1:])]
-if entry == 'chart-import':
+entry = {('--grid',): 'chart-grid', (): 'chart-screen', ('--import',): 'chart-import', ('--special',): 'chart-special'}[tuple(sys.argv[1:])]
+if entry in ('chart-import', 'chart-grid'):
     folder = Path(os.environ['XDG_DATA_HOME']) / 'ziran/libraries/workbook-chart-import'
     folder.mkdir(parents=True, mode=0o700)
     (folder / 'charts.xlsx').write_bytes(sys.stdin.buffer.read(262145))
+if entry == 'chart-import':
+    (folder / 'surfaces.xlsx').write_bytes(Path('build/surfaces.xlsx').read_bytes())
 app = subprocess.Popen(['build/' + entry])
 try:
     for _ in range(150):
@@ -40,7 +47,7 @@ try:
     else:
         raise RuntimeError('Chart window did not appear')
     time.sleep(1)
-    subprocess.run(['import', '-window', window.stdout.splitlines()[0], f'build/{entry}.png'], check=True)
+    subprocess.run(['import', '-window', window.stdout.splitlines()[0], f'build/{entry}.png'], check=True, timeout=8)
 finally:
     app.terminate()
     try:
@@ -74,6 +81,16 @@ if entry == "chart-special":
     print('HLC, OHLC, contours, projected surface and wireframe passed')
     sys.exit(0)
 assert image.size == (1200, 900)
+if entry == "chart-grid":
+    # The combo chart starts at B2. Verify both series in the plot, a white
+    # chart background and the uninterrupted editor grid beyond its right edge.
+    area = list(image.crop((197, 260, 843, 461)).getdata())
+    assert sum(b-r > 80 for r, g, b in area) > 45000
+    assert sum(r-b > 70 for r, g, b in area) > 300
+    assert image.getpixel((327, 227)) == (255, 255, 255)
+    assert image.getpixel((999, 227)) != (255, 255, 255)
+    print("Imported chart mounted in Workbook grid")
+    sys.exit(0)
 if entry == 'chart-import':
     for row in range(3):
         for col in range(3):

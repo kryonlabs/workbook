@@ -1,6 +1,7 @@
 // Charts: the document's embedded charts drawn over the grid, and the
 // formula chart Workbook builds from a selected label and value column.
 
+import type { Element } from "ziran";
 import type { ImageHandleLike } from "./state";
 import { columnName, sheetPrefix } from "ziran/formula/reference";
 import { leaveEdit } from "./editing";
@@ -22,7 +23,8 @@ export interface ChartPlacement {
   y: number;
   width: number;
   height: number;
-  image: ImageHandleLike;
+  image: ImageHandleLike | null;
+  view: Element | null;
 }
 
 function withoutIndex(images: ChartImage[], gone: number): ChartImage[] {
@@ -105,15 +107,19 @@ export function chartPlacements(wb: WorkbookState): ChartPlacement[] {
     }
     const renderWidth = Math.max(80, Math.min(1280, Math.floor(right - left + 0.5)));
     const renderHeight = Math.max(60, Math.min(960, Math.floor(bottom - top + 0.5)));
-    const image = chartImage(wb, index, renderWidth, renderHeight);
-    if (image) {
+    const view = book.chartView
+      ? book.chartView(wb.view.sheet, index, Math.floor(right - left), Math.floor(bottom - top))
+      : null;
+    const image = book.chartView ? null : chartImage(wb, index, renderWidth, renderHeight);
+    if (image || view) {
       placements.push({
         key: `chart${index}_${wb.revision}`,
         x: left,
         y: top,
         width: Math.floor(right - left),
         height: Math.floor(bottom - top),
-        image
+        image,
+        view
       });
     }
   }

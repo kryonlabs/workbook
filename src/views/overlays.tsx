@@ -119,6 +119,15 @@ function chartImages(wb: WorkbookState, out: Element[]): void {
   const placements = chartPlacements(wb);
   for (let index = 0; index < placements.length; index += 1) {
     const chart = placements[index];
+    if (chart.view) {
+      out.push(pin(chart.key,
+        <div className="wb-chart" style={place(wb, chart, chart.width, chart.height)}>
+          {chart.view}
+        </div>
+      ));
+      continue;
+    }
+    if (!chart.image) continue;
     out.push(
       pin(
         chart.key,
