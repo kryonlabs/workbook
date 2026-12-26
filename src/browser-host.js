@@ -49,6 +49,7 @@ function workbookEditText(text, type) {
 function workbookCellValue(text) {
   if (text.startsWith("'")) return { text: text.slice(1), type: 60 };
   if (text.startsWith("=")) return { text, type: null };
+  if (/^(true|false)$/i.test(text)) return { text: text.toUpperCase(), type: 20 };
   return { text, type: text.trim() && Number.isFinite(Number(text)) ? 40 : 60 };
 }
 

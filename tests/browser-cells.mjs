@@ -17,6 +17,9 @@ for (const [text, type, input] of [
   ["0012", 60, "'0012"],
   ["2.5", 40, "2.5"],
   ["Käse, alt", 60, "Käse, alt"],
+  ["TRUE", 20, "TRUE"],
+  ["FALSE", 20, "FALSE"],
+  ["false", 60, "'false"],
   ["TRUE", 60, "'TRUE"]
 ]) {
   const edit = workbookEditText(text, type === null ? null : String(type));

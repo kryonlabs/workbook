@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Preserve literal text beginning with an equals sign or apostrophe when opening and exporting .gnumeric files in the browser.
+- Preserve booleans and literal text beginning with an equals sign or apostrophe when opening and exporting .gnumeric files in the browser.
 - Open saved browser workbooks with partial cell styles or tab colors without crashing.
 - Editing text that starts with an equals sign no longer adds an extra apostrophe.
 - Deleting rows or columns updates arithmetic, text, totals and statistics while keeping missing required inputs visible.
