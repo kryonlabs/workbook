@@ -95,3 +95,10 @@ existing file. It has no production picker or clipboard.
     env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 "$sdk/tools/private-app" python3 screen.py
     "$sdk/ziran" build build/screen.zx --target web -o build/web/screen
     TMPDIR=/tmp node screen.mjs
+
+The Moto script acquires the shared device lock, checks the APK identity,
+refuses an existing test package and removes its own debug install on exit.
+It verifies the private XLSX path and the result in each process log.
+
+    ZIRAN_ANDROID_JOBS=2 ZIRAN_ANDROID_ABIS=armeabi-v7a ZIRAN_ANDROID_PACKAGE=xyz.waozi.workbook.candidate.test "$sdk/android/build.sh" build "$PWD/build/screen.zx"
+    ./moto.sh
