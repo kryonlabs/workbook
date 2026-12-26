@@ -145,12 +145,15 @@ export function cachedResults(path: string, output: string): void {
     '=_xlfn.REGEXTEST("abc42","[0-9]+")',
     '=_xlfn.REGEXEXTRACT("abc42","[0-9]+")',
     '=_xlfn.REGEXREPLACE("abc42","[0-9]+","!")',
-    "=_xlfn.LET(x,A1,x+1)",
-    "=_xlfn._xlws.FILTER(A1:A2,A1:A2>0)",
-    "=_xlfn.AGGREGATE(9,4,A1:A2)"
+    "=_xlfn.LET(x,B14,x+1)",
+    "=SUM(_xlfn._xlws.FILTER(B12:B14,B12:B14>2))",
+    "=_xlfn.AGGREGATE(9,4,B12:B14)",
+    "=LET(x,1/0,x+1)",
+    "=FILTER(B12:B14,B12:B14>10)",
+    "=AGGREGATE(14,6,B12:B14,4)"
   ];
   const expected = ["0.84134475", "0.15672596", "#NUM!", "#N/A", "TRUE", "42", "abc!",
-                    "#UNSUPPORTED!", "#UNSUPPORTED!", "#UNSUPPORTED!"];
+                    "9", "12", "14", "#DIV/0!", "#CALC!", "#NUM!"];
   for (let row = 0; row < 3; row++) {
     if (!book.setCell(0, 11 + row, 0, String(row + 1)) ||
         !book.setCell(0, 11 + row, 1, ["2", "4", "8"][row])) throw new Error("Sample edit failed");
@@ -171,6 +174,9 @@ export function cachedResults(path: string, output: string): void {
   save(book, saved);
   book = load(saved, true);
   equal("reopened paired test", book.cellDisplay(0, 9, 1), "0.07417990");
+  equal("reopened LET", book.cellDisplay(0, 9, 7), "7");
+  equal("reopened FILTER sum", book.cellDisplay(0, 9, 8), "10");
+  equal("reopened AGGREGATE", book.cellDisplay(0, 9, 9), "12");
   equal("reopened invalidated cache", book.cellDisplay(0, 1, 1), "#UNSUPPORTED!");
   equal("unknown function", book.cellDisplay(0, 8, 1), "#NAME?");
   book.free();

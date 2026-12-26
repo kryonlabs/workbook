@@ -30,8 +30,8 @@ along with the existing values and styles.
 
 The suite checks cached results separately with Spreadsheet's `tests/cases/kept.xlsx`.
 It saves to `.gnumeric` before and after invalidation and checks NORM.DIST, T.TEST,
-and all three regex functions after reopening. A second edit and reopen verify
-that the paired test recalculates. The suite distinguishes domain and sample
+LET, FILTER, AGGREGATE and all three regex functions after reopening. A second
+edit and reopen verify that the dependent calculations update. The suite distinguishes domain and sample
 size errors from unsupported functions and unknown names.
 
 The Android sheet array and browser storage wrapper go through Workbook's
