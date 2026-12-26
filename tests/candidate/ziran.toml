@@ -7,7 +7,8 @@ api = 1
 structure = "structure.ts"
 
 [dependencies]
-"ziran/spreadsheet" = "de1222f0ff33b80f6d286e8ef78f1bc6b6ed3bed"
+"ziran/charts" = "6f269d9ec07abbbe7878575611c0db27826f5f7e"
+"ziran/spreadsheet" = "a6ba67c21d233490e00fe593c9493bcc17cf8f91"
 "ziran/formula" = "995ad1dd68a8b4e9ce77288414d4f78cf451a47f"
 
 [sources]
@@ -22,3 +23,10 @@ structure = "structure.ts"
 "ziran/zip" = "../../../../ziran/modules/zip"
 "ziran/files" = "../../../../ziran/modules/files"
 "ziran/host" = "../../../../ziran/modules/host"
+"ziran/charts" = "../../../../ziran/modules/charts"
+"ziran/react" = "../../../../ziran/modules/react"
+"ziran/audio" = "../../../../ziran/modules/audio"
+"ziran/image-folders" = "../../../../ziran/modules/image-folders"
+"ziran/websocket" = "../../../../ziran/modules/websocket"
+"ziran/scroll" = "../../../../ziran/modules/scroll"
+"ziran/ui" = "../../../../ziran/modules/ui"

@@ -1,3 +1,4 @@
+import { chartChecks } from "./charts";
 import { cases, expect, finish } from "../structure-cases";
 import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
 
@@ -58,3 +59,4 @@ function roundTrip(name: string): void {
 roundTrip("structure.gnumeric");
 roundTrip("structure.ods");
 finish();
+chartChecks();

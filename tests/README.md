@@ -45,3 +45,12 @@ need their own host tests.
 
 Run `node browser-cells.mjs` here to check how browser import and export
 distinguish literal text from formulas, including B6 in the Linux fixture.
+
+## Candidate chart data
+
+`candidate/charts.ts` checks the series prepared for X Charts from all nine
+`SheetChart` plot kinds. It also checks a centered least-squares trend with
+missing observations, large coordinates and a degenerate x axis. Run it with
+the candidate suite above. From the repository root, check the SDK types with
+`../../ziran/node_modules/.bin/tsc -p tests/candidate`. These checks cover
+chart data preparation. Rendering in the editor remains on hold.
