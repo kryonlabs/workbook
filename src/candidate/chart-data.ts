@@ -14,9 +14,15 @@ export interface Trend {
   y: number[];
 }
 
+function visibleBubble(series: ChartSeries, index: number): boolean {
+  const size = series.sizes[index];
+  return size != null && size > 0 && Number.isFinite(size) &&
+    Number.isFinite(series.x[index]) && Number.isFinite(series.values[index]);
+}
+
 // Ordinary least squares with centered sums (Welford's online recurrence).
 // Category positions include blanks. A scatter point needs both coordinates.
-export function linearTrend(series: ChartSeries, numericX: boolean): Trend | null {
+export function linearTrend(series: ChartSeries, numericX: boolean, bubbles = false): Trend | null {
   let count = 0,
     meanX = 0,
     meanY = 0,
@@ -25,6 +31,7 @@ export function linearTrend(series: ChartSeries, numericX: boolean): Trend | nul
   let low = Infinity,
     high = -Infinity;
   for (let i = 0; i < series.values.length; i++) {
+    if (bubbles && !visibleBubble(series, i)) continue;
     const x = numericX ? series.x[i] : i + 1;
     const y = series.values[i];
     if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) continue;
@@ -53,12 +60,11 @@ export interface PlotData {
   pies: PieSeries[];
   radar: RadarSeries[];
   trends: (Trend | null)[];
+  overlays: ScatterSeries[];
 }
 
 // Keep plot order and the source metadata for placement, legends and axes.
-// X Charts has no per-point bubble radius or scatter-line property. Keep the
-// sizes and fitted endpoints separate so the renderer can draw them to scale.
-function plotData(plot: ChartPlot, position: number): PlotData {
+function plotData(plot: ChartPlot, position: number, maxRadius: number): PlotData {
   const data: PlotData = {
     plot,
     bars: [],
@@ -66,10 +72,22 @@ function plotData(plot: ChartPlot, position: number): PlotData {
     scatter: [],
     pies: [],
     radar: [],
-    trends: []
+    trends: [],
+    overlays: []
   };
   const kind = plot.kind;
   const numeric = kind === "scatter" || kind === "bubbles";
+  const bubbles = kind === "bubbles";
+  // One area scale across all series in this plot.
+  let maxSize = 0;
+  if (bubbles) {
+    for (const series of plot.series) {
+      for (let j = 0; j < series.values.length; j++) {
+        const size = series.sizes[j];
+        if (size != null && visibleBubble(series, j)) maxSize = Math.max(maxSize, size);
+      }
+    }
+  }
   for (let i = 0; i < plot.series.length; i++) {
     const source = plot.series[i];
     const id = String(position) + "-" + String(i);
@@ -79,7 +97,18 @@ function plotData(plot: ChartPlot, position: number): PlotData {
     const yAxisId = plot.second ? "y2" : "y";
     const stack = plot.grouping ? String(position) : undefined;
     const stackOffset = plot.grouping === "percent" ? "expand" : undefined;
-    data.trends.push(source.trend === "linear" ? linearTrend(source, numeric) : null);
+    const trend = source.trend === "linear" ? linearTrend(source, numeric, bubbles) : null;
+    data.trends.push(trend);
+    if (trend && (numeric || kind === "bars" || kind === "columns" || kind === "lines" || kind === "areas")) {
+      const endpoints: ScatterItem[] = [];
+      for (let j = 0; j < 2; j++) {
+        const x = trend.x[j], y = trend.y[j];
+        endpoints.push(kind === "bars" ? { x: y, y: x } : { x, y });
+      }
+      data.overlays.push({
+        id: id + "-trend", color, xAxisId, yAxisId, line: true, markerSize: 0, data: endpoints
+      });
+    }
     if (kind === "bars" || kind === "columns") {
       data.bars.push({
         id,
@@ -109,14 +138,26 @@ function plotData(plot: ChartPlot, position: number): PlotData {
       });
     } else if (numeric) {
       const points: ScatterItem[] = [];
+      const line = !bubbles && source.line;
       for (let j = 0; j < source.values.length; j++) {
-        const x = source.x[j],
-          y = source.values[j],
-          size = source.sizes[j];
-        if (x == null || y == null || (kind === "bubbles" && size == null)) continue;
-        points.push({ id: j, x, y, z: size == null ? undefined : size });
+        const x = source.x[j], y = source.values[j];
+        if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) {
+          // Charts breaks a path at nonfinite coordinates.
+          if (line) points.push({ id: j, x: NaN, y: NaN });
+          continue;
+        }
+        if (bubbles) {
+          const z = source.sizes[j];
+          if (z == null || !visibleBubble(source, j)) continue;
+          points.push({ id: j, x, y, z, radius: maxRadius * Math.sqrt(z / maxSize) });
+        } else {
+          points.push({ id: j, x, y });
+        }
       }
-      data.scatter.push({ id, label, color, xAxisId, yAxisId, data: points });
+      data.scatter.push({
+        id, label, color, xAxisId, yAxisId, data: points, line,
+        markerSize: !bubbles && !source.markers ? 0 : undefined
+      });
     } else if (kind === "pie" || kind === "ring") {
       const slices: PieItem[] = [];
       const colors: Record<number, string> = {};
@@ -156,6 +197,8 @@ function plotData(plot: ChartPlot, position: number): PlotData {
 
 export function chartData(chart: SheetChart) {
   const plots: PlotData[] = [];
-  for (let i = 0; i < chart.plots.length; i++) plots.push(plotData(chart.plots[i], i));
+  // Limit the largest bubble diameter to one fifth of the shorter chart side.
+  const maxRadius = Math.min(chart.right - chart.left, chart.bottom - chart.top) / 10;
+  for (let i = 0; i < chart.plots.length; i++) plots.push(plotData(chart.plots[i], i, maxRadius));
   return { heading: chart.title, legend: chart.legend, axes: chart.axes, plots };
 }

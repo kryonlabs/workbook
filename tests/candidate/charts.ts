@@ -10,7 +10,7 @@ export function chartChecks(): void {
     labels: ["a", "b", "c"],
     x: [10, null, 30],
     values: [3, null, 7],
-    sizes: [5, 6, 9],
+    sizes: [4, 100, 9],
     line: true,
     markers: true,
     smooth: false,
@@ -43,6 +43,12 @@ export function chartChecks(): void {
       series: [series]
     });
   }
+  plots[7].series.push({ ...series, markers: false, x: [3, 2, 1], values: [2, 3, 4], trend: "" });
+  plots[7].series.push({ ...series, line: false, trend: "" });
+  plots[8].series.push({
+    ...series, x: [1, 2, 3, 4, 5, 6], values: [8, 90, 10, 70, 80, 99],
+    sizes: [16, null, 4, 0, -1, Infinity], markers: false
+  });
   const result = chartData({
     left: 0,
     top: 0,
@@ -63,11 +69,32 @@ export function chartChecks(): void {
     p[4].pies[0].data[1].color !== "#00aa55" ||
     p[5].pies[0].innerRadius !== "50%" ||
     !p[6].radar[0].fillArea ||
-    p[7].scatter[0].data.length !== 2 ||
     p[8].scatter[0].data[1].z !== 9
   ) {
     throw new Error("Spreadsheet chart series mismatch");
   }
+  const joined = p[7].scatter[0], lineOnly = p[7].scatter[1], dots = p[7].scatter[2];
+  if (
+    !joined.line || joined.markerSize === 0 || joined.data.length !== 3 ||
+    !Number.isNaN(joined.data[1].x) || joined.data[2].id !== 2 ||
+    !lineOnly.line || lineOnly.markerSize !== 0 || lineOnly.data[0].x !== 3 ||
+    dots.line || dots.data.length !== 2 || dots.data[0].radius !== undefined
+  ) throw new Error("Scatter line, gap or marker mismatch");
+  const small = p[8].scatter[0], large = p[8].scatter[1];
+  if (
+    small.line || small.data[0].radius !== 10 || small.data[1].radius !== 15 ||
+    large.data.length !== 2 || large.data[0].radius !== 20 || large.data[1].id !== 2 ||
+    p[8].overlays[1].data[1].y !== 10
+  ) throw new Error("Bubble area scale or observation mismatch");
+  const overlay = p[7].overlays[0];
+  if (
+    p[7].overlays.length !== 1 || !overlay.line || overlay.markerSize !== 0 ||
+    overlay.id === joined.id || overlay.color !== series.color || overlay.data.length !== 2 ||
+    overlay.data[0].x !== 10 || overlay.data[1].y !== 7 ||
+    p[3].overlays[0].yAxisId !== "y2" || p[3].overlays[0].data[1].x !== 3 ||
+    p[0].overlays[0].data[1].x !== 7 || p[0].overlays[0].data[1].y !== 3 ||
+    p[4].overlays.length || p[5].overlays.length || p[6].overlays.length
+  ) throw new Error("Linear overlay mismatch");
   const category = p[3].trends[0],
     scatter = p[7].trends[0];
   if (

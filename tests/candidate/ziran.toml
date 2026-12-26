@@ -7,7 +7,7 @@ api = 1
 structure = "structure.ts"
 
 [dependencies]
-"ziran/charts" = "6f269d9ec07abbbe7878575611c0db27826f5f7e"
+"ziran/charts" = "9e6781447139526954165740bfa2b27cd525efae"
 "ziran/spreadsheet" = "a6ba67c21d233490e00fe593c9493bcc17cf8f91"
 "ziran/formula" = "995ad1dd68a8b4e9ce77288414d4f78cf451a47f"
 
