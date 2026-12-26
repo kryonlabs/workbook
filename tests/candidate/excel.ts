@@ -1,0 +1,49 @@
+import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
+import { candidateDocument } from "../../src/candidate/document";
+import { adoptDocument, saveDocument } from "../../src/document";
+import { beginEdit, commitEdit, endEdit } from "../../src/editing";
+import { clearHistory } from "../../src/history";
+import { selectCell } from "../../src/selection";
+import { createState } from "../../src/state";
+import { formatSelection } from "../../src/structure";
+
+export function excelChecks(): void {
+  const name = "Book.XLSX";
+  const source = createWorkbook()!;
+  source.renameSheet(0, "First sheet");
+  source.addSheet("Totals");
+  source.setCell(0, 0, 0, "6");
+  source.setCell(0, 1, 0, "'=literal");
+  source.setCell(1, 0, 0, "='First sheet'!A1*2");
+  const original = source.fileBytes(name);
+  source.free();
+  if (!original) throw new Error("Excel encoding failed");
+  const book = openWorkbook(original, name);
+  const wb = createState({ hasText: () => false, read: () => "", write: () => false });
+  const writes: Uint8Array[] = [];
+  let confirmed = false;
+  const document = candidateDocument(book, message => { throw new Error(message); },
+    () => confirmed, (path, bytes) => {
+      if (path !== name) throw new Error("Wrong Excel destination");
+      writes.push(bytes);
+      return true;
+    });
+  adoptDocument(wb, document, name, false);
+  selectCell(wb, 0, 0);
+  beginEdit(wb);
+  wb.edit.text = "9";
+  commitEdit(wb);
+  endEdit(wb);
+  if (saveDocument(wb, true) || !wb.saving.dirty || writes.length) throw new Error("Excel cancellation");
+  confirmed = true;
+  if (!saveDocument(wb, true) || wb.saving.dirty || writes.length !== 1) throw new Error("Excel replacement");
+  formatSelection(wb, 500);
+  if (saveDocument(wb, true) || !wb.saving.dirty || writes.length !== 1) throw new Error("Lossy replacement");
+  clearHistory(wb);
+  book.free();
+  const back = openWorkbook(writes[0], name);
+  if (back.cellValue(1, 0, 0) !== 18 || back.cellValue(0, 1, 0) !== "=literal") {
+    throw new Error("Excel editor reopen");
+  }
+  back.free();
+}

@@ -70,7 +70,7 @@ editor deletes, undoes, redoes and edits a cell. It declines Excel replacement
 before writing and checks that autosave does not repeat the prompt. After a
 failed write through `saveDocument`, autosave retries and the test reopens
 the saved bytes.
-The engine cannot write XLSX. The test uses no production file or UI hosts.
+`excel.ts` reopens a plain XLSX file, edits it through Workbook, checks cancellation and confirmed replacement, then verifies that unsupported formatting blocks the next write. These tests use no production file or UI hosts.
 
 From `tests/candidate`, build one image and exercise it on ZX and Chromium.
 

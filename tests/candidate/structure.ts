@@ -1,3 +1,4 @@
+import { excelChecks } from "./excel";
 import { print } from "ziran";
 import { editor } from "./editor";
 import { noticeChecks } from "./notices";
@@ -84,4 +85,6 @@ roundTrip("structure.ods");
 finish();
 chartChecks();
 noticeChecks();
+excelChecks();
+print("XLSX editor replacement and refusal passed");
 print("end");

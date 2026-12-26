@@ -21,9 +21,11 @@ export function candidateDocument(
       bottomPts: chart.bottom
     };
   };
-  // Import-only workbooks require an explicit destination. Never prompt on a timer.
+  // Excel replacement needs explicit confirmation. Never prompt on a timer.
   document.canAutosave = isDocumentPath;
   document.save = (path) => {
+    const excel = path.toLowerCase().endsWith(".xlsx");
+    if (excel && book.importOmissions().length) return false;
     if (!notices.allowReplace(path, confirm)) return false;
     const bytes = book.fileBytes(path);
     return bytes !== null && write(path, bytes);
