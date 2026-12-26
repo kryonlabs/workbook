@@ -1,7 +1,7 @@
 import { openWorkbook } from "ziran/gnumeric/workbook";
 import type { Workbook as NativeBook } from "ziran/gnumeric/workbook";
 import { openWorkbook as openBytes, type Workbook as PortableBook } from "ziran/spreadsheet/workbook";
-import { readRegular } from "ziran/process/process";
+import { atomicWrite, readRegular } from "ziran/process/process";
 
 type Workbook = NativeBook | PortableBook;
 
@@ -25,16 +25,42 @@ function load(path: string, portable: boolean): Workbook {
   return book;
 }
 
-function reopen(book: Workbook, path: string): Workbook {
+function save(book: Workbook, path: string): void {
   if ("fileBytes" in book) {
     const bytes = book.fileBytes(path);
     if (!bytes) throw new Error("Cannot encode " + path);
-    book.free();
-    return openBytes(bytes, path);
+    atomicWrite(path, bytes);
+  } else if (!book.save(path)) {
+    throw new Error("Cannot save " + path);
   }
-  if (!book.save(path)) throw new Error("Cannot save " + path);
   book.free();
-  return load(path, false);
+}
+
+// Reopen in the original engine, then edit in the other engine and bring
+// that save back. Both readers must see the same formulas and formatting.
+function exchange(
+  book: Workbook,
+  path: string,
+  portable: boolean,
+  expected: string,
+  check: (book: Workbook, stage: string, edited: boolean) => void
+): void {
+  save(book, path);
+  const original = load(path, portable);
+  check(original, "same engine reopen", true);
+  original.free();
+
+  const other = load(path, !portable);
+  check(other, "other engine reopen", true);
+  if (!other.setCell(0, 7, 0, "=A2&A3")) throw new Error("A8 edit failed");
+  other.evaluateChanged(0);
+  equal("A8 after edit", other.cellDisplay(0, 7, 0), expected);
+  save(other, path);
+  const back = load(path, portable);
+  check(back, "return to original engine", true);
+  equal("A8 formula", back.cellText(0, 7, 0), "=A2&A3");
+  equal("A8 value", back.cellDisplay(0, 7, 0), expected);
+  back.free();
 }
 
 // Read the current results without forcing a fresh calculation on open.
@@ -81,9 +107,7 @@ export function legacyParity(samples: string, output: string, portable: boolean)
     throw new Error("Linux D2:D4 format failed");
   }
   checkShop(shop, "Linux edited", true);
-  const savedShop = reopen(shop, output + "/linux-edited.gnumeric");
-  checkShop(savedShop, "Linux reopened", true);
-  savedShop.free();
+  exchange(shop, output + "/linux-edited.gnumeric", portable, "BreadMilk", checkShop);
 
   const tool = load(samples + "/werkzeug-0.4.7-workbook.gnumeric", portable);
   checkWerkzeug(tool, "Werkzeug original", false);
@@ -93,9 +117,7 @@ export function legacyParity(samples: string, output: string, portable: boolean)
     throw new Error("Werkzeug A3 format failed");
   }
   checkWerkzeug(tool, "Werkzeug edited", true);
-  const savedTool = reopen(tool, output + "/werkzeug-edited.gnumeric");
-  checkWerkzeug(savedTool, "Werkzeug reopened", true);
-  savedTool.free();
+  exchange(tool, output + "/werkzeug-edited.gnumeric", portable, "250hello", checkWerkzeug);
 }
 
 // The JSON samples contain formulas but no serialized results. Use the engine's

@@ -24,7 +24,11 @@ From this folder, pass the directory containing the four legacy samples.
 The runner creates a private temporary output directory. It tests both
 `.gnumeric` files through the native adapter and the portable Spreadsheet
 module, including the repeated formulas and the text beginning with `=`.
-It checks cached results separately with Spreadsheet's `tests/cases/kept.xlsx`.
+Each engine reopens its own output. The other engine then edits and saves
+the same file, and the original engine checks the new formula and result
+along with the existing values and styles.
+
+The suite checks cached results separately with Spreadsheet's `tests/cases/kept.xlsx`.
 
 The Android sheet array and browser storage wrapper go through Workbook's
 editor with the candidate Spreadsheet calculator on Linux. This checks file
