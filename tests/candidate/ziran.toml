@@ -1,0 +1,24 @@
+[app]
+id = "workbook-candidate-tests"
+source = "structure.ts"
+api = 1
+
+[entries]
+structure = "structure.ts"
+
+[dependencies]
+"ziran/spreadsheet" = "09f18da79872e16030a7f69902e1c299228845b1"
+"ziran/formula" = "da3e3f35aaacabc62e2b433461faa1e8ef483a40"
+
+[sources]
+"ziran/formula" = "../../../../ziran/modules/formula"
+"ziran/csv" = "../../../../ziran/modules/csv"
+"ziran/text" = "../../../../ziran/modules/text"
+"ziran/math" = "../../../../ziran/modules/math"
+"ziran/time" = "../../../../ziran/modules/time"
+"ziran/bytes" = "../../../../ziran/modules/bytes"
+"ziran/json" = "../../../../ziran/modules/json"
+"ziran/spreadsheet" = "../../../../ziran/modules/spreadsheet"
+"ziran/zip" = "../../../../ziran/modules/zip"
+"ziran/files" = "../../../../ziran/modules/files"
+"ziran/host" = "../../../../ziran/modules/host"

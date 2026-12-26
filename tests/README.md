@@ -5,15 +5,19 @@ ranges. Deleted terms in addition and subtraction become zero. Text joins use
 empty text. Aggregates such as AVERAGE omit deleted observations, while required
 inputs such as divisors and lookup keys retain a visible `#REF!` error.
 The tests cover absolute markers, other sheets, nested calls and string literals.
-The suite runs every rule against the native
-engine (`ziran/gnumeric/workbook`) and the portable one
-(`ziran/gnumeric/document`), and round-trips an edited workbook through a
-save, reopen, row deletion and undo.
+`structure-cases.ts` runs the same edits on the native and portable Gnumeric
+adapters and on the replacement Spreadsheet engine. The replacement has its
+own test entry point because it depends on a newer Formula revision. Its
+in-memory Gnumeric and ODS round trips check saved formulas, cross-sheet
+recalculation, a second deletion and undo.
 
-Run from this folder (the same pkg-config setup as the app build applies):
+From this folder, run both suites (the app's pkg-config setup applies).
 
     ../../../ziran/ziran update
     ../../../ziran/ziran run .
+    cd candidate
+    ../../../../ziran/ziran update
+    ../../../../ziran/ziran run .
 
 ## Saved workbook checks
 
