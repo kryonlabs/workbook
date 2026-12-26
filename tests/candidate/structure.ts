@@ -1,3 +1,4 @@
+import { noticeChecks } from "./notices";
 import { chartChecks } from "./charts";
 import { cases, expect, finish } from "../structure-cases";
 import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
@@ -60,3 +61,4 @@ roundTrip("structure.gnumeric");
 roundTrip("structure.ods");
 finish();
 chartChecks();
+noticeChecks();

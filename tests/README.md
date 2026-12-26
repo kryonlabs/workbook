@@ -55,3 +55,8 @@ missing observations, large coordinates and a degenerate x axis. Run it with
 the candidate suite above. From the repository root, check the SDK types with
 `../../ziran/node_modules/.bin/tsc -p tests/candidate`. These checks cover
 chart data preparation. Rendering in the editor remains on hold.
+
+`candidate/notices.ts` checks a single unsupported-function notification per
+opened workbook and the confirmation decision before replacing Excel files.
+The candidate adapter supplies messages to the caller. The production dialogs
+and engine remain unchanged.
