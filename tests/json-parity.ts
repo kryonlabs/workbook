@@ -271,14 +271,14 @@ function fixture(samples: string, filename: string, wrapped: boolean): void {
   }
 }
 
-// Check the candidate directly so the legacy calculator's string constant
-// limit cannot become the expected behavior for imported text or references.
+// Match the legacy adapter's 4 KiB cases in gnumeric/tests/calculation.c.
 function literalReferences(): void {
   const book = createWorkbook();
   if (!book) throw new Error("Cannot create literal reference workbook");
   try {
     const literals = ["=IF(D5>20,\"yes\",\"no\")", "'word", "0012", "TRUE",
-      "=" + "x".repeat(4096), "0".repeat(4096)];
+      "=" + "x".repeat(4096), "0".repeat(4096),
+      "=" + "x".repeat(1022) + '"' + "x".repeat(1023) + "\\" + "x".repeat(2047) + '"'];
     for (let row = 0; row < literals.length; row++) {
       check(book.setCell(0, row, 0, "'" + literals[row]), "literal input");
       check(book.setCell(0, row, 1, "=A" + String(row + 1)), "reference input");
