@@ -6,7 +6,9 @@ import type {
   PieSeries,
   RadarSeries,
   ScatterItem,
-  ScatterSeries
+  ScatterSeries,
+  XAxis,
+  YAxis
 } from "ziran/charts/x-charts";
 
 export interface Trend {
@@ -195,10 +197,38 @@ function plotData(plot: ChartPlot, position: number, maxRadius: number): PlotDat
   return data;
 }
 
+// Map the engine's four axis IDs to the same IDs assigned to each series.
+// Scatter and bubble coordinates are numeric on both axes. A horizontal bar
+// chart puts its category labels on the vertical axis.
+function chartAxes(chart: SheetChart) {
+  const xAxis: XAxis[] = [];
+  const yAxis: YAxis[] = [];
+  for (const axis of chart.axes) {
+    const horizontal = axis.name === "x" || axis.name === "x2";
+    const second = axis.name === "x2" || axis.name === "y2";
+    const plot = chart.plots.find(p => p.second === second && p.kind !== "pie" && p.kind !== "ring" && p.kind !== "radar");
+    if (!plot) continue;
+    const category = !axis.logarithmic && plot.kind !== "scatter" && plot.kind !== "bubbles" &&
+      horizontal !== (plot.kind === "bars");
+    const scaleType: XAxis["scaleType"] = axis.logarithmic ? "log" : category ?
+      (plot.kind === "bars" || plot.kind === "columns" ? "band" : "point") : "linear";
+    const step = !axis.logarithmic && axis.step != null && axis.step > 0 ? axis.step : undefined;
+    const spec = {
+      id: axis.name, label: axis.title, scaleType, reverse: axis.reversed,
+      data: category && plot.series.length ? plot.series[0].labels : undefined,
+      min: axis.minimum ?? undefined, max: axis.maximum ?? undefined,
+      tickMinStep: step, tickMaxStep: step
+    };
+    if (horizontal) xAxis.push({ ...spec, position: axis.hidden ? "none" : second ? "top" : "bottom" });
+    else yAxis.push({ ...spec, position: axis.hidden ? "none" : second ? "right" : "left" });
+  }
+  return { xAxis, yAxis };
+}
+
 export function chartData(chart: SheetChart) {
   const plots: PlotData[] = [];
   // Limit the largest bubble diameter to one fifth of the shorter chart side.
   const maxRadius = Math.min(chart.right - chart.left, chart.bottom - chart.top) / 10;
   for (let i = 0; i < chart.plots.length; i++) plots.push(plotData(chart.plots[i], i, maxRadius));
-  return { heading: chart.title, legend: chart.legend, axes: chart.axes, plots };
+  return { heading: chart.title, legend: chart.legend, axes: chart.axes, plots, ...chartAxes(chart) };
 }

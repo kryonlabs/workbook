@@ -49,6 +49,8 @@ export function chartChecks(): void {
     ...series, x: [1, 2, 3, 4, 5, 6], values: [8, 90, 10, 70, 80, 99],
     sizes: [16, null, 4, 0, -1, Infinity], markers: false
   });
+  const axis = {name: "x", title: "Value", minimum: 1, maximum: 1000, step: 10,
+    logarithmic: true, reversed: true, hidden: false, grid: true, format: "0"};
   const result = chartData({
     left: 0,
     top: 0,
@@ -56,9 +58,16 @@ export function chartChecks(): void {
     bottom: 200,
     title: "Quarter",
     legend: "top",
-    axes: [],
+    axes: [axis, {...axis, name: "y", logarithmic: false, hidden: true},
+           {...axis, name: "y2"}],
     plots
   });
+  if (result.xAxis[0].scaleType !== "log" || result.xAxis[0].min !== 1 ||
+      result.xAxis[0].max !== 1000 || !result.xAxis[0].reverse ||
+      result.xAxis[0].tickMinStep !== undefined || result.yAxis[0].position !== "none" ||
+      result.yAxis[0].scaleType !== "band" || result.yAxis[0].data?.[1] !== "b" ||
+      result.yAxis[1].position !== "right" || result.yAxis[1].id !== "y2" ||
+      result.yAxis[1].scaleType !== "log") throw new Error("Workbook chart axes");
   const p = result.plots;
   if (
     result.heading !== "Quarter" ||
