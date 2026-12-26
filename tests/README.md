@@ -49,7 +49,8 @@ distinguish literal text from formulas, including B6 in the Linux fixture.
 ## Candidate chart data
 
 `candidate/charts.ts` checks the series prepared for X Charts from all nine
-`SheetChart` plot kinds. It also checks a centered least-squares trend with
+`SheetChart` plot kinds. It also checks bubble areas, gaps in scatter lines, marker visibility,
+line-only overlays and a centered least-squares trend with
 missing observations, large coordinates and a degenerate x axis. Run it with
 the candidate suite above. From the repository root, check the SDK types with
 `../../ziran/node_modules/.bin/tsc -p tests/candidate`. These checks cover
