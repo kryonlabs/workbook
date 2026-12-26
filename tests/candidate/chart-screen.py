@@ -4,15 +4,26 @@ $sdk/node_modules/.bin/tsc -p chart-tsconfig.json
 ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-screen.tsx --target zx -o build/chart-screen.zx
 $sdk/ziran build build/chart-screen.zx --target native -o build/chart-screen
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py
+
+ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-import.tsx --target zx -o build/chart-import.zx
+$sdk/ziran build build/chart-import.zx --target native -o build/chart-import
+env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py --import < ~/plans/reference/workbook-engine/samples/charts/charts.xlsx
 """
 import os
+import sys
+from pathlib import Path
 import subprocess
 import time
 from PIL import Image
 
 if os.environ.get('HARMONY_DESKTOP_RECOVERY') != '0' or not os.environ.get('ZX_NAMESPACE_ROOT'):
     raise SystemExit('Use tools/private-app')
-app = subprocess.Popen(['build/chart-screen'])
+entry = 'chart-import' if sys.argv[1:] == ['--import'] else 'chart-screen'
+if entry == 'chart-import':
+    folder = Path(os.environ['XDG_DATA_HOME']) / 'ziran/libraries/workbook-chart-import'
+    folder.mkdir(parents=True, mode=0o700)
+    (folder / 'charts.xlsx').write_bytes(sys.stdin.buffer.read(262145))
+app = subprocess.Popen(['build/' + entry])
 try:
     for _ in range(150):
         if app.poll() is not None:
@@ -25,7 +36,7 @@ try:
     else:
         raise RuntimeError('Chart window did not appear')
     time.sleep(1)
-    subprocess.run(['import', '-window', window.stdout.splitlines()[0], 'build/chart-screen.png'], check=True)
+    subprocess.run(['import', '-window', window.stdout.splitlines()[0], f'build/{entry}.png'], check=True)
 finally:
     app.terminate()
     try:
@@ -36,8 +47,23 @@ finally:
 
 # Sample the actual Linux window. Allow antialiasing at stroke edges, without
 # relying on exact glyph outlines or a stored reference bitmap.
-image = Image.open('build/chart-screen.png').convert('RGB')
+image = Image.open(f'build/{entry}.png').convert('RGB')
 assert image.size == (1200, 900)
+if entry == 'chart-import':
+    for row in range(3):
+        for col in range(3):
+            x, y = col * 400, row * 300
+            pixels = image.crop((x+55, y+50, x+335, y+200)).getdata()
+            ink = sum(max(rgb)-min(rgb) > 55 for rgb in pixels)
+            assert ink > 300, (row, col, ink)
+    # Both imported plots must be visible inside the same axes, away from the legend.
+    combo = list(image.crop((66, 60, 249, 154)).getdata())
+    assert sum(b-r > 80 for r, g, b in combo) > 5000
+    assert sum(r-b > 70 for r, g, b in combo) > 80
+    for x in (347, 747):
+        assert image.getpixel((x, 793)) == (155, 82, 53), 'Missing eighth legend item'
+    print('Workbook XLSX chart import and rendering passed for nine sheets')
+    sys.exit(0)
 blue, orange = (22, 105, 156), (197, 83, 40)
 white = (255, 255, 255)
 

@@ -3,7 +3,7 @@ import { BarChart, LineChart, PieChart, RadarChart, ScatterChart } from "ziran/c
 import type { XAxis, YAxis, ScatterChartProps } from "ziran/charts/x-charts";
 import { chartData } from "./chart-data";
 
-const palette = ["#16699c", "#c55328", "#218166", "#8056ae", "#bd8022", "#bd4270"];
+const palette = ["#16699c", "#c55328", "#218166", "#8056ae", "#bd8022", "#bd4270", "#386e85", "#9b5235"];
 
 function box(left: number, top: number, width: number, height: number) {
   return `position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
@@ -163,7 +163,15 @@ export function CandidateChart({
     const horizontal = plot.kind === "bars";
     const category = horizontal ? y : x,
       value = horizontal ? x : y;
-    category.data = plot.series[0].labels;
+    // The sheet can omit category strings or repeat a caption. X Charts
+    // indexes bands by identity, so keep a distinct ordinal per source row.
+    const rows: number[] = [];
+    for (const series of plot.series) {
+      while (rows.length < series.values.length) rows.push(rows.length + 1);
+    }
+    const labels = plot.series[0].labels;
+    category.data = rows;
+    category.valueFormatter = (row: number) => labels[row - 1] ?? String(row);
     category.scaleType = chart.plots.some((q) => q.kind === (horizontal ? "bars" : "columns"))
       ? "band"
       : "point";
@@ -214,7 +222,7 @@ export function CandidateChart({
       ))}
       {legend > 0 && (
         <div
-          style={`${box(data.legend === "right" ? width : 0, data.legend === "bottom" ? title + height : title, side ? legend : w, side ? height : legend)};display:flex;flex-direction:${side ? "column" : "row"};justify-content:center;align-items:center;gap:10px;font-size:12px`}
+          style={`${box(data.legend === "right" ? width : 0, data.legend === "bottom" ? title + height : title, side ? legend : w, side ? height : legend)};display:flex;flex-direction:${side ? "column" : "row"};justify-content:center;align-items:center;gap:${side && keys.length > 6 ? 2 : 10}px;font-size:12px`}
         >
           {keys}
         </div>
