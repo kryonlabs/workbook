@@ -122,22 +122,39 @@ export function legacyParity(samples: string, output: string, portable: boolean)
 
 // The JSON samples contain formulas but no serialized results. Use the engine's
 // XLSX fixture to distinguish a saved result from a fresh calculation.
-export function cachedResults(path: string): void {
-  const book = load(path, true);
+export function cachedResults(path: string, output: string): void {
+  let book = load(path, true);
   equal("saved B2", book.cellDisplay(0, 1, 1), "77");
   if (!book.setCell(0, 8, 5, "1")) throw new Error("F9 edit failed");
   book.evaluateChanged(0);
   equal("unrelated edit", book.cellDisplay(0, 1, 1), "77");
+  const saved = output + "/cached.gnumeric";
+  save(book, saved);
+  book = load(saved, true);
+  equal("saved cache after reopen", book.cellDisplay(0, 1, 1), "77");
+  equal("saved unrelated edit", book.cellText(0, 8, 5), "1");
   if (!book.setCell(0, 0, 0, "13")) throw new Error("A1 edit failed");
   book.evaluateChanged(0);
   equal("invalidated B2", book.cellDisplay(0, 1, 1), "#UNSUPPORTED!");
   equal("dependent C2", book.cellDisplay(0, 1, 2), "#UNSUPPORTED!");
-  if (!book.setCell(0, 8, 0, "=_xlfn.NORM.DIST(A1,0,1,TRUE)") ||
-      !book.setCell(0, 8, 1, "=NO_SUCH_FUNCTION(A1)")) {
-    throw new Error("Formula edit failed");
+  const formulas = [
+    "=_xlfn.NORM.DIST(A1,0,1,TRUE)",
+    "=_xlfn.T.TEST(A1:A2,B1:B2,2,1)",
+    "=_xlfn.LET(x,A1,x+1)",
+    "=_xlfn._xlws.FILTER(A1:A2,A1:A2>0)",
+    "=_xlfn.AGGREGATE(9,4,A1:A2)"
+  ];
+  for (let i = 0; i < formulas.length; i++) {
+    if (!book.setCell(0, 9, i, formulas[i])) throw new Error(formulas[i]);
   }
+  if (!book.setCell(0, 8, 1, "=NO_SUCH_FUNCTION(A1)")) throw new Error("Formula edit failed");
   book.evaluateChanged(0);
-  equal("known Excel function", book.cellDisplay(0, 8, 0), "#UNSUPPORTED!");
+  save(book, saved);
+  book = load(saved, true);
+  for (let i = 0; i < formulas.length; i++) {
+    equal(formulas[i], book.cellDisplay(0, 9, i), "#UNSUPPORTED!");
+  }
+  equal("reopened invalidated cache", book.cellDisplay(0, 1, 1), "#UNSUPPORTED!");
   equal("unknown function", book.cellDisplay(0, 8, 1), "#NAME?");
   book.free();
 }

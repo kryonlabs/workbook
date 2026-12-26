@@ -307,6 +307,6 @@ if (samples) {
   legacyParity(samples, output, false);
   legacyParity(samples, output, true);
   jsonParity(samples);
-  cachedResults("../../../ziran/modules/spreadsheet/tests/cases/kept.xlsx");
+  cachedResults("../../../ziran/modules/spreadsheet/tests/cases/kept.xlsx", output);
   print("Legacy workbook round trips passed");
 }
