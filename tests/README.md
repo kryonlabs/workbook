@@ -29,8 +29,10 @@ the same file, and the original engine checks the new formula and result
 along with the existing values and styles.
 
 The suite checks cached results separately with Spreadsheet's `tests/cases/kept.xlsx`.
-It saves to `.gnumeric` before and after invalidation and checks five known
-Excel functions against an unknown name after reopening.
+It saves to `.gnumeric` before and after invalidation and checks NORM.DIST, T.TEST,
+and all three regex functions after reopening. A second edit and reopen verify
+that the paired test recalculates. The suite distinguishes domain and sample
+size errors from unsupported functions and unknown names.
 
 The Android sheet array and browser storage wrapper go through Workbook's
 editor with the candidate Spreadsheet calculator on Linux. This checks file

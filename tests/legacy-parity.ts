@@ -138,12 +138,23 @@ export function cachedResults(path: string, output: string): void {
   equal("invalidated B2", book.cellDisplay(0, 1, 1), "#UNSUPPORTED!");
   equal("dependent C2", book.cellDisplay(0, 1, 2), "#UNSUPPORTED!");
   const formulas = [
-    "=_xlfn.NORM.DIST(A1,0,1,TRUE)",
-    "=_xlfn.T.TEST(A1:A2,B1:B2,2,1)",
+    '=TEXT(_xlfn.NORM.DIST(A12,0,1,TRUE),"0.00000000")',
+    '=TEXT(_xlfn.T.TEST(A12:A14,B12:B14,2,1),"0.00000000")',
+    "=_xlfn.NORM.DIST(A12,0,0,TRUE)",
+    "=_xlfn.T.TEST(A12:A14,B12:B13,2,1)",
+    '=_xlfn.REGEXTEST("abc42","[0-9]+")',
+    '=_xlfn.REGEXEXTRACT("abc42","[0-9]+")',
+    '=_xlfn.REGEXREPLACE("abc42","[0-9]+","!")',
     "=_xlfn.LET(x,A1,x+1)",
     "=_xlfn._xlws.FILTER(A1:A2,A1:A2>0)",
     "=_xlfn.AGGREGATE(9,4,A1:A2)"
   ];
+  const expected = ["0.84134475", "0.15672596", "#NUM!", "#N/A", "TRUE", "42", "abc!",
+                    "#UNSUPPORTED!", "#UNSUPPORTED!", "#UNSUPPORTED!"];
+  for (let row = 0; row < 3; row++) {
+    if (!book.setCell(0, 11 + row, 0, String(row + 1)) ||
+        !book.setCell(0, 11 + row, 1, ["2", "4", "8"][row])) throw new Error("Sample edit failed");
+  }
   for (let i = 0; i < formulas.length; i++) {
     if (!book.setCell(0, 9, i, formulas[i])) throw new Error(formulas[i]);
   }
@@ -152,8 +163,14 @@ export function cachedResults(path: string, output: string): void {
   save(book, saved);
   book = load(saved, true);
   for (let i = 0; i < formulas.length; i++) {
-    equal(formulas[i], book.cellDisplay(0, 9, i), "#UNSUPPORTED!");
+    equal(formulas[i], book.cellDisplay(0, 9, i), expected[i]);
   }
+  if (!book.setCell(0, 13, 1, "6")) throw new Error("B14 edit failed");
+  book.evaluateChanged(0);
+  equal("recalculated paired test", book.cellDisplay(0, 9, 1), "0.07417990");
+  save(book, saved);
+  book = load(saved, true);
+  equal("reopened paired test", book.cellDisplay(0, 9, 1), "0.07417990");
   equal("reopened invalidated cache", book.cellDisplay(0, 1, 1), "#UNSUPPORTED!");
   equal("unknown function", book.cellDisplay(0, 8, 1), "#NAME?");
   book.free();
