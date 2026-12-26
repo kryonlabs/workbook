@@ -1,3 +1,5 @@
+import { print } from "ziran";
+import { editor } from "./editor";
 import { noticeChecks } from "./notices";
 import { chartChecks } from "./charts";
 import { cases, expect, finish } from "../structure-cases";
@@ -15,6 +17,11 @@ for (const [name, run] of cases) {
   const book = spreadsheetBook();
   run(() => book, "spreadsheet " + name);
   book.free();
+  const document = spreadsheetBook();
+  const session = editor(document);
+  run(() => session.commands, "editor " + name);
+  session.close();
+  document.free();
 }
 
 function roundTrip(name: string): void {
@@ -54,7 +61,22 @@ function roundTrip(name: string): void {
   expect(book, name + " restored position", 0, 3, 0, "=A1");
   expect(book, name + " restored sum", 0, 0, 1, "=SUM(A1,0,A3)");
   if (book.cellValue(1, 0, 0) !== 12) throw new Error(name + " stale undo");
+  const session = editor(book);
+  if (!session.commands.editStructure(0, 2, 1, true, false)) throw new Error(name + " editor delete");
+  expect(book, name + " editor delete", 0, 0, 1, "=SUM(A1,0,0)");
+  session.undo();
+  expect(book, name + " editor undo", 0, 0, 1, "=SUM(A1,0,A3)");
+  session.redo();
+  if (book.cellValue(1, 0, 0) !== 5) throw new Error(name + " stale redo");
+  session.commands.setCell(0, 0, 0, "11");
+  const edited = session.save(name);
+  session.close();
   book.free();
+  if (!edited) throw new Error(name + " editor save");
+  const final = openWorkbook(edited, name);
+  expect(final, name + " editor reopen", 0, 0, 1, "=SUM(A1,0,0)");
+  if (final.cellValue(1, 0, 0) !== 11) throw new Error(name + " stale editor result");
+  final.free();
 }
 
 roundTrip("structure.gnumeric");
@@ -62,3 +84,4 @@ roundTrip("structure.ods");
 finish();
 chartChecks();
 noticeChecks();
+print("end");

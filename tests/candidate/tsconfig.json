@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.json",
   "include": [
     "charts.ts",
+    "structure.ts",
     "notices.ts",
     "../../src/candidate/chart-data.ts",
     "../../../../ziran/types/ziran-core.d.ts",

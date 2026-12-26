@@ -60,3 +60,21 @@ chart data preparation. Rendering in the editor remains on hold.
 opened workbook and the confirmation decision before replacing Excel files.
 The candidate adapter supplies messages to the caller. The production dialogs
 and engine remain unchanged.
+
+## Candidate editor acceptance
+
+The candidate manifest maps the editor’s workbook import to Spreadsheet.
+The same 48 structure assertions run directly and through Workbook’s actual
+selection, edit and row/column commands. After reopening each format the
+editor deletes, undoes, redoes and edits a cell. It declines Excel replacement
+before writing, saves through `saveDocument` to memory and reopens the bytes.
+The engine cannot write XLSX. The test uses no production file or UI hosts.
+
+From `tests/candidate`, build one image and exercise it on ZX and Chromium.
+
+    ../../../../ziran/ziran install
+    ../../../../ziran/ziran build . --target zx
+    ../../../../ziran/ziran run build/structure.zx
+    mkdir -p build/web
+    ../../../../ziran/ziran build build/structure.zx --target web -o build/web/structure
+    TMPDIR=/tmp node ../../../../ziran/modules/spreadsheet/tests/browser.ts build/web/structure

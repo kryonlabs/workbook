@@ -4,6 +4,8 @@
   "ziran/charts":"3fd62543316591988c70f7bfa509167fff1ad5b0",
   "ziran/spreadsheet":"1bd241e2d2726ba4afbd58f9bfc16f1173788703",
   "ziran/formula":"995ad1dd68a8b4e9ce77288414d4f78cf451a47f"},
+  "imports":{
+  "ziran/gnumeric/workbook":"ziran/spreadsheet/workbook"},
   "sources":{
   "ziran/formula":"../../../../ziran/modules/formula",
   "ziran/csv":"../../../../ziran/modules/csv",

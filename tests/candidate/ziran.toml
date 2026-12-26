@@ -30,3 +30,6 @@ structure = "structure.ts"
 "ziran/websocket" = "../../../../ziran/modules/websocket"
 "ziran/scroll" = "../../../../ziran/modules/scroll"
 "ziran/ui" = "../../../../ziran/modules/ui"
+
+[imports]
+"ziran/gnumeric/workbook" = "ziran/spreadsheet/workbook"

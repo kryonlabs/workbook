@@ -1,3 +1,5 @@
+import { print } from "ziran";
+
 function form(tag: string, nativeText: string, builtinText: string): string {
   return tag.charAt(0) === "n" ? nativeText : builtinText;
 }

@@ -5,10 +5,21 @@ import { signal } from "ziran";
 import type { Signal } from "ziran";
 import type {
   Clipboard,
-  ImageHandleLike,
   Snapshot,
   Workbook
 } from "ziran/gnumeric/workbook";
+
+interface ImageHandleLike {
+  readonly __ziranResource: number;
+  readonly mime: string;
+}
+
+interface ChartBounds {
+  leftPts: number;
+  topPts: number;
+  rightPts: number;
+  bottomPts: number;
+}
 
 export type SelectionAxis = "cells" | "rows" | "columns";
 export type EditKind = "none" | "typing" | "deleting" | "other";
@@ -151,7 +162,7 @@ export interface WorkbookClipboard {
 }
 
 export interface DocumentFiles {
-  open: (path: string) => Workbook | null;
+  open: (path: string) => EditorDocument | null;
   access: (path: string) => boolean;
   mkdir: (path: string) => boolean;
   poll: (pid: number) => number;
@@ -161,11 +172,13 @@ export interface DocumentFiles {
   wait: (pid: number) => number;
 }
 
-export interface EditorSnapshot extends Snapshot {
+export type EditorSnapshot = Snapshot & {
   release?: () => void;
-}
+};
 
 export interface EditorDocument extends Workbook {
+  save: (path: string, privateSave?: boolean) => boolean;
+  chartBounds: (sheet: number, chart: number) => ChartBounds | null;
   snapshot: () => EditorSnapshot | null;
   releaseChart?: (image: ImageHandleLike) => void;
 }
