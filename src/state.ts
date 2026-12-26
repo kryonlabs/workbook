@@ -9,7 +9,7 @@ import type {
   Workbook
 } from "ziran/gnumeric/workbook";
 
-interface ImageHandleLike {
+export interface ImageHandleLike {
   readonly __ziranResource: number;
   readonly mime: string;
 }
@@ -179,6 +179,7 @@ export type EditorSnapshot = Snapshot & {
 export interface EditorDocument extends Workbook {
   save: (path: string, privateSave?: boolean) => boolean;
   chartBounds: (sheet: number, chart: number) => ChartBounds | null;
+  chartPng: (sheet: number, chart: number, width: number, height: number) => ImageHandleLike | null;
   snapshot: () => EditorSnapshot | null;
   canAutosave?: (path: string) => boolean;
   releaseChart?: (image: ImageHandleLike) => void;

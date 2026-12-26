@@ -3,6 +3,7 @@
   "include": [
     "charts.ts",
     "structure.ts",
+    "screen.tsx",
     "notices.ts",
     "../../src/candidate/chart-data.ts",
     "../../../../ziran/types/ziran-core.d.ts",

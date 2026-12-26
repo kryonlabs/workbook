@@ -1,7 +1,7 @@
 // Charts: the document's embedded charts drawn over the grid, and the
 // formula chart Workbook builds from a selected label and value column.
 
-import type { ImageHandleLike } from "ziran/gnumeric/workbook";
+import type { ImageHandleLike } from "./state";
 import { columnName, sheetPrefix } from "ziran/formula/reference";
 import { leaveEdit } from "./editing";
 import { recordChange } from "./history";

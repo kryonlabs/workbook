@@ -80,3 +80,18 @@ From `tests/candidate`, build one image and exercise it on ZX and Chromium.
     mkdir -p build/web
     ../../../../ziran/ziran build build/structure.zx --target web -o build/web/structure
     TMPDIR=/tmp node ../../../../ziran/modules/spreadsheet/tests/browser.ts build/web/structure
+
+## Private graphical acceptance
+
+From `tests/candidate`, compile `screen.tsx` once. It mounts WorkbookView with
+Spreadsheet and a private synthetic XLSX file. The first process edits A1 and
+saves. The second must find A1 doubled to 642 in A2, the same result on Totals
+and literal text beginning with `=` in B1. The harness refuses to replace an
+existing file. It has no production picker or clipboard.
+
+    sdk=../../../../ziran
+    ZIRAN_DISTRIBUTION=direct "$sdk/ziran" build screen.tsx --target zx -o build/screen.zx
+    "$sdk/ziran" build build/screen.zx --target native -o build/screen
+    env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 "$sdk/tools/private-app" python3 screen.py
+    "$sdk/ziran" build build/screen.zx --target web -o build/web/screen
+    TMPDIR=/tmp node screen.mjs
