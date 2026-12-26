@@ -1,6 +1,6 @@
 import type { Workbook } from "ziran/spreadsheet/workbook";
 import { candidateDocument } from "../../src/candidate/document";
-import { adoptDocument, saveDocument } from "../../src/document";
+import { adoptDocument, autosave, saveDocument } from "../../src/document";
 import { beginEdit, commitEdit, endEdit } from "../../src/editing";
 import { clearHistory } from "../../src/history";
 import { selectCell, selectColumns, selectRows } from "../../src/selection";
@@ -13,12 +13,15 @@ import type { Book } from "../structure-cases";
 export function editor(book: Workbook) {
   const wb = createState({ hasText: () => false, read: () => "", write: () => false });
   let saved: Uint8Array | null = null;
+  let attempts = 0;
   const messages: string[] = [];
   const document = candidateDocument(book, text => messages.push(text), text => {
     messages.push(text);
     return false;
   }, (path, bytes) => {
     if (path !== wb.path) throw new Error("Wrong save path");
+    attempts += 1;
+    if (attempts === 1) return false;
     saved = bytes;
     return true;
   });
@@ -57,8 +60,18 @@ export function editor(book: Workbook) {
           messages.length !== count + 1 || !messages[count].includes("Replace")) {
         throw new Error("Canceled Excel save changed the document or skipped confirmation");
       }
+      wb.saving.retryAt = 0;
+      autosave(wb);
+      if (messages.length !== count + 1 || attempts !== 0 || !wb.saving.dirty) {
+        throw new Error("Autosave retried Excel replacement");
+      }
       wb.path = name;
-      if (!saveDocument(wb, true) || wb.saving.dirty || wb.saving.count !== 1) {
+      if (saveDocument(wb, true) || !wb.saving.dirty || !wb.saving.retryAt || saved !== null) {
+        throw new Error("Failed write did not retain pending edits");
+      }
+      wb.saving.retryAt = 0;
+      autosave(wb);
+      if (wb.saving.dirty || wb.saving.count !== 1) {
         throw new Error("Editor save failed: " + wb.status);
       }
       return saved;

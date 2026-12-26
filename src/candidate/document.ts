@@ -1,5 +1,6 @@
 import type { Workbook } from "ziran/spreadsheet/workbook";
 import type { EditorDocument } from "../state";
+import { isDocumentPath } from "../paths";
 import { documentNotices } from "./notices";
 
 // Keep host I/O outside the engine. Each open gets its own notices and writer.
@@ -20,6 +21,8 @@ export function candidateDocument(
       bottomPts: chart.bottom
     };
   };
+  // Import-only workbooks require an explicit destination. Never prompt on a timer.
+  document.canAutosave = isDocumentPath;
   document.save = (path) => {
     if (!notices.allowReplace(path, confirm)) return false;
     const bytes = book.fileBytes(path);

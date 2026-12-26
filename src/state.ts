@@ -180,6 +180,7 @@ export interface EditorDocument extends Workbook {
   save: (path: string, privateSave?: boolean) => boolean;
   chartBounds: (sheet: number, chart: number) => ChartBounds | null;
   snapshot: () => EditorSnapshot | null;
+  canAutosave?: (path: string) => boolean;
   releaseChart?: (image: ImageHandleLike) => void;
 }
 

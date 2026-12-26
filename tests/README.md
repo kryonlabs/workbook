@@ -67,7 +67,9 @@ The candidate manifest maps the editor’s workbook import to Spreadsheet.
 The same 48 structure assertions run directly and through Workbook’s actual
 selection, edit and row/column commands. After reopening each format the
 editor deletes, undoes, redoes and edits a cell. It declines Excel replacement
-before writing, saves through `saveDocument` to memory and reopens the bytes.
+before writing and checks that autosave does not repeat the prompt. After a
+failed write through `saveDocument`, autosave retries and the test reopens
+the saved bytes.
 The engine cannot write XLSX. The test uses no production file or UI hosts.
 
 From `tests/candidate`, build one image and exercise it on ZX and Chromium.

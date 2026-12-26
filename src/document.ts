@@ -222,7 +222,7 @@ export function autosave(wb: WorkbookState): void {
     saving.loadFailed ||
     wb.path.length === 0 ||
     Date.now() < saving.retryAt;
-  if (waiting) {
+  if (waiting || (wb.book?.canAutosave && !wb.book.canAutosave(wb.path))) {
     return;
   }
   if (wb.files && isOdsPath(wb.path)) {
