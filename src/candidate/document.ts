@@ -25,10 +25,13 @@ export function candidateDocument(
   document.canAutosave = isDocumentPath;
   document.save = (path) => {
     const excel = path.toLowerCase().endsWith(".xlsx");
-    if (excel && book.importOmissions().length) return false;
-    if (!notices.allowReplace(path, confirm)) return false;
+    if (!notices.allowReplace(path, confirm, toast)) return false;
     const bytes = book.fileBytes(path);
-    return bytes !== null && write(path, bytes);
+    if (bytes === null) {
+      if (excel) toast("Workbook can’t save these changes as XLSX without losing content. The original file is unchanged.");
+      return false;
+    }
+    return write(path, bytes);
   };
   notices.onOpen(toast);
   return document;

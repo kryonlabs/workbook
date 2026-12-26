@@ -43,13 +43,14 @@ export function documentNotices(
       const names = book.unsupportedFunctions();
       if (names.length) toast("Workbook can’t calculate " + names.join(", ") + ".");
     },
-    allowReplace(target: string, confirm: (text: string) => boolean): boolean {
+    allowReplace(target: string, confirm: (text: string) => boolean, toast: (text: string) => void): boolean {
       if (!target.toLowerCase().endsWith(".xlsx")) return true;
       const skipped = book.importOmissions().map(omissionName);
-      const warning = skipped.length
-        ? "Workbook couldn’t import some content, including " + skipped.join(", ") + ". "
-        : "Some Excel features may be lost. ";
-      return confirm(warning + "Replace the original Excel file?");
+      if (skipped.length) {
+        toast("Workbook couldn’t import " + skipped.join(", ") + ". The original Excel file is unchanged.");
+        return false;
+      }
+      return confirm("Replace the original Excel file?");
     }
   };
 }

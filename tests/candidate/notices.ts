@@ -22,8 +22,8 @@ export function noticeChecks(): void {
     return false;
   };
   if (
-    !notices.allowReplace("result.ods", deny) ||
-    notices.allowReplace("original.XLSX", deny)
+    !notices.allowReplace("result.ods", deny, toast) ||
+    notices.allowReplace("original.XLSX", deny, toast)
   ) {
     throw new Error("Unexpected replacement decision");
   }
@@ -32,15 +32,11 @@ export function noticeChecks(): void {
     unsupportedFunctions: () => [],
     importOmissions: () => ["filterCriteria", "linkedPicture", "pivotTable"]
   });
-  if (
-    !imported.allowReplace(
-      "book.xlsx",
-      (text) =>
-        text.includes("filter conditions") &&
-        text.includes("linked pictures") &&
-        text.includes("pivot table features")
-    )
-  ) {
+  const warnings: string[] = [];
+  const confirm = () => { throw new Error("Offered unsafe Excel replacement"); };
+  if (imported.allowReplace("book.xlsx", confirm, text => warnings.push(text)) ||
+      warnings.length !== 1 || !warnings[0].includes("filter conditions") ||
+      !warnings[0].includes("linked pictures") || !warnings[0].includes("pivot table features")) {
     throw new Error("Missing Excel import warning");
   }
   print("Document notice and replacement checks passed");

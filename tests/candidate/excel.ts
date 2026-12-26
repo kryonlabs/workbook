@@ -22,7 +22,8 @@ export function excelChecks(): void {
   const wb = createState({ hasText: () => false, read: () => "", write: () => false });
   const writes: Uint8Array[] = [];
   let confirmed = false;
-  const document = candidateDocument(book, message => { throw new Error(message); },
+  const warnings: string[] = [];
+  const document = candidateDocument(book, message => warnings.push(message),
     () => confirmed, (path, bytes) => {
       if (path !== name) throw new Error("Wrong Excel destination");
       writes.push(bytes);
@@ -39,6 +40,7 @@ export function excelChecks(): void {
   if (!saveDocument(wb, true) || wb.saving.dirty || writes.length !== 1) throw new Error("Excel replacement");
   formatSelection(wb, 500);
   if (saveDocument(wb, true) || !wb.saving.dirty || writes.length !== 1) throw new Error("Lossy replacement");
+  if (warnings.length !== 1 || !warnings[0].includes("unchanged")) throw new Error("Missing XLSX refusal reason");
   clearHistory(wb);
   book.free();
   const back = openWorkbook(writes[0], name);
