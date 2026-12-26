@@ -4,7 +4,7 @@
 // by a zero-height layer and its margins.
 
 import type { Element } from "ziran";
-import { fontPixels } from "../cells";
+import { fontPixels, styleAt } from "../cells";
 import type { MergedArea } from "../cells";
 import { chartPlacements } from "../charts";
 import { fillHandle, fillPreview } from "../fill";
@@ -176,9 +176,7 @@ function inlineEditor(wb: WorkbookState, out: Element[]): void {
     room
   );
   const caret = 4 + textWidth(text.slice(0, Math.min(wb.edit.caret, text.length)));
-  const style = wb.book
-    ? wb.book.cellStyle(wb.view.sheet, selection.row, selection.column)
-    : null;
+  const style = styleAt(wb, selection.row, selection.column);
   const inner = height - 2;
   const box = place(wb, { x, y, width, height }, width - 2, inner);
   out.push(

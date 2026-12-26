@@ -12,8 +12,16 @@ import type { Rect, WorkbookState } from "./state";
 
 export type Alignment = "left" | "center" | "right";
 
+// JSON documents store only the style properties that were explicitly set.
+// Keep those omissions intact when the document is saved.
+export type DisplayStyle = Partial<CellStyle>;
+
+export function styleAt(wb: WorkbookState, row: number, column: number): DisplayStyle | null {
+  return wb.book ? wb.book.cellStyle(wb.view.sheet, row, column) : null;
+}
+
 export interface CellLook {
-  style: CellStyle | null;
+  style: DisplayStyle | null;
   text: string;
   selected: boolean;
   fill: string;
@@ -50,7 +58,7 @@ export function looksNumeric(text: string): boolean {
   return digits > 0;
 }
 
-function alignment(style: CellStyle | null, text: string): Alignment {
+function alignment(style: DisplayStyle | null, text: string): Alignment {
   const align = style ? style.alignH : 0;
   if (align === AlignRight) {
     return "right";
@@ -65,11 +73,12 @@ function alignment(style: CellStyle | null, text: string): Alignment {
 }
 
 // Document font sizes are points; the grid draws pixels.
-export function fontPixels(style: CellStyle | null): number {
-  if (!style || style.fontSize <= 0) {
+export function fontPixels(style: DisplayStyle | null): number {
+  const points = style?.fontSize ?? 0;
+  if (points <= 0) {
     return DefaultFontSize;
   }
-  return Math.max(6, Math.min(96, Math.floor(style.fontSize * 1.33 + 0.5)));
+  return Math.max(6, Math.min(96, Math.floor(points * 1.33 + 0.5)));
 }
 
 export function mergeAt(
@@ -88,7 +97,7 @@ export function cellLook(wb: WorkbookState, row: number, column: number): CellLo
   const sourceRow = merge ? merge.startRow : row;
   const sourceColumn = merge ? merge.startCol : column;
   const text = book ? book.cellDisplay(wb.view.sheet, sourceRow, sourceColumn) : "";
-  const style = book ? book.cellStyle(wb.view.sheet, sourceRow, sourceColumn) : null;
+  const style = styleAt(wb, sourceRow, sourceColumn);
   const active =
     wb.selection.axis === "cells" &&
     row === wb.selection.row &&
@@ -98,7 +107,7 @@ export function cellLook(wb: WorkbookState, row: number, column: number): CellLo
   // default black as theme text for display only. Never change document styles.
   const automatic =
     !style || (!style.hasBg && (!style.hasFg || style.fgRgba === 0x000000ff));
-  const base = style && style.hasBg ? style.bgRgba : paperFor(style?.fgRgba || 0);
+  const base = style && style.hasBg ? (style.bgRgba ?? 0) : paperFor(style?.fgRgba || 0);
   const fill = selected && !automatic ? blend(base, SelectionTint, 48) : base;
   const zoom = zoomFactor(wb);
   return {
@@ -106,10 +115,10 @@ export function cellLook(wb: WorkbookState, row: number, column: number): CellLo
     style,
     selected,
     fill: automatic ? "" : cssColor(fill),
-    ink: automatic ? "" : style && style.hasFg ? cssColor(style.fgRgba) : inkOn(fill),
-    bold: style ? style.bold : false,
-    italic: style ? style.italic : false,
-    underline: style ? style.underline : false,
+    ink: automatic ? "" : style && style.hasFg ? cssColor(style.fgRgba ?? 0) : inkOn(fill),
+    bold: style?.bold ?? false,
+    italic: style?.italic ?? false,
+    underline: style?.underline ?? false,
     align: alignment(style, text),
     fontSize: Math.max(6, Math.round(fontPixels(style) * zoom))
   };

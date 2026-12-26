@@ -3,6 +3,8 @@ import { parseJson } from "ziran";
 import { createDocument } from "ziran/gnumeric/document";
 import { createWorkbook } from "ziran/spreadsheet/workbook";
 import { env, readText, unlink, writeNewText } from "ziran/process/process";
+import { cellLook } from "../src/cells";
+import { lookStyle } from "../src/views/grid-cells";
 import { adoptDocument, saveDocument } from "../src/document";
 import { beginEdit, commitEdit, endEdit } from "../src/editing";
 import { clearHistory } from "../src/history";
@@ -64,6 +66,19 @@ function edit(wb: WorkbookState, row: number, column: number, text: string): voi
 }
 function style(book: EditorDocument, row: number, column: number): JsonStyle {
   return book.cellStyle(0, row, column) as unknown as JsonStyle;
+}
+
+// B5 is a styled blank. Legacy files only store the properties they set.
+function checkSparseStyle(wb: WorkbookState): void {
+  const look = cellLook(wb, 4, 1);
+  same(look.text, "", "styled blank text");
+  same(look.fill, "", "automatic fill");
+  same(look.ink, "", "automatic ink");
+  same(look.bold, false, "default bold");
+  same(look.italic, false, "default italic");
+  same(look.underline, false, "default underline");
+  same(look.fontSize, 13, "stored ten-point font");
+  same(lookStyle(look, 22), "font-size:13px", "sparse grid style");
 }
 
 function fixture(samples: string, filename: string, wrapped: boolean): void {
@@ -139,6 +154,7 @@ function fixture(samples: string, filename: string, wrapped: boolean): void {
   try {
     const book = createDocument(initial, services) as EditorDocument;
     adoptDocument(wb, book, path, false);
+    checkSparseStyle(wb);
     same(book.sheetCount(), 2, "loaded sheets");
     same(book.sheetName(1), "Second one", "sheet name");
     check(book.sheetVisible(0) && book.sheetVisible(1), "sheet visibility");
@@ -210,6 +226,7 @@ function fixture(samples: string, filename: string, wrapped: boolean): void {
     const reopened = createDocument(sheets(saved), services) as EditorDocument;
     const priorEvaluations = evaluations;
     adoptDocument(wb, reopened, path, false);
+    checkSparseStyle(wb);
     same(reopened.cellText(0, 1, 1), "3.75", "reopened edited number");
     same(
       reopened.cellText(0, 4, 3), "=SUM(D2:D4)", "reopened formula remains formula"

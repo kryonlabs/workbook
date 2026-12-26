@@ -4,7 +4,7 @@
 // state while unavailable buttons are disabled.
 
 import type { Element, PointerEvent } from "ziran";
-import type { CellStyle } from "ziran/gnumeric/workbook";
+import type { DisplayStyle } from "../cells";
 import { viewport } from "ziran";
 import { measureTextWidth } from "ziran/ui/text-width";
 import { Popover } from "ziran/ui/popover";
@@ -14,7 +14,7 @@ import { MenuList } from "./MenuList";
 import { commands, editHyperlink } from "./commands";
 import "./toolbar.css";
 import { autoSum } from "../autosum";
-import { mergeAt } from "../cells";
+import { mergeAt, styleAt } from "../cells";
 import { copyCells, cutCells, pasteCells } from "../clipboard";
 import { createFormulaChart } from "../charts";
 import { MenuBarHeight, ToolbarHeight, ToolMenusTop } from "../metrics";
@@ -88,11 +88,8 @@ function tool(
   };
 }
 
-function activeStyle(wb: WorkbookState): CellStyle | null {
-  const book = wb.book;
-  return book
-    ? book.cellStyle(wb.view.sheet, wb.selection.row, wb.selection.column)
-    : null;
+function activeStyle(wb: WorkbookState): DisplayStyle | null {
+  return styleAt(wb, wb.selection.row, wb.selection.column);
 }
 
 function singleCellSelection(wb: WorkbookState): boolean {
@@ -296,20 +293,21 @@ function standardTools(wb: WorkbookState, host: Host): Tool[][] {
   ];
 }
 
-function formatTools(wb: WorkbookState, style: CellStyle | null): Tool[][] {
-  const font = style && style.fontName.length > 0 ? style.fontName : "Sans";
-  const size = style && style.fontSize > 0 ? String(Math.round(style.fontSize)) : "10";
+function formatTools(wb: WorkbookState, style: DisplayStyle | null): Tool[][] {
+  const font = style?.fontName || "Sans";
+  const points = style?.fontSize ?? 0;
+  const size = points > 0 ? String(Math.round(points)) : "10";
   const alignH = style ? style.alignH : 0;
   const bold = tool("wb-tool-bold", "B", "Bold", 34, () => boldSelection(wb));
-  bold.active = style ? style.bold : false;
+  bold.active = style?.bold ?? false;
   bold.labelClass = "wb-tool-bold";
   const italic = tool("wb-tool-italic", "I", "Italic", 34, () => italicSelection(wb));
-  italic.active = style ? style.italic : false;
+  italic.active = style?.italic ?? false;
   italic.labelClass = "wb-tool-italic";
   const underline = tool("wb-tool-underline", "U", "Underline", 34, () =>
     underlineSelection(wb)
   );
-  underline.active = style ? style.underline : false;
+  underline.active = style?.underline ?? false;
   underline.labelClass = "wb-tool-underline";
   const left = tool("wb-tool-align-left", "L", "Align left", 24, () =>
     formatSelection(wb, 510)

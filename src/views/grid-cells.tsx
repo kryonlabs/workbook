@@ -5,7 +5,7 @@
 import type { Element } from "ziran";
 import { cssColor } from "../colors";
 import { columnName } from "ziran/formula/reference";
-import { cellLook, mergeAt, mergedArea } from "../cells";
+import { cellLook, mergeAt, mergedArea, styleAt } from "../cells";
 import type { CellLook, MergedArea } from "../cells";
 import {
   columnWidth,
@@ -165,7 +165,7 @@ function cellRow(
       let end = column;
       while (
         end < lastColumn &&
-        wb.book.cellStyle(wb.view.sheet, row, end + 1)?.alignH === 64 &&
+        styleAt(wb, row, end + 1)?.alignH === 64 &&
         !wb.book.cellDisplay(wb.view.sheet, row, end + 1) &&
         !mergeAt(wb, row, end + 1)
       ) {
