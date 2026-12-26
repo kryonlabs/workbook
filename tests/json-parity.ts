@@ -8,6 +8,7 @@ import { lookStyle } from "../src/views/grid-cells";
 import { adoptDocument, saveDocument } from "../src/document";
 import { beginEdit, commitEdit, endEdit } from "../src/editing";
 import { clearHistory } from "../src/history";
+import { tabColors } from "../src/sheets";
 import { selectCell } from "../src/selection";
 import { createState } from "../src/state";
 import type { EditorDocument, WorkbookState } from "../src/state";
@@ -250,6 +251,18 @@ function fixture(samples: string, filename: string, wrapped: boolean): void {
       JSON.stringify(read(samples + "/" + filename)), originalSource,
       "source fixture unchanged"
     );
+    // A browser XML import only includes the tab colors present in the file.
+    const tabs = createDocument([
+      { name: "Background", visible: true, cells: {},
+        tabColor: { hasBg: true, bgRgba: 862362111 } },
+      { name: "Foreground", visible: true, cells: {},
+        tabColor: { hasFg: true, fgRgba: 255 } }
+    ], services) as EditorDocument;
+    const tabState = createState(wb.clipboard);
+    tabState.book = tabs;
+    same(tabColors(tabState, 0), tabColors(wb, 1), "background-only tab");
+    same(tabColors(tabState, 1), null, "tab with no fill");
+    tabs.free();
     print("PASS JSON candidate editor roundtrip " + filename);
   } finally {
     clearHistory(wb);

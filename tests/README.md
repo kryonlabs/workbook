@@ -34,3 +34,6 @@ The Android sheet array and browser storage wrapper go through Workbook's
 editor with the candidate Spreadsheet calculator on Linux. This checks file
 contents and editing behavior. Browser storage and phone integration still
 need their own host tests.
+
+Run `node browser-cells.mjs` here to check how browser import and export
+distinguish literal text from formulas, including B6 in the Linux fixture.

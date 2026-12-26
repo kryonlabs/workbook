@@ -1,6 +1,7 @@
 // Sheet tabs: which sheets show, switching between them, adding one and the
 // tab colors a document sets.
 
+import type { TabColor } from "ziran/gnumeric/workbook";
 import { cssColor, inkOn } from "./colors";
 import { leaveEdit } from "./editing";
 import { dismissObject } from "./objects/pointer";
@@ -223,10 +224,15 @@ export function moveSheet(wb: WorkbookState, sheet: number, to: number): void {
   }
 }
 
+// Imported sheets can specify either tab color independently.
+function tabStyle(wb: WorkbookState, sheet: number): Partial<TabColor> | null {
+  return wb.book ? wb.book.sheetTabColor(sheet) : null;
+}
+
 export function colorSheet(wb: WorkbookState, sheet: number, rgba: number): void {
   const book = wb.book;
   if (book) {
-    const current = book.sheetTabColor(sheet);
+    const current = tabStyle(wb, sheet);
     if (current?.hasFg || (current?.hasBg ? current.bgRgba : 0) !== rgba) {
       changeSheet(wb, () => book.setSheetTabColor(sheet, rgba), sheet);
     }
@@ -276,11 +282,13 @@ export function removeTab(wb: WorkbookState, sheet: number, destroy: boolean): v
 }
 
 export function tabColors(wb: WorkbookState, sheet: number): TabColors | null {
-  const color = wb.book ? wb.book.sheetTabColor(sheet) : null;
-  if (color && color.hasBg) {
+  const color = tabStyle(wb, sheet);
+  if (color?.hasBg && color.bgRgba !== undefined) {
     return {
       fill: cssColor(color.bgRgba),
-      ink: color.hasFg ? cssColor(color.fgRgba) : inkOn(color.bgRgba)
+      ink: color.hasFg && color.fgRgba !== undefined
+        ? cssColor(color.fgRgba)
+        : inkOn(color.bgRgba)
     };
   }
   return null;

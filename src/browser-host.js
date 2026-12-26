@@ -36,6 +36,22 @@ function workbookNumberPattern(style) {
   return pattern.replace(".00", digits ? "." + "0".repeat(digits) : "");
 }
 
+// Gnumeric stores literal text separately from its type. The editor uses a
+// leading apostrophe when the same input would otherwise be interpreted.
+function workbookEditText(text, type) {
+  if (type === "60" && (/^[=']/.test(text) || /^(true|false)$/i.test(text) ||
+      (text.trim() && Number.isFinite(Number(text))))) {
+    return "'" + text;
+  }
+  return text;
+}
+
+function workbookCellValue(text) {
+  if (text.startsWith("'")) return { text: text.slice(1), type: 60 };
+  if (text.startsWith("=")) return { text, type: null };
+  return { text, type: text.trim() && Number.isFinite(Number(text)) ? 40 : 60 };
+}
+
 function workbookXml(sheets) {
   const xml = document.implementation.createDocument(gnmNamespace, "gnm:Workbook");
   function append(parent, name, attrs = {}, text = "") {
@@ -142,10 +158,9 @@ function workbookXml(sheets) {
       }
       if (text) {
         const attrs = { Row: row, Col: column };
-        if (!text.startsWith("=")) {
-          attrs.ValueType = text.trim() && Number.isFinite(Number(text)) ? 40 : 60;
-        }
-        append(cells, "Cell", attrs, text);
+        const value = workbookCellValue(text);
+        if (value.type !== null) attrs.ValueType = value.type;
+        append(cells, "Cell", attrs, value.text);
       }
     }
     writeSheetObjects(page, sheet.objects, append);
@@ -251,7 +266,8 @@ function readWorkbookXml(xml) {
       ) {
         throw Error("Invalid cell position");
       }
-      const item = { row, column, text: node.textContent };
+      const text = workbookEditText(node.textContent, node.getAttribute("ValueType"));
+      const item = { row, column, text };
       const id = node.getAttribute("ExprID");
       if (id && item.text) {
         expressions.set(id, item);
