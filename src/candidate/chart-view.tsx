@@ -1,6 +1,7 @@
 import type { SheetChart } from "ziran/spreadsheet/workbook";
 import { BarChart, LineChart, PieChart, RadarChart, ScatterChart } from "ziran/charts/x-charts";
 import type { XAxis, YAxis, ScatterChartProps } from "ziran/charts/x-charts";
+import { specialLayer, specialPlot } from "./chart-special";
 import { chartData } from "./chart-data";
 
 const palette = ["#16699c", "#c55328", "#218166", "#8056ae", "#bd8022", "#bd4270", "#386e85", "#9b5235"];
@@ -62,7 +63,7 @@ export function CandidateChart({
   dx: number;
   dy: number;
 }) {
-  const data = chartData(chart);
+  const data = chartData({ ...chart, plots: chart.plots.filter((p) => !specialPlot(p)) });
   const w = (chart.right - chart.left) * scale,
     h = (chart.bottom - chart.top) * scale;
   const side = data.legend === "left" || data.legend === "right";
@@ -91,8 +92,13 @@ export function CandidateChart({
   };
   const drawn: boolean[] = [false, false];
   let index = 0;
-  for (const p of data.plots) {
-    const plot = p.plot;
+  let standard = 0;
+  for (const plot of chart.plots) {
+    if (specialPlot(plot)) {
+      layers.push(specialLayer(plot, data.axes, width, height, key));
+      continue;
+    }
+    const p = data.plots[standard++];
     if (!plot.series.length) continue;
     const colors: string[] = [];
     for (const s of plot.series) {

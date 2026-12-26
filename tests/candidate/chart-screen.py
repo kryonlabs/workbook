@@ -5,6 +5,10 @@ ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-screen.tsx --target zx -o build
 $sdk/ziran build build/chart-screen.zx --target native -o build/chart-screen
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py
 
+ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-special.tsx --target zx -o build/chart-special.zx
+$sdk/ziran build build/chart-special.zx --target native -o build/chart-special
+env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py --special
+
 ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-import.tsx --target zx -o build/chart-import.zx
 $sdk/ziran build build/chart-import.zx --target native -o build/chart-import
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py --import < ~/plans/reference/workbook-engine/samples/charts/charts.xlsx
@@ -18,7 +22,7 @@ from PIL import Image
 
 if os.environ.get('HARMONY_DESKTOP_RECOVERY') != '0' or not os.environ.get('ZX_NAMESPACE_ROOT'):
     raise SystemExit('Use tools/private-app')
-entry = 'chart-import' if sys.argv[1:] == ['--import'] else 'chart-screen'
+entry = {(): 'chart-screen', ('--import',): 'chart-import', ('--special',): 'chart-special'}[tuple(sys.argv[1:])]
 if entry == 'chart-import':
     folder = Path(os.environ['XDG_DATA_HOME']) / 'ziran/libraries/workbook-chart-import'
     folder.mkdir(parents=True, mode=0o700)
@@ -48,6 +52,27 @@ finally:
 # Sample the actual Linux window. Allow antialiasing at stroke edges, without
 # relying on exact glyph outlines or a stored reference bitmap.
 image = Image.open(f'build/{entry}.png').convert('RGB')
+if entry == "chart-special":
+    assert image.size == (1000, 870)
+
+    def colored(rect):
+        return sum(max(p)-min(p) > 50 for p in image.crop(rect).getdata())
+
+    # HLC has a tick on the right only. OHLC adds the open on the left.
+    assert colored((86, 105, 94, 111)) and not colored((72, 105, 80, 111))
+    assert colored((573, 188, 581, 196)) and colored((586, 105, 594, 111))
+    assert colored((641, 84, 649, 90)) and colored((654, 168, 662, 174))
+    assert not colored((708, 60, 732, 240)), 'Missing open must leave a gap'
+    # Filled contour and projected peak share the height palette.
+    assert image.getpixel((210, 440)) == image.getpixel((220, 685)) == (207, 84, 44)
+    assert image.getpixel((60, 350)) == (36, 82, 146)
+    assert 900 < colored((549, 335, 975, 545)) < 8000
+    assert colored((50, 665, 391, 835)) > 20000
+    wire = list(image.crop((549, 665, 975, 835)).getdata())
+    assert 500 < sum(max(p) < 190 for p in wire) < 5000
+    assert not colored((549, 665, 975, 835))
+    print('HLC, OHLC, contours, projected surface and wireframe passed')
+    sys.exit(0)
 assert image.size == (1200, 900)
 if entry == 'chart-import':
     for row in range(3):

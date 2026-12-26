@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.json",
   "include": [
     "chart-import.tsx",
+    "chart-special.tsx",
     "chart-screen.tsx",
     "../../../../ziran/types/ziran-core.d.ts",
     "../../../../ziran/types/ziran.d.ts"
