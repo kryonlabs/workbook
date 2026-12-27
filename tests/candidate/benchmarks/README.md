@@ -25,12 +25,22 @@ repeated row. Reopen reads the expanded document written by the engine.
 | ZX on Linux | 107 | 198 | 3488 | 5525 |
 | Chromium | 61 | 106 | 1065 | 2616 |
 
-From `tests/candidate`, run `python3 benchmarks/limits.py` to exercise all 38
-synthetic inputs from Spreadsheet's `tests/hostile.py` on ZX and Chromium.
-This checks bounded completion and compares each open or refusal between targets. Both targets
-must open `rule-with-areas.xlsx`. `screen.mjs` separately imports this workbook
+## Damaged and oversized files
+
+From `tests/candidate`, run `TMPDIR=/tmp python3 benchmarks/limits.py`. The
+short temporary path leaves room for Chromium’s profile socket. The test uses
+all 38 synthetic inputs from Spreadsheet’s `tests/hostile.py`. It requires
+both hosts to process every file in order, make the same decision for each
+one and open `rule-with-areas.xlsx`. `screen.mjs` separately opens this file
 through the Chromium chooser and compares the downloaded copy byte for byte.
-This passed with Spreadsheet `f2a1957`, which shares alternating style rows. At `f8a9208`, ZX opened
-27 and refused 11. Chromium opened 26 and refused 12, reporting insufficient
-memory for `rule-with-areas.xlsx` where ZX succeeded. Both refused the huge
-array and shared text inputs. An uncaught exception or timeout fails the run.
+
+With Spreadsheet `3e1d6b4` and Formula `ca2c6af`, ZX and Chromium opened the
+same 27 files and refused the same 11. Both opened the workbook containing
+50,000 conditional ranges. Previously Chromium refused it at `f8a9208`.
+For `texts.xlsx`, ZX reported the document size limit and Chromium reported
+insufficient memory. The test compares acceptance and refusal, allowing each
+host to report the resource limit it reached.
+
+The default compiler is the SDK’s `ziran` launcher. When sharing a checkout,
+set `ZIRAN_ROOT` to the absolute SDK path and `ZIRAN_COMPILER` to its current
+`build/ziran-compile` to use the same driver without relinking the compiler.

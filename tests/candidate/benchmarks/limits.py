@@ -1,11 +1,13 @@
 """Run Spreadsheet's synthetic hostile corpus in the locked candidate on ZX and web."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
 sdk = Path('../../../../ziran').resolve()
+compiler = Path(os.environ.get('ZIRAN_COMPILER', sdk / 'ziran'))
 tests = sdk / 'modules/spreadsheet/tests'
 sys.path.insert(0, str(tests))
 import hostile
@@ -41,9 +43,9 @@ with tempfile.TemporaryDirectory() as folder:
             out.write(f'  {{ name: "{path.name}", parts: {chunks} }},\n')
         out.write('];\n')
 print(f'Checking {len(cases)} inputs per engine', flush=True)
-run(sdk / 'ziran', 'build', 'benchmarks/limits.ts', '--target', 'zx', '-o', 'build/limits.zx')
-zx = decisions(run(sdk / 'ziran', 'run', 'build/limits.zx'), cases)
-run(sdk / 'ziran', 'build', 'build/limits.zx', '--target', 'web', '-o', 'build/web/limits')
+run(compiler, 'build', 'benchmarks/limits.ts', '--target', 'zx', '-o', 'build/limits.zx')
+zx = decisions(run(compiler, 'run', 'build/limits.zx'), cases)
+run(compiler, 'build', 'build/limits.zx', '--target', 'web', '-o', 'build/web/limits')
 web = decisions(run('node', tests / 'browser.ts', 'build/web/limits'), cases)
 if zx != web:
     raise ValueError(f'Only ZX refused {sorted(zx - web)}, only Chromium refused {sorted(web - zx)}')
