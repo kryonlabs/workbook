@@ -1,5 +1,7 @@
 """Run inside Ziran tools/private-app only. Keep all launches in one private home."""
+import csv
 import json
+import tempfile
 from pathlib import Path
 import sys
 import os
@@ -93,12 +95,38 @@ def preview():
     print('GTK preview PDF contains the pending edit and recalculated total')
 
 
+def library():
+    paths = [path for key in ('ZX_NAMESPACE_ROOT', 'XDG_DATA_HOME')
+             for path in Path(os.environ[key]).rglob('acceptance.xlsx')]
+    assert len(paths) == 1, paths
+    return paths[0].parent
+
+
+def exchange():
+    # Run the installed converter on the exact synthetic files that Workbook
+    # wrote. Replace only the private acceptance copies, between processes.
+    folder = library()
+    with tempfile.TemporaryDirectory() as temp:
+        for name, expected in [('old.gnumeric', '642hello'), ('linux.gnumeric', 'BreadMilk')]:
+            source = folder / name
+            edited = Path(temp) / name
+            table = edited.with_suffix('.csv')
+            subprocess.run(['ssconvert', '--set', 'A8==A2&A3', '--recalc', source, edited],
+                           check=True, timeout=15)
+            subprocess.run(['ssconvert', '--recalc', edited, table], check=True, timeout=15)
+            with table.open(newline='') as stream:
+                rows = list(csv.reader(stream))
+            assert rows[7][0] == expected, rows[7][0]
+            if name == 'linux.gnumeric':
+                assert rows[4][3] == '21.45' and rows[5][1] == '=IF(D5>20,"yes","no")', rows[:6]
+            source.write_bytes(edited.read_bytes())
+    (folder / 'test-gnumeric').touch()
+    print('Gnumeric reopened, recalculated and edited both private saves')
+
+
 for stage in ('saved', 'restarted', 'dialogs'):
     if stage == 'dialogs':
-        paths = [path for key in ('ZX_NAMESPACE_ROOT', 'XDG_DATA_HOME')
-                 for path in Path(os.environ[key]).rglob('acceptance.xlsx')]
-        assert len(paths) == 1, paths
-        paths[0].with_name('test-dialogs').touch()
+        (library() / 'test-dialogs').touch()
         # Read the actual GTK preview PDF without submitting a print job.
         output = Path.home() / 'preview.txt'
         settings = Path(os.environ['XDG_CONFIG_HOME']) / 'gtk-3.0'
@@ -136,3 +164,5 @@ for stage in ('saved', 'restarted', 'dialogs'):
     else:
         assert f'Workbook XLSX {stage} 642' in text, text[:500]
     print(text.strip())
+    if stage == 'saved':
+        exchange()

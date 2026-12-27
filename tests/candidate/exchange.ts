@@ -65,7 +65,8 @@ function verify(book: Workbook, name: string) {
 export function exchangeLegacy(
   fresh: boolean,
   write: (name: string, bytes: number[]) => void,
-  read: (name: string) => number[]
+  read: (name: string) => number[],
+  returned = false
 ) {
   for (const name of ["android.json", "browser.json", "linux.gnumeric", "old.gnumeric"]) {
     const json = name.endsWith(".json");
@@ -109,6 +110,11 @@ export function exchangeLegacy(
     const bytes = read(name);
     const saved = json ? openLegacyJson(decodeUtf8(bytes)!) : openWorkbook(bytes, name);
     verify(saved, name);
+    if (returned && !json) {
+      check(saved.cellText(0, 7, 0) === "=A2&A3" &&
+        saved.cellDisplay(0, 7, 0) === (name === "linux.gnumeric" ? "BreadMilk" : "642hello"),
+        name + " returned A8");
+    }
     saved.free();
   }
   // Check the same results across process boundaries, including 32-bit hosts.

@@ -101,7 +101,9 @@ also open a cached result for an unknown function, edit an unrelated cell,
 save to Gnumeric and invalidate both the cached and dependent values by
 changing the input. This also exercises binary search, delimiter functions,
 number formatting and host isolation after a process restart. The
-second Linux launch also opens the GTK chooser, cancels both dialogs, edits a
+installed Gnumeric converter (`ssconvert`) recalculates both private Linux saves
+and inserts a formula in A8. The second Linux launch checks that formula and
+its result in both returned files. It also opens the GTK chooser, cancels both dialogs, edits a
 synthetic JSON document and exports the changed copy to a private destination.
 The test compares all saved fields and checks the original is unchanged. The
 candidate uses the system chooser for every export. A browser download keeps
@@ -124,7 +126,7 @@ cache and use `screen.py --zx` before building the native executable.
     "$sdk/ziran" build build/screen.zx --target web -o build/web/screen
     TMPDIR=/tmp node screen.mjs
 
-The Moto script acquires the shared device lock, checks the APK identity,
+The Moto script acquires the shared device lock, checks the APK identity and embedded image,
 refuses an existing test package and removes its own debug install on exit.
 It verifies the private XLSX path and the result in each process log. For the
 second launch it creates `test-dialogs` next to the private workbook. The test

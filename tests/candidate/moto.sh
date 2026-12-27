@@ -6,8 +6,10 @@ exec 9>"$HOME/.cache/harmony/moto.lock"
 flock -w 600 9
 package=xyz.waozi.workbook.candidate.test
 aapt dump badging build/screen.apk | grep -F "package: name='$package'"
+unzip -p build/screen.apk assets/app.zx | cmp - build/screen.zx
 phone() { adb -s ZE2223BQZT "$@"; }
 [ "$(phone get-state)" = device ]
+[ "$(phone shell getprop ro.serialno)" = ZE2223BQZT ]
 existing=$(phone shell pm list packages "$package")
 [ -z "$existing" ] || { echo 'Test package already present' >&2; exit 1; }
 phone install build/screen.apk

@@ -73,7 +73,7 @@ function store(name: string, bytes: number[]) {
     throw error;
   }
 }
-exchangeLegacy(fresh, store, read);
+exchangeLegacy(fresh, store, read, files.list().some(file => file.name === "test-gnumeric"));
 exchangePivot(fresh, store, read);
 print("Four legacy files and pivot verified");
 const saved = openWorkbook(read(path), path);
