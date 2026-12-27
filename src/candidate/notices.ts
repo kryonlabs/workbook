@@ -45,7 +45,7 @@ export function documentNotices(
     const skipped = book.importOmissions().map(omissionName);
     if (skipped.length) {
       toast(
-        "Workbook couldn’t import " +
+        "Workbook can’t fully preserve " +
           skipped.join(", ") +
           ". The original Excel file is unchanged."
       );
@@ -64,7 +64,7 @@ export function documentNotices(
       if (names.length)
         warnings.push("Workbook can’t calculate " + names.join(", ") + ".");
       if (skipped.length)
-        warnings.push("Workbook couldn’t import " + skipped.join(", ") + ".");
+        warnings.push("Workbook can’t fully preserve " + skipped.join(", ") + ".");
       if (warnings.length) toast(warnings.join(" "));
     },
     allowReplace(

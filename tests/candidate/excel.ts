@@ -1,5 +1,5 @@
 import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
-import { extendedRules } from "./build/fixtures";
+import { extendedRules, waterfall } from "./build/fixtures";
 import { candidateDocument } from "../../src/candidate/document";
 import { adoptDocument, saveDocument } from "../../src/document";
 import { beginEdit, commitEdit, endEdit } from "../../src/editing";
@@ -51,6 +51,8 @@ export function excelChecks(): void {
   back.free();
 
   const extended = openWorkbook(new Uint8Array(extendedRules), name);
+  const rating = extended.cellStyle(0, 2, 0);
+  if (rating?.iconSet !== "3Stars" || rating.iconIndex !== 1) throw new Error("Missing half star");
   const messages: string[] = [];
   const unexpected = () => { throw new Error("Offered unsafe Excel replacement"); };
   const guarded = candidateDocument(extended, text => messages.push(text), unexpected, unexpected);
@@ -64,5 +66,15 @@ export function excelChecks(): void {
       messages.length !== 2 || !messages[0].includes("conditional formatting") ||
       !messages[1].includes("unchanged")) throw new Error("Extended Excel rule protection");
   clearHistory(wb);
+  if (extended.cellStyle(0, 2, 0)?.iconIndex !== 0) throw new Error("Stale rating");
   extended.free();
+
+  const changes = openWorkbook(new Uint8Array(waterfall), name);
+  const plot = changes.chart(0, 0)?.plots[0];
+  if (plot?.kind !== "waterfall" || plot.series[0].values[1] !== -3 || plot.series[0].labels[2] !== "gain")
+    throw new Error("Missing waterfall data");
+  changes.setCell(0, 1, 0, "-5");
+  if (changes.chart(0, 0)?.plots[0].series[0].values[1] !== -5 || changes.fileBytes(name))
+    throw new Error("Waterfall refresh or export guard failed");
+  changes.free();
 }

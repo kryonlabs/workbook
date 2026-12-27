@@ -51,6 +51,9 @@ with zipfile.ZipFile('build/rule-with-areas.xlsx', 'w', compression=zipfile.ZIP_
 with Path('build/fixtures.ts').open('a') as module:
     module.write(f'export const cached = {list(cached_fixture())};\n')
 
-from excel_extensions import wrapped_rules
+from excel_extensions import fixture, wrapped_rules
+waterfall = io.BytesIO()
+fixture(waterfall, '<drawing r:id="r1"/>', 'live')
 with Path('build/fixtures.ts').open('a') as module:
     module.write(f'export const extendedRules = {list(wrapped_rules())};\n')
+    module.write(f'export const waterfall = {list(waterfall.getvalue())};\n')

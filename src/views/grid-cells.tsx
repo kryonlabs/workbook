@@ -3,6 +3,7 @@
 // bottom pixel of each row show as grid lines.
 
 import type { Element } from "ziran";
+import { ratingStar } from "./star";
 import { cssColor } from "../colors";
 import { columnName } from "ziran/formula/reference";
 import { cellLook, mergeAt, mergedArea, styleAt } from "../cells";
@@ -37,6 +38,18 @@ function size(width: number, height: number): string {
 
 function border(side: string, width: number, rgba: number): string {
   return width > 0 ? `;border-${side}:${width}px solid ${cssColor(rgba)}` : "";
+}
+
+export function cellContent(look: CellLook, height: number) {
+  const style = look.style;
+  if (style?.iconSet !== "3Stars") return look.text;
+  const side = Math.max(1, Math.min(height, look.fontSize + 3));
+  return (
+    <div style={`display:flex;flex-direction:row;align-items:center;height:${height}px;gap:3px`}>
+      {ratingStar(style.iconIndex ?? 0, side)}
+      {style.hideValue ? null : <div style={`flex:1;text-align:${look.align}`}>{look.text}</div>}
+    </div>
+  );
 }
 
 export function lookStyle(look: CellLook, height = 0): string {
@@ -192,7 +205,7 @@ function cellRow(
         className={look.selected ? "wb-cell wb-range" : "wb-cell"}
         style={size(width - 1, height - 1) + ";" + lookStyle(look, height - 1)}
       >
-        {merge || spans ? "" : look.text}
+        {merge || spans ? "" : cellContent(look, height - 1)}
       </div>
     );
   }

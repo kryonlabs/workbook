@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Keep edits open and warn before replacing Excel files with hidden conditional formatting rules.
+- Show simple Excel waterfall charts and three-star ratings. Block unsafe Excel saves and keep edits open.
 - Browser drafts survive reloads and ask before replacement. The File menu supports CSV export.
 - Reduce undo allocations and preserve undo and redo when a row, column or formatting change fails.
 

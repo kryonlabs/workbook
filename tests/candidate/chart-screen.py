@@ -60,7 +60,14 @@ finally:
 # relying on exact glyph outlines or a stored reference bitmap.
 image = Image.open(f'build/{entry}.png').convert('RGB')
 if entry == "chart-special":
-    assert image.size == (1000, 870)
+    assert image.size == (1280, 870)
+    assert image.getpixel((1083, 200)) == (22, 105, 156)
+    assert image.getpixel((1152, 60)) == (197, 83, 40)
+    assert image.getpixel((1220, 80)) == (22, 105, 156)
+    assert image.getpixel((1152, 200)) == image.getpixel((1220, 200)) == (255, 255, 255)
+    gold = [sum(p == (255, 195, 40) for p in image.crop((x, 320, x+40, 360)).getdata())
+            for x in (1010, 1050, 1090)]
+    assert gold[0] == 0 and 100 < gold[1] < gold[2] * .65 and gold[2] > 300, gold
 
     def colored(rect):
         return sum(max(p)-min(p) > 50 for p in image.crop(rect).getdata())

@@ -22,7 +22,7 @@ import {
 import { referenceOutlines } from "../picker";
 import { formulaEditing, showingSelection } from "../state";
 import type { Rect, WorkbookState } from "../state";
-import { lookStyle } from "./grid-cells";
+import { cellContent, lookStyle } from "./grid-cells";
 
 // Places `rect`, given in window coordinates, relative to the grid's corner.
 function place(wb: WorkbookState, rect: Rect, width: number, height: number): string {
@@ -82,7 +82,7 @@ function mergedCells(wb: WorkbookState, merged: MergedArea[], out: Element[]): v
           className={area.look.selected ? "wb-cell wb-range" : "wb-cell"}
           style={style}
         >
-          {area.look.text}
+          {cellContent(area.look, height)}
         </div>
       )
     );

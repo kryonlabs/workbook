@@ -1,7 +1,7 @@
 import type { ChartPlot, ChartAxis } from "ziran/spreadsheet/workbook";
 
 export function specialPlot(p: ChartPlot) {
-  return p.kind === "stock" || p.kind === "surface" || p.kind === "surface3d";
+  return p.kind === "waterfall" || p.kind === "stock" || p.kind === "surface" || p.kind === "surface3d";
 }
 
 interface Vertex {
@@ -53,12 +53,16 @@ export function specialLayer(
   let low = Infinity,
     high = -Infinity,
     count = 0;
+  const waterfall = plot.kind === "waterfall";
+  let total = 0;
+  if (waterfall) low = high = 0;
   for (const row of rows) {
     count = Math.max(count, row.values.length);
     for (const v of row.values)
       if (v != null && Number.isFinite(v)) {
-        low = Math.min(low, v);
-        high = Math.max(high, v);
+        const value = waterfall ? (total += v) : v;
+        low = Math.min(low, value);
+        high = Math.max(high, value);
       }
   }
   low = yAxis?.minimum ?? low;
@@ -81,7 +85,31 @@ export function specialLayer(
       </text>,
     );
   }
-  if (stock) {
+  if (waterfall && count && w > 0 && h > 0) {
+    const step = w / count;
+    const y = (v: number) => top + h * (1 - fraction(v));
+    path(`M${left} ${y(0)}h${w}`, ink);
+    text(left / 2, top + 4, label(high));
+    text(left / 2, top + h, label(low));
+    total = 0;
+    let previous = left;
+    for (let i = 0; i < count; i++) {
+      const x = left + (i + 0.15) * step;
+      if (i % Math.max(1, Math.ceil(44 / step)) === 0)
+        text(x + step * 0.35, top + h + 18, rows[0].labels[i] || String(i + 1));
+      const delta = rows[0].values[i];
+      if (delta == null || !Number.isFinite(delta)) continue;
+      const start = y(total);
+      total += delta;
+      const end = y(total);
+      const color = delta < 0 ? "#c55328" : "#16699c";
+      if (previous > left) path(`M${previous} ${start}H${x}`, "#8495a6");
+      previous = x + step * 0.7;
+      path(`M${x} ${start}H${previous}V${end}H${x}Z`, color, color);
+    }
+  } else if (waterfall) {
+    return <svg width={width} height={height} />;
+  } else if (stock) {
     // HLC and OHLC use the exchange convention of open on the left, close on the right.
     if (rows.length !== 3 && rows.length !== 4) throw new Error("Expected HLC or OHLC series");
     const first = rows.length - 3,

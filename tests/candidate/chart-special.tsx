@@ -1,5 +1,6 @@
 import { component, createRoot } from "ziran/react";
 import type { SheetChart, ChartSeries } from "ziran/spreadsheet/workbook";
+import { ratingStar } from "../../src/views/star";
 import { CandidateChart } from "../../src/candidate/chart-view";
 
 function series(name: string, values: (number | null)[]): ChartSeries {
@@ -75,9 +76,16 @@ for (const title of ["HLC", "OHLC", "Contour", "Contour lines", "Surface", "Wire
     ],
   });
 }
+charts.push({
+  ...charts[0], left: 1005, right: 1275, top: 5, bottom: 285, title: "", legend: "", axes: [],
+  plots: [{ ...charts[0].plots[0], kind: "waterfall", series: [series("Change", [7, -3, 2])] }],
+});
 const render = createRoot(
   component(() => (
-    <div style="position:relative;width:1000px;height:870px;background-color:#dbe4ed">
+    <div style="position:relative;width:1280px;height:870px;background-color:#dbe4ed">
+      <div style="position:absolute;left:1010px;top:320px;display:flex;flex-direction:row">
+        {ratingStar(0, 40)}{ratingStar(1, 40)}{ratingStar(2, 40)}
+      </div>
       {charts.map((chart) => (
         <CandidateChart chart={chart} scale={1} dx={0} dy={0} />
       ))}
@@ -85,7 +93,7 @@ const render = createRoot(
   )),
 );
 export default (
-  <window title="Workbook chart acceptance" w={1000} h={870}>
+  <window title="Workbook chart acceptance" w={1280} h={870}>
     {render()}
   </window>
 );
