@@ -23,9 +23,11 @@ try {
   const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
   page.on("pageerror", error => console.error(error.message));
   for (const stage of ["saved", "restarted"]) {
+    const legacy = page.waitForEvent("console", msg => msg.text().includes("Four legacy files and pivot verified"));
     const message = page.waitForEvent("console", msg => msg.text().includes(`Workbook XLSX ${stage} 642`));
     if (stage === "saved") await page.goto(`http://127.0.0.1:${server.address().port}/screen.html`);
     else await page.reload();
+    console.log((await legacy).text());
     console.log((await message).text());
     await page.waitForTimeout(1000);
     await page.screenshot({ path: `build/web-${stage}.png` });

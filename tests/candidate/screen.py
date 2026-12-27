@@ -27,5 +27,6 @@ for stage in ('saved', 'restarted'):
         except subprocess.TimeoutExpired:
             app.kill()
             text, _ = app.communicate()
+    assert "Four legacy files and pivot verified" in text, text[:500]
     assert f'Workbook XLSX {stage} 642' in text, text[:500]
     print(text.strip())

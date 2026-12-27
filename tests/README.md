@@ -16,6 +16,7 @@ From this folder, run both suites (the app's pkg-config setup applies).
     ../../../ziran/ziran update
     ../../../ziran/ziran run .
     cd candidate
+    python3 fixtures.py
     ../../../../ziran/ziran update
     ../../../../ziran/ziran run .
 
@@ -83,11 +84,18 @@ From `tests/candidate`, build one image and exercise it on ZX and Chromium.
 
 ## Private graphical acceptance
 
+Run `python3 fixtures.py` from `tests/candidate` before compiling or type checking.
+It checks the four synthetic sample hashes and creates the shared pivot case in
+`build/fixtures.ts`. The candidate reads both JSON shapes, compares every saved
+field after editing C2, converts both Gnumeric files through JSON, and checks
+sparse edits, hidden axes, a styled blank, merged cells and invalid inputs.
+
 From `tests/candidate`, compile `screen.tsx` once. It mounts WorkbookView with
 Spreadsheet and a private synthetic XLSX file. The first process edits A1 and
 saves. The second must find A1 doubled to 642 in A2, the same result on Totals
 and literal text beginning with `=` in B1. The harness refuses to replace an
-existing file. It has no production picker or clipboard.
+existing file. Both launches also verify the four edited files and a separate
+confirmed pivot XLSX export with a second source edit after reopening.
 
     sdk=../../../../ziran
     ZIRAN_DISTRIBUTION=direct "$sdk/ziran" build screen.tsx --target zx -o build/screen.zx

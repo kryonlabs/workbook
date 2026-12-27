@@ -1,3 +1,6 @@
+import { connectGuest } from "./guest";
+if (connectGuest(() => undefined).open() !== undefined) throw new Error("Disconnected guest");
+import "./legacy";
 import { excelChecks } from "./excel";
 import { print } from "ziran";
 import { editor } from "./editor";

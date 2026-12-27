@@ -23,6 +23,7 @@ for stage in saved restarted; do
   pid=$(phone shell pidof "$package")
   [ -n "$pid" ]
   phone shell run-as "$package" find . -name acceptance.xlsx | grep '/acceptance.xlsx$'
+  phone logcat -d --pid="$pid" | grep -F "Four legacy files and pivot verified"
   phone logcat -d --pid="$pid" | grep -F "Workbook XLSX $stage 642"
   phone shell am force-stop "$package"
 done
