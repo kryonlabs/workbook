@@ -8,3 +8,28 @@ export function ratingStar(index: number, size: number) {
     </svg>
   );
 }
+
+export function ratingIcon(set: string, index: number, size: number) {
+  if (set === "3Stars") return ratingStar(index, size);
+  if (set === "5Boxes") {
+    const quarters = ["", "M10 2H18V10H10Z", "M10 2H18V18H10Z", "M10 2H18V18H2V10H10Z", "M2 2H18V18H2Z"];
+    return <svg width={size} height={size} viewBox="0 0 20 20">
+      <path d="M2 2H18V18H2Z" fill="#ffffff" stroke="#263746" stroke-width={1.5} />
+      {index ? <path d={quarters[index]} fill="#263746" /> : null}
+    </svg>;
+  }
+  const count = Number(set.charAt(0));
+  const color = set.includes("Gray") ? "#66727c" : index < (count - 1) / 2 ? "#c63c33" : index > (count - 1) / 2 ? "#23864e" : "#dda410";
+  let d = "";
+  if (set === "3Triangles") d = ["M1 5H19L10 16Z", "M2 8H18V12H2Z", "M1 15H19L10 4Z"][index];
+  else if (set === "3Flags") d = "M3 2H5V3L12 1L18 3V12L12 10L5 12V19H3Z";
+  else if (set.includes("Arrows")) {
+    const arrows = ["M8 1H12V11H18L10 19L2 11H8Z", "M5 3L8 6L14 12V6H18V18H6V14H12L2 6Z", "M1 8H11V2L19 10L11 18V12H1Z", "M2 14L12 6H6V2H18V14H14V8L5 17Z", "M8 19H12V9H18L10 1L2 9H8Z"];
+    d = arrows[Math.round(4 * index / (count - 1))];
+  } else if (set.includes("Symbols")) d = ["M3 6L6 3L10 7L14 3L17 6L13 10L17 14L14 17L10 13L6 17L3 14L7 10Z", "M8 2H12V13H8ZM8 15H12V19H8Z", "M1 11L4 8L8 12L16 3L19 6L8 18Z"][index];
+  else if (set.includes("Rating")) {
+    for (let i = 0; i <= index; i++) d += `M${1 + i * 4} 18v-${3 + i * 3}h3V18Z`;
+  } else if (set.includes("TrafficLights")) d = "M10 1L15 2.5L18 6L19 10L18 14L15 17.5L10 19L5 17.5L2 14L1 10L2 6L5 2.5Z";
+  if (!d) return null;
+  return <svg width={size} height={size} viewBox="0 0 20 20"><path d={d} fill={color} /></svg>;
+}

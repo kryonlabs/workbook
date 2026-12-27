@@ -1,5 +1,5 @@
 import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
-import { extendedRules, waterfall } from "./build/fixtures";
+import { extendedRules, waterfall, missingSource } from "./build/fixtures";
 import { candidateDocument } from "../../src/candidate/document";
 import { adoptDocument, saveDocument } from "../../src/document";
 import { beginEdit, commitEdit, endEdit } from "../../src/editing";
@@ -77,4 +77,10 @@ export function excelChecks(): void {
   if (changes.chart(0, 0)?.plots[0].series[0].values[1] !== -5 || changes.fileBytes(name))
     throw new Error("Waterfall refresh or export guard failed");
   changes.free();
+  const missing = openWorkbook(new Uint8Array(missingSource), name);
+  const cache = missing.chart(0, 0)?.plots[0].series[0];
+  if (!cache || cache.values.length !== 4 || cache.values[0] !== 9 || cache.values[1] != null ||
+      cache.values[2] !== -2 || cache.points[0].index !== 3 || cache.labels[0] !== "001" ||
+      cache.labels[3] !== 'Net "total"' || missing.fileBytes(name)) throw new Error("Cached subtotal series " + JSON.stringify(cache));
+  missing.free();
 }

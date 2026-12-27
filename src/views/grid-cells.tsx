@@ -3,7 +3,7 @@
 // bottom pixel of each row show as grid lines.
 
 import type { Element } from "ziran";
-import { ratingStar } from "./star";
+import { ratingIcon } from "./star";
 import { cssColor } from "../colors";
 import { columnName } from "ziran/formula/reference";
 import { cellLook, mergeAt, mergedArea, styleAt } from "../cells";
@@ -42,12 +42,18 @@ function border(side: string, width: number, rgba: number): string {
 
 export function cellContent(look: CellLook, height: number) {
   const style = look.style;
-  if (style?.iconSet !== "3Stars") return look.text;
+  if (!style || (!style.iconSet && !style.dataBarRgba)) return look.text;
   const side = Math.max(1, Math.min(height, look.fontSize + 3));
+  const icon = style.iconSet ? ratingIcon(style.iconSet, style.iconIndex ?? 0, side) : null;
+  const start = style.dataBarStart ?? 0, end = style.dataBarEnd ?? 0;
+  if (!icon && !style.dataBarRgba) return look.text;
   return (
-    <div style={`display:flex;flex-direction:row;align-items:center;height:${height}px;gap:3px`}>
-      {ratingStar(style.iconIndex ?? 0, side)}
-      {style.hideValue ? null : <div style={`flex:1;text-align:${look.align}`}>{look.text}</div>}
+    <div style={`position:relative;display:flex;flex-direction:row;align-items:center;height:${height}px;gap:3px`}>
+      {style.dataBarRgba && start !== end ? (
+        <div style={`position:absolute;top:1px;bottom:1px;left:${Math.min(start, end) * 100}%;width:${Math.abs(start - end) * 100}%;background-color:${cssColor(style.dataBarRgba)}`} />
+      ) : null}
+      {icon}
+      {style.hideValue ? null : <div style={`position:relative;flex:1;text-align:${look.align}`}>{look.text}</div>}
     </div>
   );
 }

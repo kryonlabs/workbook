@@ -54,6 +54,9 @@ with Path('build/fixtures.ts').open('a') as module:
 from excel_extensions import fixture, wrapped_rules
 waterfall = io.BytesIO()
 fixture(waterfall, '<drawing r:id="r1"/>', 'live')
+missing = io.BytesIO()
+fixture(missing, '<drawing r:id="r1"/>', 'cached')
 with Path('build/fixtures.ts').open('a') as module:
+    module.write(f'export const missingSource = {list(missing.getvalue())};\n')
     module.write(f'export const extendedRules = {list(wrapped_rules())};\n')
     module.write(f'export const waterfall = {list(waterfall.getvalue())};\n')

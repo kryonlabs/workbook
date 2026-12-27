@@ -27,6 +27,9 @@ from PIL import Image
 
 if os.environ.get('HARMONY_DESKTOP_RECOVERY') != '0' or not os.environ.get('ZX_NAMESPACE_ROOT'):
     raise SystemExit('Use tools/private-app')
+zx = '--zx' in sys.argv
+if zx:
+    sys.argv.remove('--zx')
 entry = {('--grid',): 'chart-grid', (): 'chart-screen', ('--import',): 'chart-import', ('--special',): 'chart-special'}[tuple(sys.argv[1:])]
 if entry in ('chart-import', 'chart-grid'):
     folder = Path(os.environ['XDG_DATA_HOME']) / 'ziran/libraries/workbook-chart-import'
@@ -34,7 +37,12 @@ if entry in ('chart-import', 'chart-grid'):
     (folder / 'charts.xlsx').write_bytes(sys.stdin.buffer.read(262145))
 if entry == 'chart-import':
     (folder / 'surfaces.xlsx').write_bytes(Path('build/surfaces.xlsx').read_bytes())
-app = subprocess.Popen(['build/' + entry])
+command = ['build/' + entry]
+if zx:
+    os.environ['XDG_CACHE_HOME'] = str(Path('build/test-cache').resolve())
+    os.environ['ZIRAN_ROOT'] = str(Path('../../../../ziran/ziran').resolve())
+    command = ['../../../../ziran/ziran/build/ziran-compile', 'run', 'build/' + entry + '.zx']
+app = subprocess.Popen(command)
 try:
     for _ in range(150):
         if app.poll() is not None:
@@ -62,9 +70,12 @@ image = Image.open(f'build/{entry}.png').convert('RGB')
 if entry == "chart-special":
     assert image.size == (1280, 870)
     assert image.getpixel((1083, 200)) == (22, 105, 156)
-    assert image.getpixel((1152, 60)) == (197, 83, 40)
+    assert image.getpixel((1126, 60)) == (197, 83, 40)
+    assert image.getpixel((1177, 200)) == (114, 129, 149)
     assert image.getpixel((1220, 80)) == (22, 105, 156)
-    assert image.getpixel((1152, 200)) == image.getpixel((1220, 200)) == (255, 255, 255)
+    assert image.getpixel((1126, 200)) == image.getpixel((1220, 200)) == (255, 255, 255)
+    assert image.getpixel((1050, 300)) == (198, 60, 51)
+    assert image.getpixel((1200, 300)) == (219, 228, 237)
     gold = [sum(p == (255, 195, 40) for p in image.crop((x, 320, x+40, 360)).getdata())
             for x in (1010, 1050, 1090)]
     assert gold[0] == 0 and 100 < gold[1] < gold[2] * .65 and gold[2] > 300, gold
@@ -72,6 +83,12 @@ if entry == "chart-special":
     def colored(rect):
         return sum(max(p)-min(p) > 50 for p in image.crop(rect).getdata())
 
+    assert image.getpixel((1150, 338)) == (198, 60, 51)
+    assert image.getpixel((1190, 343)) == (35, 134, 78)
+    assert image.getpixel((1238, 338)) == (38, 55, 70)
+    for i in range(6):
+        x, y = 1005 + 135 * (i % 2), 380 + (i // 2) * 160
+        assert colored((x+38, y+12, x+110, y+122)) > 250, i
     # HLC has a tick on the right only. OHLC adds the open on the left.
     assert colored((86, 105, 94, 111)) and not colored((72, 105, 80, 111))
     assert colored((573, 188, 581, 196)) and colored((586, 105, 594, 111))
@@ -85,7 +102,7 @@ if entry == "chart-special":
     wire = list(image.crop((549, 665, 975, 835)).getdata())
     assert 500 < sum(max(p) < 190 for p in wire) < 5000
     assert not colored((549, 665, 975, 835))
-    print('HLC, OHLC, contours, projected surface and wireframe passed')
+    print('HLC, OHLC, contours, projected surface, wireframe, seven ChartEx layouts, data bars and ratings passed')
     sys.exit(0)
 assert image.size == (1200, 900)
 if entry == "chart-grid":

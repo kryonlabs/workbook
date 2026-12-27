@@ -1,6 +1,8 @@
+import { cellContent } from "../../src/views/grid-cells";
 import { component, createRoot } from "ziran/react";
 import type { SheetChart, ChartSeries } from "ziran/spreadsheet/workbook";
-import { ratingStar } from "../../src/views/star";
+import { ratingStar, ratingIcon } from "../../src/views/star";
+import { boxSummary, histogram } from "../../src/candidate/chart-ex";
 import { CandidateChart } from "../../src/candidate/chart-view";
 
 function series(name: string, values: (number | null)[]): ChartSeries {
@@ -78,13 +80,34 @@ for (const title of ["HLC", "OHLC", "Contour", "Contour lines", "Surface", "Wire
 }
 charts.push({
   ...charts[0], left: 1005, right: 1275, top: 5, bottom: 285, title: "", legend: "", axes: [],
-  plots: [{ ...charts[0].plots[0], kind: "waterfall", series: [series("Change", [7, -3, 2])] }],
+  plots: [{ ...charts[0].plots[0], kind: "waterfall", series: [{ ...series("Change", [7, -3, 4, 2]), points: [{ index: 2, color: "#728195" }] }] }],
 });
+const base = charts[0].plots[0];
+const bins = histogram([0, 1, 2, 3, 4], { ...base, kind: "histogram", binCount: 2 });
+const box = boxSummary([1, 2, 3, 4, 5, 6, 7, 8, 90], false);
+if (bins[0].count !== 3 || bins[1].count !== 2 || box.middle !== 5 || box.outliers[0] !== 90)
+  throw new Error("Wrong interval boundary or whisker");
+for (const kind of ["histogram", "pareto", "funnel", "boxWhisker", "treemap", "sunburst"]) {
+  const i = charts.length - 7;
+  const left = 1005 + 135 * (i % 2), top = 380 + Math.floor(i / 2) * 160;
+  charts.push({
+    ...charts[0], left, right: left + 132, top, bottom: top + 155, title: "", legend: "", axes: [],
+    plots: [{ ...base, kind, binCount: 3, series: [series("A", [8, 5, 2, 4, 6])] }],
+  });
+}
 const render = createRoot(
   component(() => (
     <div style="position:relative;width:1280px;height:870px;background-color:#dbe4ed">
+      <div style="position:absolute;left:1010px;top:288px;width:240px;height:24px">
+        {cellContent({
+          style: { dataBarRgba: 0xc63c33ff, dataBarStart: .4, dataBarEnd: 0, hideValue: true },
+          text: "-4", selected: false, fill: "", ink: "", bold: false, italic: false,
+          underline: false, align: "right", fontSize: 14,
+        }, 24)}
+      </div>
       <div style="position:absolute;left:1010px;top:320px;display:flex;flex-direction:row">
         {ratingStar(0, 40)}{ratingStar(1, 40)}{ratingStar(2, 40)}
+        {ratingIcon("3Triangles", 0, 40)}{ratingIcon("3Triangles", 2, 40)}{ratingIcon("5Boxes", 2, 40)}
       </div>
       {charts.map((chart) => (
         <CandidateChart chart={chart} scale={1} dx={0} dy={0} />

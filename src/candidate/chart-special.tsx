@@ -1,7 +1,8 @@
+import { extendedLayer, extendedPlot } from "./chart-ex";
 import type { ChartPlot, ChartAxis } from "ziran/spreadsheet/workbook";
 
 export function specialPlot(p: ChartPlot) {
-  return p.kind === "waterfall" || p.kind === "stock" || p.kind === "surface" || p.kind === "surface3d";
+  return extendedPlot(p.kind) || p.kind === "waterfall" || p.kind === "stock" || p.kind === "surface" || p.kind === "surface3d";
 }
 
 interface Vertex {
@@ -40,6 +41,7 @@ export function specialLayer(
   height: number,
   key: (label: string, color: string) => void,
 ) {
+  if (extendedPlot(plot.kind)) return extendedLayer(plot, width, height);
   const rows = plot.series,
     stock = plot.kind === "stock",
     projected = plot.kind === "surface3d";
@@ -54,16 +56,23 @@ export function specialLayer(
     high = -Infinity,
     count = 0;
   const waterfall = plot.kind === "waterfall";
+  const totals: string[] = [];
+  if (waterfall && rows.length) {
+    for (const point of rows[0].points) totals[point.index] = point.color;
+  }
   let total = 0;
   if (waterfall) low = high = 0;
   for (const row of rows) {
     count = Math.max(count, row.values.length);
-    for (const v of row.values)
+    for (let i = 0; i < row.values.length; i++) {
+      const v = row.values[i];
       if (v != null && Number.isFinite(v)) {
-        const value = waterfall ? (total += v) : v;
+        if (waterfall) total = totals[i] ? v : total + v;
+        const value = waterfall ? total : v;
         low = Math.min(low, value);
         high = Math.max(high, value);
       }
+    }
   }
   low = yAxis?.minimum ?? low;
   high = yAxis?.maximum ?? high;
@@ -99,13 +108,14 @@ export function specialLayer(
         text(x + step * 0.35, top + h + 18, rows[0].labels[i] || String(i + 1));
       const delta = rows[0].values[i];
       if (delta == null || !Number.isFinite(delta)) continue;
-      const start = y(total);
-      total += delta;
+      const start = y(totals[i] ? 0 : total);
+      total = totals[i] ? delta : total + delta;
       const end = y(total);
-      const color = delta < 0 ? "#c55328" : "#16699c";
-      if (previous > left) path(`M${previous} ${start}H${x}`, "#8495a6");
+      const color = totals[i] || (delta < 0 ? "#c55328" : "#16699c");
+      if (previous > left) path(`M${previous} ${totals[i] ? end : start}H${x}`, "#8495a6");
       previous = x + step * 0.7;
       path(`M${x} ${start}H${previous}V${end}H${x}Z`, color, color);
+      if (rows[0].showValues && step > 25) text(x + step * .35, end + (end <= start ? -3 : 12), label(delta));
     }
   } else if (waterfall) {
     return <svg width={width} height={height} />;

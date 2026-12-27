@@ -28,13 +28,14 @@ the writer refuses the conversion. Keep the edits open and the original intact.
 Use XLSX or ODS for supported live pivots. Check `importOmissions()` before
 Excel export and never replace an Excel source on a timer.
 
-Spreadsheet’s `tests/excel_extensions.py` checks ChartEx, x14 icon sets and
-all 60 built-in table style names. Workbook draws single-series waterfalls
-with worksheet formulas and no subtotal markers. It uses Spreadsheet’s
-conditional thresholds for a single x14 three-star rule per range group,
-including compatibility choices. Other ChartEx layouts and x14 rules remain
-unsupported. These imports block XLSX replacement. Waterfalls also block
-ODS and Gnumeric conversion because those writers cannot preserve them. ODS
+Workbook draws waterfall subtotals, funnels, histograms, Pareto charts,
+box plots and single-level treemaps and sunbursts. Worksheet values take
+precedence over cached ChartEx points when the source is available.
+Spreadsheet’s `tests/excel_extensions.py` covers synthetic imports and
+export guards. `tests/excel_references.py` checks independent XLSX fixtures.
+Workbook also draws supported x14 icons, color scales and data bars.
+Excel extension omissions block XLSX replacement. ChartEx also blocks
+ODS and Gnumeric conversion because those writers cannot preserve it. ODS
 retains table names and stripe settings in private metadata that other
 editors may discard. Built-in table colors and borders are approximations.
 
