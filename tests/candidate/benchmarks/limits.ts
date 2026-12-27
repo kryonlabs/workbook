@@ -12,6 +12,7 @@ for (const sample of cases) {
   try {
     book = openWorkbook(data, sample.name);
   } catch (error) {
+    if (sample.name === "rule-with-areas.xlsx") throw error;
     const reason = String(error);
     if (!reason.includes("nested too deeply") && !reason.includes("An entity") &&
         !reason.includes("The file") && !reason.includes("The document") &&

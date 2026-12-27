@@ -48,18 +48,30 @@ try {
   }
   const cells = { 0: { row: 0, column: 0, text: "14" }, 1: { row: 0, column: 1, text: "=A1*2" } };
   const content = [{ name: "Käse", visible: true, hidden: {}, cells }];
-  const picker = page.waitForEvent("filechooser", { timeout: 10000 });
-  await page.keyboard.press("Control+o");
-  await (await picker).setFiles({ name: "incoming.json", mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(content)) });
-  await page.waitForTimeout(700);
+  async function openFile(name, mimeType, buffer) {
+    const picker = page.waitForEvent("filechooser", { timeout: 10000 });
+    await page.keyboard.press("Control+o");
+    await (await picker).setFiles({ name, mimeType, buffer });
+    await page.waitForTimeout(700);
+  }
+  async function exportFile(expected) {
+    const download = page.waitForEvent("download", { timeout: 15000 });
+    await page.keyboard.press("Control+s");
+    const file = await download;
+    assert.equal(file.suggestedFilename(), expected);
+    return readFile(await file.path());
+  }
+  const sparse = await readFile("build/rule-with-areas.xlsx");
+  await openFile("rule-with-areas.xlsx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", sparse);
+  const roundTrip = await exportFile("rule-with-areas - copy.xlsx");
+  assert.ok(roundTrip.equals(sparse), "Sparse workbook changed on export");
+  console.log("Chromium opened 50,000 conditional ranges and preserved the source bytes");
+  await openFile("incoming.json", "application/json", Buffer.from(JSON.stringify(content)));
   for (const key of ["3", "2", "Enter"]) await page.keyboard.press(key, { delay: 70 });
-  const download = page.waitForEvent("download", { timeout: 10000 });
-  await page.keyboard.press("Control+s");
-  const file = await download;
-  assert.equal(file.suggestedFilename(), "incoming - copy.json");
+  const json = await exportFile("incoming - copy.json");
   cells[0].text = "32";
-  assert.deepEqual(JSON.parse(await readFile(await file.path(), "utf8")), content);
+  assert.deepEqual(JSON.parse(json.toString("utf8")), content);
   console.log("Chromium file chooser, edit and exported JSON passed");
   await page.keyboard.press("Control+p");
   await page.waitForFunction(() => window.printedSheet, undefined, { timeout: 5000 });

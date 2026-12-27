@@ -36,3 +36,9 @@ with zipfile.ZipFile(seed) as source, io.BytesIO() as out:
             package.writestr(zipfile.ZipInfo(item), source.read(item), zipfile.ZIP_DEFLATED)
     with Path('build/fixtures.ts').open('a') as module:
         module.write(f'export const pivot = {list(out.getvalue())};\n')
+
+# Exercise the sparse conditional rule through the real browser transfer path.
+import hostile
+with zipfile.ZipFile('build/rule-with-areas.xlsx', 'w', compression=zipfile.ZIP_DEFLATED) as package:
+    for name, content in hostile.XLSX['rule-with-areas'].items():
+        package.writestr(name, content)
