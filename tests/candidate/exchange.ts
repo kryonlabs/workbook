@@ -163,5 +163,17 @@ export function exchangePivot(
       !!report.fileBytes(name),
     "second pivot update"
   );
+  for (const intermediate of ["report.gnumeric", "report.ods"]) {
+    const converted = openWorkbook(report.fileBytes(intermediate)!, intermediate);
+    check(converted.cellValue(0, 0, 15) === 145, intermediate + " imported total");
+    const rebuilt = converted.fileBytes(name);
+    if (!rebuilt) throw new Error(intermediate + " to XLSX");
+    converted.free();
+    const next = openWorkbook(rebuilt, name);
+    check(next.importOmissions().length === 0 && next.cellValue(0, 0, 15) === 145 &&
+      next.setCell(1, 1, 19, "35") && next.cellValue(0, 0, 15) === 125 &&
+      next.cellValue(0, 3, 3) === 125, intermediate + " pivot refresh after export");
+    next.free();
+  }
   report.free();
 }

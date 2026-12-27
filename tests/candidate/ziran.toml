@@ -8,7 +8,7 @@ structure = "structure.ts"
 
 [dependencies]
 "ziran/charts" = "3fd62543316591988c70f7bfa509167fff1ad5b0"
-"ziran/spreadsheet" = "a1d18a2b070b29b7cb321710c7b8902e381f94f8"
+"ziran/spreadsheet" = "d7fa57c6e158b40a3163e111f6301a0ff2734f84"
 "ziran/formula" = "50b1016fe3e5576c9a6605ebbb6eade7cecc0a1c"
 
 [sources]
