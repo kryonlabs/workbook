@@ -1,9 +1,5 @@
-import { openWorkbook } from "ziran/gnumeric/workbook";
-import type { Workbook as NativeBook } from "ziran/gnumeric/workbook";
-import { openWorkbook as openBytes, type Workbook as PortableBook } from "ziran/spreadsheet/workbook";
+import { openWorkbook, type Workbook } from "ziran/spreadsheet/workbook";
 import { atomicWrite, readRegular } from "ziran/process/process";
-
-type Workbook = NativeBook | PortableBook;
 
 const TwoDecimals = 521;
 const Bold = 500;
@@ -14,50 +10,34 @@ function equal(label: string, actual: string, expected: string): void {
   }
 }
 
-function load(path: string, portable: boolean): Workbook {
-  if (portable) {
-    const bytes = readRegular(path, 1024 * 1024);
-    if (!bytes) throw new Error("Cannot read " + path);
-    return openBytes(bytes, path);
-  }
-  const book = openWorkbook(path);
-  if (!book) throw new Error("Cannot open " + path);
-  return book;
+function load(path: string): Workbook {
+  const bytes = readRegular(path, 1024 * 1024);
+  if (!bytes) throw new Error("Cannot read " + path);
+  return openWorkbook(bytes, path);
 }
 
 function save(book: Workbook, path: string): void {
-  if ("fileBytes" in book) {
-    const bytes = book.fileBytes(path);
-    if (!bytes) throw new Error("Cannot encode " + path);
-    atomicWrite(path, bytes);
-  } else if (!book.save(path)) {
-    throw new Error("Cannot save " + path);
-  }
+  const bytes = book.fileBytes(path);
+  if (!bytes) throw new Error("Cannot encode " + path);
+  atomicWrite(path, bytes);
   book.free();
 }
 
-// Reopen in the original engine, then edit in the other engine and bring
-// that save back. Both readers must see the same formulas and formatting.
 function exchange(
   book: Workbook,
   path: string,
-  portable: boolean,
   expected: string,
   check: (book: Workbook, stage: string, edited: boolean) => void
 ): void {
   save(book, path);
-  const original = load(path, portable);
-  check(original, "same engine reopen", true);
-  original.free();
-
-  const other = load(path, !portable);
-  check(other, "other engine reopen", true);
-  if (!other.setCell(0, 7, 0, "=A2&A3")) throw new Error("A8 edit failed");
-  other.evaluateChanged(0);
-  equal("A8 after edit", other.cellDisplay(0, 7, 0), expected);
-  save(other, path);
-  const back = load(path, portable);
-  check(back, "return to original engine", true);
+  const reopened = load(path);
+  check(reopened, "reopen", true);
+  if (!reopened.setCell(0, 7, 0, "=A2&A3")) throw new Error("A8 edit failed");
+  reopened.evaluateChanged(0);
+  equal("A8 after edit", reopened.cellDisplay(0, 7, 0), expected);
+  save(reopened, path);
+  const back = load(path);
+  check(back, "second reopen", true);
   equal("A8 formula", back.cellText(0, 7, 0), "=A2&A3");
   equal("A8 value", back.cellDisplay(0, 7, 0), expected);
   back.free();
@@ -68,7 +48,7 @@ function checkShop(book: Workbook, stage: string, edited: boolean): void {
   equal(stage + " sheet", book.sheetName(0), "shop.csv");
   equal(stage + " A4", book.cellText(0, 3, 0), "Käse, alt");
   equal(stage + " C3", book.cellText(0, 2, 2), edited ? "5" : "4");
-  // D3 and D4 have only an ExprID pointing back to D2 in the source.
+  // In the original Linux file D3 and D4 share D2 via ExprID.
   equal(stage + " D2 formula", book.cellText(0, 1, 3), "=B2*C2");
   equal(stage + " D3 formula", book.cellText(0, 2, 3), "=B3*C3");
   equal(stage + " D4 formula", book.cellText(0, 3, 3), "=B4*C4");
@@ -94,8 +74,8 @@ function checkWerkzeug(book: Workbook, stage: string, edited: boolean): void {
   }
 }
 
-export function legacyParity(samples: string, output: string, portable: boolean): void {
-  const shop = load(samples + "/linux-workbook.gnumeric", portable);
+export function legacyParity(samples: string, output: string): void {
+  const shop = load(samples + "/gnumeric/linux.gnumeric");
   checkShop(shop, "Linux original", false);
   const editorText = shop.cellText(0, 5, 1);
   if (!shop.setCell(0, 5, 1, editorText)) throw new Error("Linux B6 edit failed");
@@ -107,9 +87,9 @@ export function legacyParity(samples: string, output: string, portable: boolean)
     throw new Error("Linux D2:D4 format failed");
   }
   checkShop(shop, "Linux edited", true);
-  exchange(shop, output + "/linux-edited.gnumeric", portable, "BreadMilk", checkShop);
+  exchange(shop, output + "/linux-edited.gnumeric", "BreadMilk", checkShop);
 
-  const tool = load(samples + "/werkzeug-0.4.7-workbook.gnumeric", portable);
+  const tool = load(samples + "/gnumeric/werkzeug.gnumeric");
   checkWerkzeug(tool, "Werkzeug original", false);
   if (!tool.setCell(0, 0, 0, "125")) throw new Error("Werkzeug A1 edit failed");
   tool.evaluateChanged(0);
@@ -117,24 +97,23 @@ export function legacyParity(samples: string, output: string, portable: boolean)
     throw new Error("Werkzeug A3 format failed");
   }
   checkWerkzeug(tool, "Werkzeug edited", true);
-  exchange(tool, output + "/werkzeug-edited.gnumeric", portable, "250hello", checkWerkzeug);
+  exchange(tool, output + "/werkzeug-edited.gnumeric", "250hello", checkWerkzeug);
 }
 
 // The JSON samples contain formulas but no serialized results. Use an XLSX
 // fixture with an unknown formula to distinguish a saved result from a fresh calculation.
 export function cachedResults(path: string, output: string): void {
-  let book = load(path, true);
+  let book = load(path);
   equal("saved B2", book.cellDisplay(0, 1, 1), "77");
   equal("saved dependent C2", book.cellDisplay(0, 1, 2), "154");
   if (!book.setCell(0, 8, 5, "1")) throw new Error("F9 edit failed");
   book.evaluateChanged(0);
   equal("unrelated edit", book.cellDisplay(0, 1, 1), "77");
   const saved = output + "/cached.gnumeric";
-  save(book, saved);
-  book = load(saved, true);
-  equal("saved cache after reopen", book.cellDisplay(0, 1, 1), "77");
-  equal("saved dependent after reopen", book.cellDisplay(0, 1, 2), "154");
-  equal("saved unrelated edit", book.cellText(0, 8, 5), "1");
+  if (book.fileBytes(saved) !== null) throw new Error("Export would lose cached results");
+  equal("cache after refusal", book.cellDisplay(0, 1, 1), "77");
+  equal("dependent after refusal", book.cellDisplay(0, 1, 2), "154");
+  equal("unrelated edit after refusal", book.cellText(0, 8, 5), "1");
   if (!book.setCell(0, 0, 0, "13")) throw new Error("A1 edit failed");
   book.evaluateChanged(0);
   equal("invalidated B2", book.cellDisplay(0, 1, 1), "#NAME?");
@@ -166,7 +145,7 @@ export function cachedResults(path: string, output: string): void {
   if (!book.setCell(0, 8, 1, "=NO_SUCH_FUNCTION(A1)")) throw new Error("Formula edit failed");
   book.evaluateChanged(0);
   save(book, saved);
-  book = load(saved, true);
+  book = load(saved);
   for (let i = 0; i < formulas.length; i++) {
     equal(formulas[i], book.cellDisplay(0, 9, i), expected[i]);
   }
@@ -174,7 +153,7 @@ export function cachedResults(path: string, output: string): void {
   book.evaluateChanged(0);
   equal("recalculated paired test", book.cellDisplay(0, 9, 1), "0.07417990");
   save(book, saved);
-  book = load(saved, true);
+  book = load(saved);
   equal("reopened paired test", book.cellDisplay(0, 9, 1), "0.07417990");
   equal("reopened LET", book.cellDisplay(0, 9, 7), "7");
   equal("reopened FILTER sum", book.cellDisplay(0, 9, 8), "10");

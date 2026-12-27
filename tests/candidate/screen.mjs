@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
 import { extname } from "node:path";
 import { chromium } from "../../../../ziran/node_modules/playwright-core/index.mjs";
 
@@ -37,17 +38,15 @@ try {
     }, true);
   });
   for (const stage of ["saved", "restarted"]) {
-    const legacy = page.waitForEvent("console", msg => msg.text().includes("Four legacy files and pivot verified"));
+    const exchange = page.waitForEvent("console", msg => msg.text().includes("Four Gnumeric files and pivot verified"));
     const message = page.waitForEvent("console", msg => msg.text().includes(`Workbook XLSX ${stage} 642`));
     if (stage === "saved") await page.goto(`http://127.0.0.1:${server.address().port}/screen.html`);
     else await page.reload();
-    console.log((await legacy).text());
+    console.log((await exchange).text());
     console.log((await message).text());
     await page.waitForTimeout(1000);
     await page.screenshot({ path: `build/web-${stage}.png` });
   }
-  const cells = { 0: { row: 0, column: 0, text: "14" }, 1: { row: 0, column: 1, text: "=A1*2" } };
-  const content = [{ name: "Käse", visible: true, hidden: {}, cells }];
   async function openFile(name, mimeType, buffer) {
     const picker = page.waitForEvent("filechooser", { timeout: 10000 });
     await page.keyboard.press("Control+o");
@@ -67,12 +66,12 @@ try {
   const roundTrip = await exportFile("rule-with-areas - copy.xlsx");
   assert.ok(roundTrip.equals(sparse), "Sparse workbook changed on export");
   console.log("Chromium opened 50,000 conditional ranges and preserved the source bytes");
-  await openFile("incoming.json", "application/json", Buffer.from(JSON.stringify(content)));
+  await openFile("incoming.gnumeric", "application/x-gnumeric", await readFile("build/incoming.gnumeric"));
   for (const key of ["3", "2", "Enter"]) await page.keyboard.press(key, { delay: 70 });
-  const json = await exportFile("incoming - copy.json");
-  cells[0].text = "32";
-  assert.deepEqual(JSON.parse(json.toString("utf8")), content);
-  console.log("Chromium file chooser, edit and exported JSON passed");
+  const xml = gunzipSync(await exportFile("incoming - copy.gnumeric")).toString("utf8");
+  for (const value of ["32", "=A1*2", "hello"]) assert.ok(xml.includes(`>${value}</gnm:Cell>`));
+  assert.doesNotMatch(xml, /gnm:Version|ziran-lang\.org\/spreadsheet\//);
+  console.log("Chromium file chooser, edit and exported Gnumeric file passed");
   await page.keyboard.press("Control+p");
   await page.waitForFunction(() => window.printedSheet, undefined, { timeout: 5000 });
   const printed = await page.evaluate(() => window.printedSheet);

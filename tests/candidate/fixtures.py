@@ -1,25 +1,29 @@
 """Embed only the four made-up reference documents described in workbook-evidence.md."""
 from cached_fixture import cached_fixture
 import hashlib
-import json
+import gzip
 from pathlib import Path
 
-SAMPLES = Path.home() / 'plans/reference/workbook-engine/samples'
+SAMPLES = Path.home() / 'plans/reference/workbook-engine/samples/gnumeric'
 FILES = [
-    ('linux', 'linux-workbook.gnumeric', '4d9a3645da3623b86038919c473b8b9c8637f4a8d8234a098502669323bf2952'),
-    ('old', 'werkzeug-0.4.7-workbook.gnumeric', '0f444098395287c92fca248138ec55463287f7de0b70e898ab41adfcd4c9c6be'),
-    ('android', 'android-workbook.json', '13b2d99a85415b55363f41d7af92ef7d9572029adcda42e45e996bbb531c866a'),
-    ('browser', 'browser-localstorage.json', 'e5b57750fdd0f57dbdc51baa7a2808e36fd3a42b6cf3a53b5d9919cb50f3a31d'),
+    ('linux', 'linux.gnumeric', '4202f35bbd432bd0d8dd997a736f7a3388adf6068e804dbbe2ff58a4ea6882d6'),
+    ('werkzeug', 'werkzeug.gnumeric', '9232dd1981ed5689b5ea9c432a07efc39fe68f4846e4caebb1a20ca1ce269bd8'),
+    ('android', 'android.gnumeric', '6fc5b2763220f70e88e15f5dcd105cf8d4a60a699e074f022047138606da4440'),
+    ('browser', 'browser.gnumeric', '6fc5b2763220f70e88e15f5dcd105cf8d4a60a699e074f022047138606da4440'),
 ]
+Path('build').mkdir(exist_ok=True)
 lines = []
 for symbol, name, digest in FILES:
     with (SAMPLES / name).open('rb') as sample:
         data = sample.read(65537)
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(f'Unexpected reference file {name}')
-    value = json.dumps(data.decode(), ensure_ascii=False) if name.endswith('.json') else str(list(data))
-    lines.append(f'export const {symbol} = {value};\n')
-Path('build').mkdir(exist_ok=True)
+    xml = gzip.decompress(data)
+    if any(marker in xml for marker in (b'gnm:Version', b'ziran-lang.org/spreadsheet/', b'ResultInputs=', b'ArrayResult')):
+        raise ValueError(f'Unexpected writer metadata in {name}')
+    lines.append(f'export const {symbol} = {list(data)};\n')
+    if symbol == 'werkzeug':
+        Path('build/incoming.gnumeric').write_bytes(data)
 Path('build/fixtures.ts').write_text(''.join(lines))
 
 # Use Spreadsheet's shared synthetic pivot fixture with a separate source sheet.

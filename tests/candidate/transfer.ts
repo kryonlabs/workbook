@@ -1,12 +1,12 @@
 import { workspace } from "ziran/files/workspace";
-import { createWorkbook } from "ziran/spreadsheet/workbook";
+import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
 import { encodeUtf8 } from "ziran/text/utf8";
 import { readTransfer, stageTransfer } from "../../src/candidate/transfer";
 import { printableSheet } from "../../src/printing";
 import { createState } from "../../src/state";
 import { candidateDocument } from "../../src/candidate/document";
 import { adoptDocument } from "../../src/document";
-import { browser } from "./build/fixtures";
+import { browser, pivot } from "./build/fixtures";
 import { print } from "ziran";
 
 const folder = workspace("workbook-test-io");
@@ -15,11 +15,27 @@ function incoming(bytes: number[]) {
   for (let i = 0; i < bytes.length; i += 65536) file.write(bytes.slice(i, i + 65536));
   file.finish();
 }
-incoming(encodeUtf8(browser));
-const book = readTransfer(folder, "example.json");
+incoming(browser);
+const book = readTransfer(folder, "example.gnumeric");
 book.setCell(0, 1, 2, "4");
-if (book.cellValue(1, 0, 0) !== 45.5) throw new Error("JSON transfer lost formulas");
-stageTransfer(folder, book, "example.json");
+if (book.cellValue(1, 0, 0) !== 45.5) throw new Error("Gnumeric transfer lost formulas");
+stageTransfer(folder, book, "example.gnumeric");
+const report = openWorkbook(pivot, "report.xlsx");
+for (const name of ["report.gnumeric", "example.json"]) {
+  let refused = false;
+  try {
+    stageTransfer(folder, report, name);
+  } catch {
+    refused = true;
+  }
+  if (!refused) throw new Error("Unsafe export accepted: " + name);
+}
+report.free();
+const staged = folder.open("outgoing", 200000);
+const kept = openWorkbook(staged.read(0, staged.size()), "example.gnumeric");
+if (kept.cellValue(1, 0, 0) !== 45.5) throw new Error("Refusal replaced staged data");
+kept.free();
+staged.close();
 book.free();
 const large = createWorkbook()!;
 for (let row = 0; row < 180; row++) large.setCell(0, row, 0, "Käse".repeat(80));

@@ -1,34 +1,12 @@
-import { parseJson } from "ziran";
 import { openWorkbook, type Workbook } from "ziran/spreadsheet/workbook";
-import { encodeUtf8, decodeUtf8 } from "ziran/text/utf8";
-import { openLegacyJson, legacyJson } from "../../src/candidate/legacy";
-import { android, browser, cached, linux, old } from "./build/fixtures";
+import { android, browser, cached, linux, werkzeug } from "./build/fixtures";
 
 function check(ok: boolean, label: string) {
   if (!ok) throw new Error("Saved workbook mismatch in " + label);
 }
 
-function compare(actual: unknown, expected: unknown, where: string): void {
-  if (actual === expected) return;
-  if (
-    !actual ||
-    !expected ||
-    typeof actual !== "object" ||
-    typeof expected !== "object"
-  ) {
-    throw new Error(
-      where + " has " + JSON.stringify(actual) + " expected " + JSON.stringify(expected)
-    );
-  }
-  check(Array.isArray(actual) === Array.isArray(expected), where);
-  const a = actual as Record<string, unknown>;
-  const e = expected as Record<string, unknown>;
-  for (const k of Object.keys(e)) compare(a[k], e[k], where + "/" + k);
-  for (const k of Object.keys(a)) check(e[k] !== undefined, where + " extra " + k);
-}
-
 function verify(book: Workbook, name: string) {
-  if (name === "old.gnumeric") {
+  if (name === "werkzeug.gnumeric") {
     check(
       book.cellText(0, 1, 0) === "=A1*2" &&
         book.cellValue(0, 1, 0) === 642 &&
@@ -43,7 +21,7 @@ function verify(book: Workbook, name: string) {
     check(book.cellText(0, row, 3) === "=B" + n + "*C" + n, name + " shared formula");
   }
   check(book.cellValue(0, 3, 0) === "Käse, alt", name + " Unicode");
-  if (name.endsWith(".json")) {
+  if (name === "android.gnumeric" || name === "browser.gnumeric") {
     check(
       book.rowHidden(0, 2) &&
         book.sheetTabColor(1)?.bgRgba === 862362111 &&
@@ -62,20 +40,20 @@ function verify(book: Workbook, name: string) {
   }
 }
 
-export function exchangeLegacy(
+export function exchangeGnumeric(
   fresh: boolean,
   write: (name: string, bytes: number[]) => void,
   read: (name: string) => number[],
   returned = false
 ) {
-  for (const name of ["android.json", "browser.json", "linux.gnumeric", "old.gnumeric"]) {
-    const json = name.endsWith(".json");
-    const source = name === "android.json" ? android : browser;
+  const sources: Record<string, number[]> = {
+    "android.gnumeric": android, "browser.gnumeric": browser,
+    "linux.gnumeric": linux, "werkzeug.gnumeric": werkzeug
+  };
+  for (const name of Object.keys(sources)) {
     if (fresh) {
-      const book = json
-        ? openLegacyJson(source)
-        : openWorkbook(name === "linux.gnumeric" ? linux : old, name);
-      if (json) {
+      const book = openWorkbook(sources[name], name);
+      if (name === "android.gnumeric" || name === "browser.gnumeric") {
         check(book.setCell(0, 1, 2, "4"), name + " C2");
       } else if (name === "linux.gnumeric") {
         check(book.setCell(0, 2, 2, "5"), name + " C3");
@@ -87,32 +65,14 @@ export function exchangeLegacy(
       }
       book.evaluate();
       verify(book, name);
-      if (json) {
-        const raw = legacyJson(book);
-        const expected = parseJson(
-          source.replace('"column":2,"text":"3"', '"column":2,"text":"4"')
-        );
-        const actual = parseJson(raw);
-        if (!actual.ok || !expected.ok) throw new Error(name + " invalid JSON");
-        compare(actual.value, expected.value, name);
-        write(name, encodeUtf8(raw));
-      } else {
-        const jsonCopy = openLegacyJson(legacyJson(book));
-        verify(jsonCopy, name);
-        jsonCopy.free();
-        const data = book.fileBytes(name)!;
-        const bytes: number[] = [];
-        for (let i = 0; i < data.length; i++) bytes.push(data[i]);
-        write(name, bytes);
-      }
+      write(name, Array.from(book.fileBytes(name)!));
       book.free();
     }
-    const bytes = read(name);
-    const saved = json ? openLegacyJson(decodeUtf8(bytes)!) : openWorkbook(bytes, name);
+    const saved = openWorkbook(read(name), name);
     verify(saved, name);
-    if (returned && !json) {
+    if (returned) {
       check(saved.cellText(0, 7, 0) === "=A2&A3" &&
-        saved.cellDisplay(0, 7, 0) === (name === "linux.gnumeric" ? "BreadMilk" : "642hello"),
+        saved.cellDisplay(0, 7, 0) === (name === "werkzeug.gnumeric" ? "642hello" : "BreadMilk"),
         name + " returned A8");
     }
     saved.free();
@@ -137,16 +97,13 @@ export function exchangeLegacy(
     }
     book.evaluateChanged(0);
     check(book.cellDisplay(0, 1, 1) === "77", "unrelated calculation");
-    const data = book.fileBytes(path)!;
-    const bytes: number[] = [];
-    for (let i = 0; i < data.length; i++) bytes.push(data[i]);
-    write(path, bytes);
+    check(book.fileBytes(path) === null, "cannot preserve cached results in Gnumeric");
+    check(book.setCell(0, 0, 0, "13"), "cached input edit");
+    book.evaluateChanged(0);
+    write(path, Array.from(book.fileBytes(path)!));
     book.free();
   }
   const saved = openWorkbook(read(path), path);
-  check(saved.cellDisplay(0, 1, 1) === "77", "cached result on reopen");
-  check(saved.setCell(0, 0, 0, "13"), "cached input edit");
-  saved.evaluateChanged(0);
   check(saved.cellDisplay(0, 1, 1) === "#NAME?" &&
     saved.cellDisplay(0, 1, 2) === "#NAME?", "dependent results " + saved.cellDisplay(0, 1, 1) + " and " + saved.cellDisplay(0, 1, 2));
   saved.evaluate();
@@ -207,17 +164,17 @@ export function exchangePivot(
       !!report.fileBytes(name),
     "second pivot update"
   );
-  for (const intermediate of ["report.gnumeric", "report.ods"]) {
-    const converted = openWorkbook(report.fileBytes(intermediate)!, intermediate);
-    check(converted.cellValue(0, 0, 15) === 145, intermediate + " imported total");
-    const rebuilt = converted.fileBytes(name);
-    if (!rebuilt) throw new Error(intermediate + " to XLSX");
-    converted.free();
-    const next = openWorkbook(rebuilt, name);
-    check(next.importOmissions().length === 0 && next.cellValue(0, 0, 15) === 145 &&
-      next.setCell(1, 1, 19, "35") && next.cellValue(0, 0, 15) === 125 &&
-      next.cellValue(0, 3, 3) === 125, intermediate + " pivot refresh after export");
-    next.free();
-  }
+  check(report.fileBytes("report.gnumeric") === null, "private Gnumeric pivot refused");
+  const intermediate = "report.ods";
+  const converted = openWorkbook(report.fileBytes(intermediate)!, intermediate);
+  check(converted.cellValue(0, 0, 15) === 145, intermediate + " imported total");
+  const rebuilt = converted.fileBytes(name);
+  if (!rebuilt) throw new Error(intermediate + " to XLSX");
+  converted.free();
+  const next = openWorkbook(rebuilt, name);
+  check(next.importOmissions().length === 0 && next.cellValue(0, 0, 15) === 145 &&
+    next.setCell(1, 1, 19, "35") && next.cellValue(0, 0, 15) === 125 &&
+    next.cellValue(0, 3, 3) === 125, intermediate + " pivot refresh after export");
+  next.free();
   report.free();
 }

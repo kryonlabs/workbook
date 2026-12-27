@@ -125,16 +125,16 @@ for (const [name, names, attrs] of [
 }
 print("Legacy JSON sparse conversion and loss prevention passed");
 
-import { exchangeLegacy, exchangePivot } from "./exchange";
+import { exchangeGnumeric, exchangePivot } from "./exchange";
 const files: Record<string, number[]> = {};
-exchangeLegacy(
+exchangeGnumeric(
   true,
   (name, bytes) => {
     files[name] = bytes;
   },
   (name) => files[name]
 );
-print("Four legacy references passed");
+print("Four Gnumeric references passed");
 exchangePivot(
   true,
   (name, bytes) => {

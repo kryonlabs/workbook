@@ -53,7 +53,7 @@ for stage in saved restarted; do
   pid=$(phone shell pidof "$package")
   [ -n "$pid" ]
   marker "Workbook XLSX $stage 642"
-  marker 'Four legacy files and pivot verified'
+  marker 'Four Gnumeric files and pivot verified'
   source=$(phone shell run-as "$package" find . -name acceptance.xlsx | grep '/acceptance.xlsx$')
   [ -n "$source" ]
   if [ "$stage" = saved ]; then

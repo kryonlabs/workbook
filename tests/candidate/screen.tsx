@@ -1,6 +1,6 @@
 import { checkDialogs } from "./dialogs";
 import { transferHost } from "../../src/candidate/transfer";
-import { exchangeLegacy, exchangePivot } from "./exchange";
+import { exchangeGnumeric, exchangePivot } from "./exchange";
 // Isolated device acceptance. Only the private test library and synthetic cells
 // are used. The second process must read the bytes the first process committed.
 import { print } from "ziran";
@@ -73,9 +73,9 @@ function store(name: string, bytes: number[]) {
     throw error;
   }
 }
-exchangeLegacy(fresh, store, read, files.list().some(file => file.name === "test-gnumeric"));
+exchangeGnumeric(fresh, store, read, files.list().some(file => file.name === "test-gnumeric"));
 exchangePivot(fresh, store, read);
-print("Four legacy files and pivot verified");
+print("Four Gnumeric files and pivot verified");
 const saved = openWorkbook(read(path), path);
 if (saved.cellText(0, 1, 0) !== "=A1*2" || saved.cellValue(0, 1, 0) !== 642 ||
     saved.cellValue(0, 0, 1) !== "=literal" || saved.cellValue(1, 0, 0) !== 642) {

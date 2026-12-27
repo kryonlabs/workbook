@@ -1,6 +1,7 @@
 """Run inside Ziran tools/private-app only. Keep all launches in one private home."""
 import csv
-import json
+import gzip
+from xml.etree import ElementTree
 import tempfile
 from pathlib import Path
 import sys
@@ -50,12 +51,10 @@ def pick(window, save, path=None):
 
 
 def transfers(window):
-    source = Path.home() / 'incoming.json'
-    destination = Path.home() / 'chosen.json'
-    cells = {'0': {'row': 0, 'column': 0, 'text': '14'},
-             '1': {'row': 0, 'column': 1, 'text': '=A1*2'}}
-    content = [{'name': 'Käse', 'visible': True, 'hidden': {}, 'cells': cells}]
-    source.write_text(json.dumps(content))
+    source = Path.home() / 'incoming.gnumeric'
+    destination = Path.home() / 'chosen.gnumeric'
+    content = Path('build/incoming.gnumeric').read_bytes()
+    source.write_bytes(content)
     pick(window, False)
     pick(window, False, source)
     keys('windowfocus', '--sync', window)
@@ -67,9 +66,11 @@ def transfers(window):
         if destination.exists():
             break
         time.sleep(0.1)
-    assert json.loads(source.read_text()) == content
-    cells['0']['text'] = '32'
-    assert json.loads(destination.read_text()) == content, destination.read_text()[:300]
+    assert source.read_bytes() == content
+    xml = gzip.decompress(destination.read_bytes())
+    assert b'gnm:Version' not in xml and b'ziran-lang.org/spreadsheet/' not in xml
+    cells = ElementTree.fromstring(xml).findall('.//{http://www.gnumeric.org/v10.dtd}Cell')
+    assert [cell.text for cell in cells] == ['32', '=A1*2', 'hello']
     print('GTK open, edit, save, cancellation and unchanged source passed')
     keys('windowfocus', '--sync', window)
     keys('key', '--delay', '70', 'ctrl+p')
@@ -107,7 +108,9 @@ def exchange():
     # wrote. Replace only the private acceptance copies, between processes.
     folder = library()
     with tempfile.TemporaryDirectory() as temp:
-        for name, expected in [('old.gnumeric', '642hello'), ('linux.gnumeric', 'BreadMilk')]:
+        for stem in ('werkzeug', 'linux', 'android', 'browser'):
+            name = stem + '.gnumeric'
+            expected = '642hello' if stem == 'werkzeug' else 'BreadMilk'
             source = folder / name
             edited = Path(temp) / name
             table = edited.with_suffix('.csv')
@@ -121,7 +124,7 @@ def exchange():
                 assert rows[4][3] == '21.45' and rows[5][1] == '=IF(D5>20,"yes","no")', rows[:6]
             source.write_bytes(edited.read_bytes())
     (folder / 'test-gnumeric').touch()
-    print('Gnumeric reopened, recalculated and edited both private saves')
+    print('Gnumeric reopened, recalculated and edited four private saves')
 
 
 for stage in ('saved', 'restarted', 'dialogs'):
@@ -158,7 +161,7 @@ for stage in ('saved', 'restarted', 'dialogs'):
         except subprocess.TimeoutExpired:
             app.kill()
             text, _ = app.communicate()
-    assert "Four legacy files and pivot verified" in text, text[:500]
+    assert "Four Gnumeric files and pivot verified" in text, text[:500]
     if stage == 'dialogs':
         assert 'Both file dialogs cancelled with edit pending' in text, text[:500]
     else:
