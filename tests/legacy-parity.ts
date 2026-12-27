@@ -1,4 +1,4 @@
-import { openWorkbook, type Workbook } from "ziran/spreadsheet/workbook";
+import { createWorkbook, openWorkbook, type Workbook } from "ziran/spreadsheet/workbook";
 import { atomicWrite, readRegular } from "ziran/process/process";
 
 const TwoDecimals = 521;
@@ -74,7 +74,35 @@ function checkWerkzeug(book: Workbook, stage: string, edited: boolean): void {
   }
 }
 
+// Build the profile layout from invented values in the private test directory.
+// The profile itself would read a real portfolio and start a rate refresh.
+function geldConversion(output: string): void {
+  const original = output + "/Geld_Portfolio.ods";
+  const converted = output + "/Geld_Portfolio.gnumeric";
+  const book = createWorkbook();
+  if (!book || !book.renameSheet(0, "Portfolio") || !book.addSheet("Holdings") ||
+      !book.setCell(0, 0, 0, "Cash") || !book.setCell(0, 1, 2, "EUR") ||
+      !book.setCell(0, 1, 3, "8") || !book.setCell(0, 1, 4, "1.25") ||
+      !book.setCell(0, 2, 1, "Total") || !book.setCell(0, 2, 6, "=D2*E2+Holdings!D11") ||
+      !book.setCell(1, 10, 1, "2") || !book.setCell(1, 10, 2, "12") ||
+      !book.setCell(1, 10, 3, "=B11*C11") || !book.formatRange(0, 2, 6, 2, 6, TwoDecimals)) {
+    throw new Error("Synthetic portfolio setup failed");
+  }
+  save(book, original);
+  const source = load(original);
+  equal("ODS portfolio total", source.cellDisplay(0, 2, 6), "34.00");
+  save(source, converted);
+  const reopened = load(converted);
+  equal("Gnumeric holdings", reopened.sheetName(1), "Holdings");
+  equal("Gnumeric portfolio total", reopened.cellDisplay(0, 2, 6), "34.00");
+  if (!reopened.setCell(1, 10, 2, "15")) throw new Error("Synthetic quote edit failed");
+  reopened.evaluateChanged(1);
+  equal("Updated portfolio total", reopened.cellDisplay(0, 2, 6), "40.00");
+  reopened.free();
+}
+
 export function legacyParity(samples: string, output: string): void {
+  geldConversion(output);
   const shop = load(samples + "/gnumeric/linux.gnumeric");
   checkShop(shop, "Linux original", false);
   const editorText = shop.cellText(0, 5, 1);
