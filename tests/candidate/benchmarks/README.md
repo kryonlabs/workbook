@@ -27,7 +27,7 @@ repeated row. Reopen reads the expanded document written by the engine.
 
 From `tests/candidate`, run `python3 benchmarks/limits.py` to exercise all 38
 synthetic inputs from Spreadsheet's `tests/hostile.py` on ZX and Chromium.
-This checks bounded completion and reports each loader refusal. Both targets
+This checks bounded completion and compares each open or refusal between targets. Both targets
 must open `rule-with-areas.xlsx`. `screen.mjs` separately imports this workbook
 through the Chromium chooser and compares the downloaded copy byte for byte.
 This passed with Spreadsheet `f2a1957`, which shares alternating style rows. At `f8a9208`, ZX opened

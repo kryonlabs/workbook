@@ -1,4 +1,5 @@
 """Run Spreadsheet's synthetic hostile corpus in the locked candidate on ZX and web."""
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -11,7 +12,21 @@ import hostile
 
 
 def run(*command):
-    subprocess.run(command, check=True, timeout=300)
+    result = subprocess.run(command, check=True, timeout=300, stdout=subprocess.PIPE, text=True)
+    print(result.stdout, end='', flush=True)
+    return result.stdout.splitlines()
+
+
+def decisions(lines, cases):
+    expected = [path.name for path in cases]
+    if [line for line in lines if line in expected] != expected:
+        raise ValueError('Incomplete or reordered corpus')
+    refused = {line.split(' ', 2)[1] for line in lines if line.startswith('Refused ')}
+    counts = {'opened': len(expected) - len(refused), 'refused': len(refused)}
+    if not refused.issubset(expected) or not any(
+            line.startswith('{"opened"') and json.loads(line) == counts for line in lines):
+        raise ValueError('Missing or inconsistent corpus totals')
+    return refused
 
 
 Path('build/web').mkdir(parents=True, exist_ok=True)
@@ -27,6 +42,9 @@ with tempfile.TemporaryDirectory() as folder:
         out.write('];\n')
 print(f'Checking {len(cases)} inputs per engine', flush=True)
 run(sdk / 'ziran', 'build', 'benchmarks/limits.ts', '--target', 'zx', '-o', 'build/limits.zx')
-run(sdk / 'ziran', 'run', 'build/limits.zx')
+zx = decisions(run(sdk / 'ziran', 'run', 'build/limits.zx'), cases)
 run(sdk / 'ziran', 'build', 'build/limits.zx', '--target', 'web', '-o', 'build/web/limits')
-run('node', tests / 'browser.ts', 'build/web/limits')
+web = decisions(run('node', tests / 'browser.ts', 'build/web/limits'), cases)
+if zx != web:
+    raise ValueError(f'Only ZX refused {sorted(zx - web)}, only Chromium refused {sorted(web - zx)}')
+print(f'ZX and Chromium agreed on {len(cases)} open or refuse decisions')
