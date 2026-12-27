@@ -7,11 +7,14 @@ api = 1
 structure = "structure.ts"
 
 [dependencies]
+"ziran/print" = "b8b83397388600af1a5b0ef0d18fed9f9419f13c"
 "ziran/charts" = "3fd62543316591988c70f7bfa509167fff1ad5b0"
-"ziran/spreadsheet" = "d7fa57c6e158b40a3163e111f6301a0ff2734f84"
-"ziran/formula" = "50b1016fe3e5576c9a6605ebbb6eade7cecc0a1c"
+"ziran/spreadsheet" = "f2a195710d3b8e056d9d9ee40ec45ee082711489"
+"ziran/formula" = "ca2c6af4691026ba45171356072641a5015c6fb8"
 
 [sources]
+"ziran/print" = "../../../../ziran/modules/print"
+"ziran/pdf" = "../../../../ziran/modules/pdf"
 "ziran/formula" = "../../../../ziran/modules/formula"
 "ziran/csv" = "../../../../ziran/modules/csv"
 "ziran/text" = "../../../../ziran/modules/text"

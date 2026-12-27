@@ -1,4 +1,5 @@
 // Serve just the isolated graphical test and reload in one fresh Chromium profile.
+import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
@@ -19,9 +20,22 @@ const server = createServer(async (request, response) => {
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 let browser;
 try {
-  browser = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true });
+  browser = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true,
+    args: ["--disable-blink-features=FileSystemAccessLocal"] });
   const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
   page.on("pageerror", error => console.error(error.message));
+  await page.addInitScript(() => {
+    // Capture the rendered print document before Chromium removes the frame.
+    document.addEventListener("load", event => {
+      const frame = event.target;
+      if (frame instanceof HTMLIFrameElement) {
+        frame.contentWindow.addEventListener("beforeprint", () => {
+          window.printedSheet = [...frame.contentDocument.querySelectorAll("section div")]
+            .map(cell => cell.textContent);
+        });
+      }
+    }, true);
+  });
   for (const stage of ["saved", "restarted"]) {
     const legacy = page.waitForEvent("console", msg => msg.text().includes("Four legacy files and pivot verified"));
     const message = page.waitForEvent("console", msg => msg.text().includes(`Workbook XLSX ${stage} 642`));
@@ -32,6 +46,26 @@ try {
     await page.waitForTimeout(1000);
     await page.screenshot({ path: `build/web-${stage}.png` });
   }
+  const cells = { 0: { row: 0, column: 0, text: "14" }, 1: { row: 0, column: 1, text: "=A1*2" } };
+  const content = [{ name: "Käse", visible: true, hidden: {}, cells }];
+  const picker = page.waitForEvent("filechooser", { timeout: 10000 });
+  await page.keyboard.press("Control+o");
+  await (await picker).setFiles({ name: "incoming.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(content)) });
+  await page.waitForTimeout(700);
+  for (const key of ["3", "2", "Enter"]) await page.keyboard.press(key, { delay: 70 });
+  const download = page.waitForEvent("download", { timeout: 10000 });
+  await page.keyboard.press("Control+s");
+  const file = await download;
+  assert.equal(file.suggestedFilename(), "incoming - copy.json");
+  cells[0].text = "32";
+  assert.deepEqual(JSON.parse(await readFile(await file.path(), "utf8")), content);
+  console.log("Chromium file chooser, edit and exported JSON passed");
+  await page.keyboard.press("Control+p");
+  await page.waitForFunction(() => window.printedSheet, undefined, { timeout: 5000 });
+  const printed = await page.evaluate(() => window.printedSheet);
+  assert.ok(printed.includes("32") && printed.includes("64"), JSON.stringify(printed));
+  console.log("Chromium print document contains the edit and recalculated formula");
 } finally {
   await browser?.close();
   server.close();

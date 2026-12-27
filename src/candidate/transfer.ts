@@ -1,3 +1,5 @@
+import { printTable } from "ziran/print/print";
+import { printableSheet } from "../printing";
 import { importFile, exportFile, poll, type TransferResult } from "ziran/files/transfer";
 import { workspace, type Workspace } from "ziran/files/workspace";
 import { openWorkbook, type Workbook } from "ziran/spreadsheet/workbook";
@@ -133,6 +135,12 @@ export function transferHost(wb: WorkbookState, initial: Workbook, name: string)
 
   return {
     saveAsOnly: true,
+    print(preview = false) {
+      const sheet = printableSheet(wb);
+      if (sheet && !printTable(sheet.name, sheet.lines, preview)) {
+        notify("Could not open the print dialog. Check the sheet size and printer settings.");
+      }
+    },
     notify,
     pickDocument(save) {
       if (pending) return;

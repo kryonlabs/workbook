@@ -19,11 +19,16 @@ cleanup() {
 trap cleanup EXIT
 for stage in saved restarted; do
   phone shell am start -W -n "$package/com.ziran.app.ZxActivity"
-  sleep 5
   pid=$(phone shell pidof "$package")
   [ -n "$pid" ]
+  attempt=0
+  until phone logcat -d --pid="$pid" -t 300 | grep -F "Workbook XLSX $stage 642"; do
+    attempt=$((attempt + 1))
+    [ "$attempt" -lt 45 ] && [ "$(phone shell pidof "$package")" = "$pid" ] || exit 1
+    sleep 1
+  done
   phone shell run-as "$package" find . -name acceptance.xlsx | grep '/acceptance.xlsx$'
   phone logcat -d --pid="$pid" | grep -F "Four legacy files and pivot verified"
-  phone logcat -d --pid="$pid" | grep -F "Workbook XLSX $stage 642"
+  [ "$(phone shell pidof "$package")" = "$pid" ]
   phone shell am force-stop "$package"
 done
