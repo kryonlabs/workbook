@@ -86,6 +86,10 @@ if entry == "chart-special":
     assert image.getpixel((1150, 338)) == (198, 60, 51)
     assert image.getpixel((1190, 343)) == (35, 134, 78)
     assert image.getpixel((1238, 338)) == (38, 55, 70)
+    assert image.getpixel((1020, 370)) == (198, 60, 51)
+    assert image.getpixel((1040, 370)) == (23, 23, 23)
+    assert image.getpixel((1063, 367)) == (38, 55, 70)
+    assert image.getpixel((1057, 373)) == (255, 255, 255)
     for i in range(6):
         x, y = 1005 + 135 * (i % 2), 380 + (i // 2) * 160
         assert colored((x+38, y+12, x+110, y+122)) > 250, i

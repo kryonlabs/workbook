@@ -109,6 +109,9 @@ const render = createRoot(
         {ratingStar(0, 40)}{ratingStar(1, 40)}{ratingStar(2, 40)}
         {ratingIcon("3Triangles", 0, 40)}{ratingIcon("3Triangles", 2, 40)}{ratingIcon("5Boxes", 2, 40)}
       </div>
+      <div style="position:absolute;left:1010px;top:360px;display:flex;flex-direction:row">
+        {ratingIcon("3Signs", 0, 20)}{ratingIcon("4RedToBlack", 0, 20)}{ratingIcon("5Quarters", 1, 20)}
+      </div>
       {charts.map((chart) => (
         <CandidateChart chart={chart} scale={1} dx={0} dy={0} />
       ))}
