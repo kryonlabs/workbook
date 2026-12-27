@@ -127,19 +127,6 @@ function chartImages(wb: WorkbookState, out: Element[]): void {
       ));
       continue;
     }
-    if (!chart.image) continue;
-    out.push(
-      pin(
-        chart.key,
-        <img
-          className="wb-chart"
-          src={chart.image}
-          width={chart.width}
-          height={chart.height}
-          style={place(wb, chart, chart.width, chart.height)}
-        />
-      )
-    );
   }
 }
 

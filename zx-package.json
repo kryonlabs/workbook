@@ -4,7 +4,10 @@
   "license": "BSD-3-Clause",
   "description": "Workbook spreadsheet editor for an embedded Ziran workspace",
   "entries": {
-    "guest": { "source": "src/guest.tsx", "kind": "app" }
+    "guest": {
+      "source": "src/guest.tsx",
+      "kind": "app"
+    }
   },
   "dependencies": {
     "ziran/app": "3bdeacced203c5457c2e40cb97b7bf3c39714ae7",
@@ -12,7 +15,12 @@
     "ziran/formula": "ca2c6af4691026ba45171356072641a5015c6fb8",
     "ziran/json": "49983f0e0b4e1269c8f1939cbacc6f9d3b9d1463",
     "ziran/text": "c9e4dc846f76b61e54428ab8efa39a501cc40df9",
-    "ziran/ui": "f366d1b551ee46e59784caffd26eb04f1d112f7e"
+    "ziran/ui": "43e1fcc47c3cf12137d36db41bf2f57611ec3778",
+    "ziran/charts": "3fd62543316591988c70f7bfa509167fff1ad5b0",
+    "ziran/react": "44690c5a9ef87dba42aaec753a24449500dad9f5",
+    "ziran/spreadsheet": "d793447712479a854d0b2edcb14257c1677002aa"
   },
-  "assets": ["LICENSE"]
+  "assets": [
+    "LICENSE"
+  ]
 }

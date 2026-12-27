@@ -4,22 +4,14 @@
 
 import { droppedFiles } from "ziran";
 import { hasText, read, write } from "ziran/clipboard/clipboard";
-import type { Workbook } from "ziran/gnumeric/workbook";
-import { createWorkbook, openWorkbook } from "ziran/gnumeric/workbook";
-import {
-  access,
-  mkdir,
-  poll,
-  rename,
-  spawn,
-  unlink,
-  wait
-} from "ziran/process/process";
+import { createWorkbook } from "ziran/spreadsheet/workbook";
+import { access, mkdir } from "ziran/process/process";
+import { mountTransfer, transferPicker } from "./candidate/transfer";
 import { adoptDocument, openDocument, saveDocument } from "./document";
 import { cancelRefresh, pollRefresh, startRefresh } from "./geld/refresh";
 import { styleProfileSheet } from "./geld/style";
-import { choosePath, printDocument, saveAs, saveBeforeReplacing } from "./native-files";
-import { fileName } from "./paths";
+import { openPath, pathDocument, saveBeforeReplacing } from "./native-files";
+import { fileName, isOdsPath } from "./paths";
 import { startupDocument } from "./profile";
 import { createState, setStatus } from "./state";
 import type { Host } from "./views/menus";
@@ -29,7 +21,7 @@ import "./workbook.css";
 
 const wb = createState(
   { hasText, read, write },
-  { open: openWorkbook, access, mkdir, poll, rename, spawn, unlink, wait }
+  { open: openPath, access, mkdir }
 );
 let finance = false;
 
@@ -38,13 +30,11 @@ let finance = false;
 function openStartupDocument(): void {
   const startup = startupDocument();
   const exists = access(startup.path);
-  let book: Workbook | null = null;
-  if (exists) {
-    book = openWorkbook(startup.path);
-  }
+  let book = exists ? openPath(startup.path) : null;
   const failed = exists ? !book : startup.mustExist;
   if (!book) {
-    book = createWorkbook();
+    const fresh = createWorkbook();
+    book = fresh && pathDocument(fresh);
   }
   if (!book) {
     adoptDocument(wb, null, "", true);
@@ -54,7 +44,7 @@ function openStartupDocument(): void {
   adoptDocument(wb, book, startup.path, failed);
   finance = startup.finance && !failed;
   if (finance) {
-    if (!book.isOds() && styleProfileSheet(wb) > 0) {
+    if (!isOdsPath(startup.path) && styleProfileSheet(wb) > 0) {
       saveDocument(wb, true);
     }
     startRefresh(wb);
@@ -73,6 +63,11 @@ function openDropped(path: string): void {
   }
 }
 
+const picker = transferPicker(wb, (book, path) => {
+  mountTransfer(wb, book, path);
+  finance = false;
+  cancelRefresh();
+});
 const host: Host = {
   frame: (): boolean => {
     const dropped = droppedFiles();
@@ -82,23 +77,12 @@ const host: Host = {
       }
     }
     const refreshed = finance && pollRefresh(wb);
-    return dropped.length > 0 || refreshed;
+    return picker.frame() || dropped.length > 0 || refreshed;
   },
   pickDocument: (save: boolean): void => {
-    if (save) {
-      const previous = wb.path;
-      if (saveAs(wb) && finance && wb.path !== previous) {
-        finance = false;
-        cancelRefresh();
-      }
-    } else {
-      const path = choosePath(wb, false);
-      if (path) {
-        openDropped(path);
-      }
-    }
+    if (save || saveBeforeReplacing(wb)) picker.pickDocument(save);
   },
-  print: (preview = false): void => printDocument(wb, preview),
+  print: picker.print,
   newDocument: (): void => {
     if (!saveBeforeReplacing(wb)) {
       return;
@@ -112,7 +96,9 @@ const host: Host = {
       finance = false;
       cancelRefresh();
     }
-    adoptDocument(wb, book, "", false);
+    const old = wb.book;
+    adoptDocument(wb, pathDocument(book), "", false);
+    old?.free();
     setStatus(wb, "New workbook. Press Ctrl+S to choose a file.");
   },
   notify: (message: string): void => {

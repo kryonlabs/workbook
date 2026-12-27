@@ -1,7 +1,7 @@
 // Sheet tabs: which sheets show, switching between them, adding one and the
 // tab colors a document sets.
 
-import type { TabColor } from "ziran/gnumeric/workbook";
+import type { TabColor } from "ziran/spreadsheet/workbook";
 import { cssColor, inkOn } from "./colors";
 import { leaveEdit } from "./editing";
 import { dismissObject } from "./objects/pointer";

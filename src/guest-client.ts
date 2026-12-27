@@ -1,11 +1,14 @@
+import { gridCharts } from "./candidate/grid-charts";
+import { documentNotices } from "./candidate/notices";
 import { parseJson } from "ziran";
 import type {
+  SheetChart,
   CellStyle,
   MergeRange,
   Snapshot,
   TabColor
-} from "ziran/gnumeric/workbook";
-import type { ChartBounds, ImageHandleLike, EditorRange, EditorDocument, EditorSnapshot, WorkbookClipboard } from "./state";
+} from "ziran/spreadsheet/workbook";
+import type { ChartBounds, EditorRange, EditorDocument, EditorSnapshot, WorkbookClipboard } from "./state";
 
 type Argument = number | string | boolean;
 
@@ -15,10 +18,6 @@ interface RangeToken extends EditorRange {
 
 interface SnapshotToken extends EditorSnapshot {
   token: number;
-}
-
-interface ChartToken extends ImageHandleLike {
-  __ziranImage: number;
 }
 
 // Bind a client to one host session. Document IDs and snapshot tokens are
@@ -116,7 +115,6 @@ export function workbookClient(request: (raw: string) => string | undefined) {
       free: () => {
         invoke("free");
       },
-      isOds: () => yes("isOds"),
       revision: () => number("revision"),
       sheetCount: () => number("sheetCount"),
       sheetName: (sheet) => text("sheetName", [sheet]),
@@ -163,13 +161,6 @@ export function workbookClient(request: (raw: string) => string | undefined) {
       chartCount: (sheet) => number("chartCount", [sheet]),
       chartBounds: (sheet, chart) =>
         (invoke("chartBounds", [sheet, chart]) as ChartBounds | undefined) ?? null,
-      // The embedded host resolves the token when projecting an image source.
-      chartPng: (sheet, chart, width, height) =>
-        (invoke("chartPng", [sheet, chart, width, height]) as
-          ImageHandleLike | undefined) ?? null,
-      releaseChart: (image) => {
-        invoke("releaseChart", [(image as ChartToken).__ziranImage]);
-      },
       copyRange: (sheet, r0, c0, r1, c1) => {
         const reply = invoke("copyRange", [sheet, r0, c0, r1, c1]) as
           { token: number; rows: number; columns: number } | undefined;
@@ -190,6 +181,14 @@ export function workbookClient(request: (raw: string) => string | undefined) {
       save: () => yes("save"),
       csvText: () => (invoke("csvText") as string | undefined) ?? null
     };
+    gridCharts(document, {
+      revision: document.revision,
+      chart: (sheet, index) => (invoke("chart", [sheet, index]) as SheetChart | undefined) ?? null
+    });
+    documentNotices({
+      importOmissions: () => (invoke("importOmissions") as string[] | undefined) ?? [],
+      unsupportedFunctions: () => (invoke("unsupportedFunctions") as string[] | undefined) ?? []
+    }).onOpen(notifyHost);
     return { document, name: file.name };
   }
 

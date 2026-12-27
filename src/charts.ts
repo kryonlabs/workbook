@@ -2,7 +2,6 @@
 // formula chart Workbook builds from a selected label and value column.
 
 import type { Element } from "ziran";
-import type { ImageHandleLike } from "./state";
 import { columnName, sheetPrefix } from "ziran/formula/reference";
 import { leaveEdit } from "./editing";
 import { recordChange } from "./history";
@@ -10,7 +9,7 @@ import { pointsToX, pointsToY } from "./layout";
 import { settleChange } from "./selection";
 import { canEditSheets } from "./sheets";
 import { setStatus } from "./state";
-import type { ChartImage, WorkbookState } from "./state";
+import type { WorkbookState } from "./state";
 import { scrollToTop } from "./viewport";
 
 const MaxCharts = 24;
@@ -23,65 +22,7 @@ export interface ChartPlacement {
   y: number;
   width: number;
   height: number;
-  image: ImageHandleLike | null;
   view: Element | null;
-}
-
-function withoutIndex(images: ChartImage[], gone: number): ChartImage[] {
-  const kept: ChartImage[] = [];
-  for (let index = 0; index < images.length; index += 1) {
-    if (index !== gone) {
-      kept.push(images[index]);
-    }
-  }
-  return kept;
-}
-
-// The chart rendered at this size for the current revision, kept in a small
-// most-recently-used cache so scrolling does not render it again.
-function chartImage(
-  wb: WorkbookState,
-  index: number,
-  width: number,
-  height: number
-): ImageHandleLike | null {
-  const book = wb.book;
-  if (!book) {
-    return null;
-  }
-  for (let at = 0; at < wb.charts.length; at += 1) {
-    const cached = wb.charts[at];
-    if (
-      cached.sheet === wb.view.sheet &&
-      cached.index === index &&
-      cached.revision === wb.revision &&
-      cached.width === width &&
-      cached.height === height
-    ) {
-      wb.charts = withoutIndex(wb.charts, at);
-      wb.charts.push(cached);
-      return cached.image;
-    }
-  }
-  const image = book.chartPng(wb.view.sheet, index, width, height);
-  if (!image) {
-    return null;
-  }
-  wb.charts.push({
-    sheet: wb.view.sheet,
-    index,
-    revision: wb.revision,
-    width,
-    height,
-    image
-  });
-  while (wb.charts.length > MaxCharts) {
-    if (book.releaseChart) {
-      book.releaseChart(wb.charts[0].image);
-    }
-    wb.charts = withoutIndex(wb.charts, 0);
-  }
-  return image;
 }
 
 // Where each embedded chart of the shown sheet appears on screen.
@@ -105,20 +46,16 @@ export function chartPlacements(wb: WorkbookState): ChartPlacement[] {
     if (right - left < 24 || bottom - top < 24) {
       continue;
     }
-    const renderWidth = Math.max(80, Math.min(1280, Math.floor(right - left + 0.5)));
-    const renderHeight = Math.max(60, Math.min(960, Math.floor(bottom - top + 0.5)));
     const view = book.chartView
       ? book.chartView(wb.view.sheet, index, Math.floor(right - left), Math.floor(bottom - top))
       : null;
-    const image = book.chartView ? null : chartImage(wb, index, renderWidth, renderHeight);
-    if (image || view) {
+    if (view) {
       placements.push({
         key: `chart${index}_${wb.revision}`,
         x: left,
         y: top,
         width: Math.floor(right - left),
         height: Math.floor(bottom - top),
-        image,
         view
       });
     }

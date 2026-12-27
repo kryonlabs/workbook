@@ -1,24 +1,17 @@
 // The open document: adopting a loaded workbook, saving it, opening another
 // file in its place and the autosave that runs shortly after each change.
-// ODS documents autosave through a short-lived `cell copy-ods` process, so
-// compressing the archive never blocks editing.
-
 import { closeSheetMenu } from "./views/menu-state";
 import { dismissObject } from "./objects/pointer";
 import { retrySaveLater } from "./changes";
 import { forgetCopiedCells } from "./clipboard";
 import { commitEdit, endEdit } from "./editing";
 import { clearHistory, finishEditStep } from "./history";
-import { fileName, folderOf, isCsvPath, isDocumentPath, isOdsPath } from "./paths";
+import { fileName, folderOf, isCsvPath, isDocumentPath } from "./paths";
 import { selectCell } from "./selection";
 import { firstVisibleSheet } from "./sheets";
 import { freshEdit, freshPick, invalidate, setStatus } from "./state";
 import type { DocumentFiles, EditorDocument, WorkbookState } from "./state";
 import { scrollToTop } from "./viewport";
-
-const OdsWriter = "cell";
-const Saving = "Saving…";
-const AutosaveFailed = "Could not autosave workbook";
 
 // Makes `book` the open document with a fresh selection and history.
 export function adoptDocument(
@@ -27,19 +20,17 @@ export function adoptDocument(
   path: string,
   loadFailed: boolean
 ): void {
-  finishBackgroundSave(wb, true);
   closeSheetMenu();
   forgetCopiedCells(wb);
   clearHistory(wb);
   dismissObject();
   wb.book = book;
   wb.path = path;
-  wb.status = "";
+  wb.status = book?.openNotice ?? "";
   wb.edit = freshEdit();
   wb.pick = freshPick();
   wb.drag = "none";
   wb.fill.axis = "none";
-  wb.charts = [];
   wb.saving.dirty = false;
   wb.saving.loadFailed = loadFailed;
   wb.saving.retryAt = 0;
@@ -78,12 +69,7 @@ export function saveDocument(wb: WorkbookState, finishEdit: boolean): boolean {
     retrySaveLater(wb, "CSV only saves one sheet. Choose .gnumeric or .ods.");
     return false;
   }
-  const writing = wb.saving.writer !== null;
-  finishBackgroundSave(wb, true);
-  if (writing && !wb.saving.dirty) {
-    return true;
-  }
-  if (!book.save(wb.path)) {
+  if ((wb.files && !ensureFolder(wb.files, wb.path)) || !book.save(wb.path)) {
     retrySaveLater(wb, "Could not save " + fileName(wb.path));
     return false;
   }
@@ -121,7 +107,9 @@ export function openDocument(wb: WorkbookState, path: string): boolean {
   finishEditStep(wb);
   const saves = wb.saving.count;
   const revision = wb.revision;
+  const old = wb.book;
   adoptDocument(wb, next, path, false);
+  old?.free();
   wb.saving.count = saves;
   wb.revision = revision;
   return true;
@@ -140,93 +128,14 @@ function ensureFolder(files: DocumentFiles, path: string): boolean {
   return true;
 }
 
-function removeFile(files: DocumentFiles, path: string): void {
-  if (path.length > 0) {
-    files.unlink(path);
-  }
-}
-
-// Writes the document as .gnumeric next to its target and lets `cell` turn
-// it into the ODS archive while editing goes on.
-function startBackgroundSave(wb: WorkbookState, files: DocumentFiles): void {
-  const book = wb.book;
-  if (!book || !ensureFolder(files, wb.path)) {
-    retrySaveLater(wb, AutosaveFailed);
-    return;
-  }
-  const suffix = String(Date.now()) + "-" + String(wb.saving.count);
-  const input = wb.path + ".autosave-" + suffix + ".gnumeric";
-  const output = wb.path + ".tmp-" + suffix + ".ods";
-  if (!book.save(input)) {
-    removeFile(files, input);
-    retrySaveLater(wb, AutosaveFailed);
-    return;
-  }
-  const pid = files.spawn(OdsWriter, ["copy-ods", input, output]);
-  if (pid <= 0) {
-    removeFile(files, input);
-    retrySaveLater(wb, AutosaveFailed);
-    return;
-  }
-  wb.saving.writer = { pid, target: wb.path, input, output, revision: wb.revision };
-  if (wb.status === "" || wb.status === AutosaveFailed) {
-    setStatus(wb, Saving);
-  }
-}
-
-// Collects a finished background save and moves its archive onto the
-// document, as long as the document is still the one it was written for.
-export function finishBackgroundSave(wb: WorkbookState, block: boolean): void {
-  const writer = wb.saving.writer;
-  const files = wb.files;
-  if (!writer || !files) {
-    return;
-  }
-  let status = files.poll(writer.pid);
-  if (status === -1 && block) {
-    status = files.wait(writer.pid);
-  }
-  if (status === -1) {
-    return;
-  }
-  wb.saving.writer = null;
-  removeFile(files, writer.input);
-  if (
-    status !== 0 ||
-    writer.target !== wb.path ||
-    !files.rename(writer.output, writer.target)
-  ) {
-    removeFile(files, writer.output);
-    retrySaveLater(wb, AutosaveFailed);
-    return;
-  }
-  wb.saving.count += 1;
-  if (wb.revision === writer.revision) {
-    wb.saving.dirty = false;
-    wb.saving.retryAt = 0;
-  }
-  if (wb.status === Saving) {
-    wb.status = "";
-  }
-  invalidate(wb);
-}
-
-// Runs every frame: collects a finished background save and starts the next
-// save once the document has been quiet for the autosave delay.
 export function autosave(wb: WorkbookState): void {
-  finishBackgroundSave(wb, false);
   const saving = wb.saving;
   const waiting =
-    saving.writer !== null ||
     !saving.dirty ||
     saving.loadFailed ||
     wb.path.length === 0 ||
     Date.now() < saving.retryAt;
   if (waiting || (wb.book?.canAutosave && !wb.book.canAutosave(wb.path))) {
-    return;
-  }
-  if (wb.files && isOdsPath(wb.path)) {
-    startBackgroundSave(wb, wb.files);
     return;
   }
   saveDocument(wb, false);

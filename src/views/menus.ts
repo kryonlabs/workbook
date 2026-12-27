@@ -52,7 +52,7 @@ export interface Host {
 }
 
 export function saveCurrent(wb: WorkbookState, host: Host): void {
-  if (host.saveAsOnly || !wb.path || wb.saving.loadFailed) {
+  if (host.saveAsOnly || !wb.path || wb.saving.loadFailed || wb.book?.canAutosave?.(wb.path) === false) {
     host.pickDocument(true);
   } else if (saveDocument(wb, true)) {
     host.notify?.("Saved " + fileName(wb.path));

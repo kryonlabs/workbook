@@ -1,3 +1,4 @@
+import { fileName } from "../paths";
 import { printTable } from "ziran/print/print";
 import { printableSheet } from "../printing";
 import { importFile, exportFile, poll, type TransferResult } from "ziran/files/transfer";
@@ -66,28 +67,26 @@ export function stageTransfer(folder: Workspace, book: Workbook, name: string) {
 }
 
 export function transferHost(wb: WorkbookState, initial: Workbook, name: string): Host {
+  mountTransfer(wb, initial, name);
+  return transferPicker(wb, (book, path) => mountTransfer(wb, book, path));
+}
+
+export function mountTransfer(wb: WorkbookState, book: Workbook, path: string) {
+  const old = wb.book;
+  let notice = "";
+  const doc = candidateDocument(book, message => { notice = message; }, () => false, () => false);
+  doc.canAutosave = () => false;
+  gridCharts(doc, book);
+  adoptDocument(wb, doc, path, false);
+  if (old && old !== doc) old.free();
+  if (notice) setStatus(wb, notice);
+}
+
+export function transferPicker(wb: WorkbookState, mount: (book: Workbook, path: string) => void): Host {
   const folder = workspace("workbook-transfers");
-  let book = initial;
   let pending: { id: number; save: boolean; revision: number } | undefined;
+  let source = wb.book;
   const notify = (message: string) => setStatus(wb, message);
-  function mount(next: Workbook, path: string) {
-    let notice = "";
-    const doc = candidateDocument(
-      next,
-      (message) => {
-        notice = message;
-      },
-      () => false,
-      () => false
-    );
-    doc.canAutosave = () => false;
-    gridCharts(doc, next);
-    adoptDocument(wb, doc, path, false);
-    if (book !== next) book.free();
-    book = next;
-    if (notice) notify(notice);
-  }
-  mount(initial, name);
 
   function finish(result: TransferResult, save: boolean, revision: number) {
     if (result.state === "cancelled") return;
@@ -103,13 +102,16 @@ export function transferHost(wb: WorkbookState, initial: Workbook, name: string)
       );
       return;
     }
-    const unchanged = revision === wb.revision && !wb.edit.focused;
+    const unchanged = source === wb.book && revision === wb.revision && !wb.edit.focused;
     if (save) {
       if (!unchanged) {
         notify("Exported an earlier version. Save your latest edits again.");
         return;
       }
-      wb.saving.dirty = false;
+      // A copy does not commit changes to a separate autosave target.
+      if (!wb.path || wb.saving.loadFailed || wb.book?.canAutosave?.(wb.path) === false) {
+        wb.saving.dirty = false;
+      }
       wb.saving.count++;
       notify("Saved " + result.name);
     } else if (!unchanged || wb.saving.dirty) {
@@ -141,14 +143,18 @@ export function transferHost(wb: WorkbookState, initial: Workbook, name: string)
         notify("Save your changes before opening another workbook.");
         return;
       }
+      source = wb.book;
       const revision = wb.revision;
       try {
         let result: TransferResult;
         if (save) {
-          const ext = extension(wb.path);
-          if (!documentNotices(book).allowExport(wb.path, notify)) return;
-          stageTransfer(folder, book, wb.path);
-          const suggested = wb.path.slice(0, wb.path.lastIndexOf(".")) + " - copy." + ext;
+          if (!source) return;
+          const book = source as unknown as Workbook;
+          const name = fileName(wb.path) || "Workbook.gnumeric";
+          const ext = extension(name);
+          if (!documentNotices(book).allowExport(name, notify)) return;
+          stageTransfer(folder, book, name);
+          const suggested = wb.path ? name.slice(0, name.lastIndexOf(".")) + " - copy." + ext : name;
           result = exportFile(
             {
               title: "Save a copy",

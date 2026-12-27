@@ -6,7 +6,7 @@ import { CandidateChart } from "./chart-view";
 
 // The existing grid resolves anchor points through row and column sizing.
 // Fit the plot to that exact rectangle, including nonuniform cell dimensions.
-export function gridCharts(document: EditorDocument, book: Workbook): void {
+export function gridCharts(document: EditorDocument, book: Pick<Workbook, "revision" | "chart">): void {
   // Keep one React root per visible plot across the renderer’s measurement passes.
   const roots: { key: string; render: () => Element }[] = [];
   document.chartView = (sheet, index, width, height) => {

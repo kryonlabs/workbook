@@ -2,7 +2,7 @@ import { clearHistory, keepUndo } from "../src/history";
 import { createState } from "../src/state";
 import type { EditorDocument, EditorSnapshot } from "../src/state";
 import { editLines, formatSelection, setRowsHidden } from "../src/structure";
-import { createWorkbook } from "ziran/gnumeric/workbook";
+import { createWorkbook } from "ziran/spreadsheet/workbook";
 
 const wb = createState({ read: () => "", write: () => false, hasText: () => false });
 let released = 0;
@@ -58,25 +58,25 @@ if (wb.undo.length !== 1 || released !== 244) throw new Error("oversize document
 clearHistory(wb);
 if (released !== 245) throw new Error("history cleanup");
 
-const book: EditorDocument | null = createWorkbook();
+const book = createWorkbook();
 if (!book || !book.setCell(0, 0, 0, "17")) throw new Error("native document");
 const before = book.snapshot();
 const range = book.copyRange(0, 0, 0, 0, 0);
 if (!before || !range || !book.restore(before)) throw new Error("native snapshot");
 keepUndo(wb, before);
 clearHistory(wb);
-before.release?.();
-range.release?.();
-range.release?.();
-if (
-  before.cells() ||
-  before.uri() ||
-  range.rows() ||
-  range.columns() ||
-  book.restore(before) ||
-  book.pasteRange(0, 1, 0, range)
-) {
-  throw new Error("released native handle still active");
+range.release();
+function releasedHandle(read: () => unknown): void {
+  try {
+    read();
+  } catch {
+    return;
+  }
+  throw new Error("released handle still active");
 }
+releasedHandle(() => before.cells());
+releasedHandle(() => range.rows());
+releasedHandle(() => book.restore(before));
+releasedHandle(() => book.pasteRange(0, 1, 0, range));
 book.free();
 console.log("history limits, failed changes and native release passed");

@@ -8,12 +8,7 @@ import type {
   MergeRange,
   TabColor,
   Snapshot
-} from "ziran/gnumeric/workbook";
-
-export interface ImageHandleLike {
-  readonly __ziranResource: number;
-  readonly mime: string;
-}
+} from "ziran/spreadsheet/workbook";
 
 export interface ChartBounds {
   leftPts: number;
@@ -91,20 +86,11 @@ export interface UndoStep {
   selection: Selection;
 }
 
-export interface BackgroundSave {
-  pid: number;
-  target: string;
-  input: string;
-  output: string;
-  revision: number;
-}
-
 export interface Saving {
   dirty: boolean;
   loadFailed: boolean;
   retryAt: number;
   count: number;
-  writer: BackgroundSave | null;
 }
 
 export interface Rect {
@@ -148,15 +134,6 @@ export interface Clicks {
   column: number;
 }
 
-export interface ChartImage {
-  sheet: number;
-  index: number;
-  revision: number;
-  width: number;
-  height: number;
-  image: ImageHandleLike;
-}
-
 export interface WorkbookClipboard {
   read: () => string;
   write: (text: string) => boolean;
@@ -167,11 +144,6 @@ export interface DocumentFiles {
   open: (path: string) => EditorDocument | null;
   access: (path: string) => boolean;
   mkdir: (path: string) => boolean;
-  poll: (pid: number) => number;
-  rename: (source: string, destination: string) => boolean;
-  spawn: (program: string, args: string[]) => number;
-  unlink: (path: string) => boolean;
-  wait: (pid: number) => number;
 }
 
 export type EditorSnapshot = Snapshot & {
@@ -225,14 +197,12 @@ export interface EditorDocument {
   pasteRange: (sheet: number, row: number, column: number, range: EditorRange) => boolean;
   restore: (snapshot: Snapshot) => boolean;
   csvText: () => string | null;
-  isOds: () => boolean;
+  openNotice?: string;
   save: (path: string, privateSave?: boolean) => boolean;
   chartBounds: (sheet: number, chart: number) => ChartBounds | null;
   chartView?: (sheet: number, index: number, width: number, height: number) => Element | null;
-  chartPng: (sheet: number, chart: number, width: number, height: number) => ImageHandleLike | null;
   snapshot: () => EditorSnapshot | null;
   canAutosave?: (path: string) => boolean;
-  releaseChart?: (image: ImageHandleLike) => void;
 }
 
 export interface WorkbookState {
@@ -253,7 +223,6 @@ export interface WorkbookState {
   saving: Saving;
   view: View;
   clicks: Clicks;
-  charts: ChartImage[];
   version: Signal<number>;
 }
 
@@ -317,7 +286,7 @@ export function createState(
     copied: freshCopied(),
     undo: [],
     redo: [],
-    saving: { dirty: false, loadFailed: false, retryAt: 0, count: 0, writer: null },
+    saving: { dirty: false, loadFailed: false, retryAt: 0, count: 0 },
     view: {
       sheet: 0,
       scrollRow: 0,
@@ -331,7 +300,6 @@ export function createState(
       zoom: 100
     },
     clicks: { at: 0, row: -1, column: -1 },
-    charts: [],
     version: signal(0)
   };
 }

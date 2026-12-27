@@ -3,7 +3,7 @@
 // across the whole range.
 
 import { blend, cssColor, inkOn, paperFor, SelectionTint } from "./colors";
-import type { CellStyle, MergeRange } from "ziran/gnumeric/workbook";
+import type { CellStyle, MergeRange } from "ziran/spreadsheet/workbook";
 import { columnHidden, rangeBounds, rowHidden, zoomFactor } from "./layout";
 import { DefaultFontSize } from "./metrics";
 import { rangeContains } from "./selection";

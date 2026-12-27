@@ -9,8 +9,8 @@
 //   cell gnm2csv IN.gnumeric OUT.csv  evaluate and write the first sheet as CSV
 
 import { print } from "ziran";
-import { openWorkbook } from "ziran/gnumeric/workbook";
-import type { Workbook } from "ziran/gnumeric/workbook";
+import { readBook, convertBook } from "./path-io";
+import type { Workbook } from "ziran/spreadsheet/workbook";
 import { argv, exit } from "ziran/process/process";
 import { isOdsPath } from "./paths";
 
@@ -35,7 +35,7 @@ function usage(): number {
 }
 
 function load(path: string): Workbook | null {
-  const book = openWorkbook(path);
+  const book = readBook(path);
   if (!book) {
     print("cell: cannot load " + path);
   }
@@ -51,7 +51,7 @@ function convert(input: string, output: string, evaluate: boolean): number {
   if (evaluate) {
     book.evaluate();
   }
-  const saved = book.save(output);
+  const saved = convertBook(book, output);
   book.free();
   if (!saved) {
     print("cell: cannot write " + output);
