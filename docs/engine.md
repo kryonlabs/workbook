@@ -17,6 +17,34 @@ from and what the new engine covers.
 - Permissively licensed code needs its notice in a `NOTICE` file. There is none
   so far, because no outside code is used.
 
+## Testing the replacement engine
+
+The [candidate tests](../tests/README.md) use their own manifest and lock. They
+mount the same editor and guest client with `ziran/spreadsheet` and exercise
+private files on each host. Production still uses its existing engine. A candidate
+save never migrates a production library.
+
+Of the 653 original formula names, 651 have implementations in Formula.
+`ATL_LAST` needs an explicit host feed and `GETENV` is restricted. The candidate
+returns `#N/A` for both without host data. DDE is outside that inventory and stays
+unsupported. A count of implemented names does not guarantee identical results
+for every argument. Compare synthetic inputs with the installed program and run
+the formula and document suites in their respective modules.
+
+For JSON exchange, save the edited input and any unchanged original style
+fields. A flattened list of displayed values loses formulas and references.
+The writer checks the sparse layout and refuses features the old format cannot
+represent, such as pivot tables, array formulas or defined ranges. The Linux
+integration test also uses `ssconvert` to edit the two synthetic Gnumeric files
+between launches and checks the returned formula, value and formatting.
+
+Excel replacement requires confirmation. A fixed-layout report can retain its
+pivot cache when its local source values change. Gnumeric and ODS carry private
+extensions for supported pivots. Another editor can discard those extensions.
+Check `importOmissions()` after edits and handle a null `fileBytes()` result by
+keeping both the original file and pending edits. For the supported layouts and
+refusal cases, see the Spreadsheet module's README and `tests/xlsx_pivot.py`.
+
 ## Inventory of 23 December 2026
 
 ### Calculation

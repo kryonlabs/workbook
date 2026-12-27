@@ -13,11 +13,11 @@ recalculation, a second deletion and undo.
 
 From this folder, run both suites (the app's pkg-config setup applies).
 
-    ../../../ziran/ziran update
+    ../../../ziran/ziran install
     ../../../ziran/ziran run .
     cd candidate
     python3 fixtures.py
-    ../../../../ziran/ziran update
+    ../../../../ziran/ziran install
     ../../../../ziran/ziran run .
     ../../../../ziran/ziran run transfer.ts
 
