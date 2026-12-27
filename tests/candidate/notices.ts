@@ -29,14 +29,38 @@ export function noticeChecks(): void {
   }
   book.free();
   const imported = documentNotices({
-    unsupportedFunctions: () => [],
-    importOmissions: () => ["filterCriteria", "linkedPicture", "pivotTable"]
+    unsupportedFunctions: () => ["UNKNOWN_FX"],
+    importOmissions: () => [
+      "filterCriteria",
+      "linkedPicture",
+      "pivotTable",
+      "pictureTransform",
+      "conditionalFormatting"
+    ]
   });
   const warnings: string[] = [];
-  const confirm = () => { throw new Error("Offered unsafe Excel replacement"); };
-  if (imported.allowReplace("book.xlsx", confirm, text => warnings.push(text)) ||
-      warnings.length !== 1 || !warnings[0].includes("filter conditions") ||
-      !warnings[0].includes("linked pictures") || !warnings[0].includes("pivot table features")) {
+  const opened: string[] = [];
+  imported.onOpen((text) => opened.push(text));
+  imported.onOpen((text) => opened.push(text));
+  const warning = opened[0];
+  if (
+    !warning.includes("UNKNOWN_FX") ||
+    !warning.includes("rotated or mirrored pictures") ||
+    !warning.includes("conditional formatting") ||
+    opened.length !== 1
+  ) {
+    throw new Error("Missing combined open warning: " + warning);
+  }
+  const confirm = () => {
+    throw new Error("Offered unsafe Excel replacement");
+  };
+  if (
+    imported.allowReplace("book.xlsx", confirm, (text) => warnings.push(text)) ||
+    warnings.length !== 1 ||
+    !warnings[0].includes("filter conditions") ||
+    !warnings[0].includes("linked pictures") ||
+    !warnings[0].includes("pivot table features")
+  ) {
     throw new Error("Missing Excel import warning");
   }
   print("Document notice and replacement checks passed");

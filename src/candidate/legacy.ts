@@ -295,7 +295,7 @@ export function legacySheets(book: Workbook): Sheet[] {
   requireValid(book.sheetCount() <= 64 && book.importOmissions().length === 0);
   for (let i = 0; i < book.sheetCount(); i++) {
     const layout = book.sheetLayout(i, limit);
-    if (!layout || book.chartCount(i))
+    if (!layout || layout.features.length || book.chartCount(i))
       throw new Error("Cannot save this sheet in legacy JSON");
     const original = (book as LegacyBook).originals?.[String(layout.id)];
     const source = original?.sheet;

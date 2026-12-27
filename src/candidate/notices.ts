@@ -19,6 +19,10 @@ function omissionName(id: string): string {
       return "grouped shapes";
     case "linkedPicture":
       return "linked pictures";
+    case "conditionalFormatting":
+      return "extended conditional formatting";
+    case "pictureTransform":
+      return "rotated or mirrored pictures";
     case "chart":
       return "chart features";
     case "externalWorkbook":
@@ -55,7 +59,13 @@ export function documentNotices(
       if (shown) return;
       shown = true;
       const names = book.unsupportedFunctions();
-      if (names.length) toast("Workbook can’t calculate " + names.join(", ") + ".");
+      const skipped = book.importOmissions().map(omissionName);
+      const warnings: string[] = [];
+      if (names.length)
+        warnings.push("Workbook can’t calculate " + names.join(", ") + ".");
+      if (skipped.length)
+        warnings.push("Workbook couldn’t import " + skipped.join(", ") + ".");
+      if (warnings.length) toast(warnings.join(" "));
     },
     allowReplace(
       target: string,

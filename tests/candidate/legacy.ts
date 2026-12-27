@@ -1,6 +1,8 @@
 import { openLegacyJson, legacyJson } from "../../src/candidate/legacy";
 import { openWorkbook } from "ziran/spreadsheet/workbook";
 import { print } from "ziran";
+import { encodeUtf8 } from "ziran/text/utf8";
+import { pivot } from "./build/fixtures";
 
 function check(condition: boolean, label: string) {
   if (!condition) throw new Error(label);
@@ -93,7 +95,35 @@ for (const damage of [
   }
   check(refused, "malformed legacy data accepted");
 }
-print("Legacy JSON sparse conversion passed");
+// Legacy sheets have no storage for these live relationships. Displayed
+// values alone would look plausible until the next edit.
+function rejectLoss(bytes: number[] | Uint8Array, name: string) {
+  const book = openWorkbook(bytes, name);
+  let refused = false;
+  try {
+    legacyJson(book);
+  } catch {
+    refused = true;
+  }
+  check(refused, "lossy JSON conversion accepted for " + name);
+  book.free();
+}
+rejectLoss(pivot, "report.xlsx");
+for (const [name, names, attrs] of [
+  ["array", "", ' Rows="2" Cols="1"'],
+  [
+    "names",
+    "<Names><Name><name>Amount</name><value>1</value><position>A1</position></Name></Names>",
+    ""
+  ]
+]) {
+  const xml =
+    `<Workbook xmlns="http://www.gnumeric.org/v10.dtd">${names}` +
+    `<Sheets><Sheet><Name>S</Name><Cells><Cell Row="0" Col="0"${attrs}>=1+2</Cell>` +
+    "</Cells></Sheet></Sheets></Workbook>";
+  rejectLoss(encodeUtf8(xml), name + ".gnumeric");
+}
+print("Legacy JSON sparse conversion and loss prevention passed");
 
 import { exchangeLegacy, exchangePivot } from "./exchange";
 const files: Record<string, number[]> = {};
