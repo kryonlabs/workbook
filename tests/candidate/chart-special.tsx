@@ -2,7 +2,7 @@ import { cellContent } from "../../src/views/grid-cells";
 import { component, createRoot } from "ziran/react";
 import type { SheetChart, ChartSeries } from "ziran/spreadsheet/workbook";
 import { ratingStar, ratingIcon } from "../../src/views/star";
-import { boxSummary, histogram } from "../../src/candidate/chart-ex";
+import { boxSummary, histogram, categories, hierarchy } from "../../src/candidate/chart-ex";
 import { CandidateChart } from "../../src/candidate/chart-view";
 
 function series(name: string, values: (number | null)[]): ChartSeries {
@@ -84,6 +84,19 @@ charts.push({
 });
 const base = charts[0].plots[0];
 const bins = histogram([0, 1, 2, 3, 4], { ...base, kind: "histogram", binCount: 2 });
+const limits = { ...base, kind: "histogram", underflow: 11, overflow: 14, binWidth: 2 };
+const grouped = histogram([12, 10, 11, 13, 15], limits);
+const left = histogram([10, 11, 13, 14, 15], { ...limits, leftClosed: true });
+if (grouped.map(b => b.count).join() !== "2,2,0,1" || left.map(b => b.count).join() !== "1,1,1,2")
+  throw new Error("Histogram overflow boundaries");
+const data = series("A", [8, 5, 2, 4, 6]);
+const tree = { ...data, labels: ["A", "X", "a", "", "", "b", "", "Y", "c", "B", "Z", "", "", "W", "d"] };
+const groups = hierarchy(tree);
+if (groups.levels !== 3 || groups.root.children.length !== 2 || groups.root.children[0].value !== 15 ||
+    groups.root.children[0].children[0].value !== 13 || groups.root.children[1].children[0].children.length)
+  throw new Error("Sparse category hierarchy");
+const sums = categories({ ...data, labels: ["A", "B", "B", "C", "B"] }, true);
+if (sums.length !== 3 || sums[0].name !== "B" || sums[0].count !== 13) throw new Error("Category totals");
 const box = boxSummary([1, 2, 3, 4, 5, 6, 7, 8, 90], false);
 if (bins[0].count !== 3 || bins[1].count !== 2 || box.middle !== 5 || box.outliers[0] !== 90)
   throw new Error("Wrong interval boundary or whisker");
@@ -92,7 +105,7 @@ for (const kind of ["histogram", "pareto", "funnel", "boxWhisker", "treemap", "s
   const left = 1005 + 135 * (i % 2), top = 380 + Math.floor(i / 2) * 160;
   charts.push({
     ...charts[0], left, right: left + 132, top, bottom: top + 155, title: "", legend: "", axes: [],
-    plots: [{ ...base, kind, binCount: 3, series: [series("A", [8, 5, 2, 4, 6])] }],
+    plots: [{ ...base, kind, binCount: 3, series: [kind === "treemap" || kind === "sunburst" ? tree : data] }],
   });
 }
 const render = createRoot(

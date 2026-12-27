@@ -42,7 +42,8 @@ function border(side: string, width: number, rgba: number): string {
 
 export function cellContent(look: CellLook, height: number) {
   const style = look.style;
-  if (!style || (!style.iconSet && !style.dataBarRgba)) return look.text;
+  if (!style) return look.text;
+  if (!style.iconSet && !style.dataBarRgba) return style.hideValue ? "" : look.text;
   const side = Math.max(1, Math.min(height, look.fontSize + 3));
   const icon = style.iconSet ? ratingIcon(style.iconSet, style.iconIndex ?? 0, side) : null;
   const start = style.dataBarStart ?? 0, end = style.dataBarEnd ?? 0;

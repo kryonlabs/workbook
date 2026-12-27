@@ -29,7 +29,8 @@ Use XLSX or ODS for supported live pivots. Check `importOmissions()` before
 Excel export and never replace an Excel source on a timer.
 
 Workbook draws waterfall subtotals, funnels, histograms, Pareto charts,
-box plots and single-level treemaps and sunbursts. Worksheet values take
+box plots and multilevel treemaps and sunbursts. Histogram limits and category
+aggregation are supported, as are custom x14 icon lists and hidden values. Worksheet values take
 precedence over cached ChartEx points when the source is available.
 Spreadsheet’s `tests/excel_extensions.py` covers synthetic imports and
 export guards. `tests/excel_references.py` checks independent XLSX fixtures.

@@ -1,5 +1,5 @@
 import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
-import { extendedRules, waterfall, missingSource } from "./build/fixtures";
+import { extendedRules, waterfall, missingSource, histogram, aggregate, treemap, customIcons } from "./build/fixtures";
 import { candidateDocument } from "../../src/candidate/document";
 import { adoptDocument, saveDocument } from "../../src/document";
 import { beginEdit, commitEdit, endEdit } from "../../src/editing";
@@ -83,4 +83,18 @@ export function excelChecks(): void {
       cache.values[2] !== -2 || cache.points[0].index !== 3 || cache.labels[0] !== "001" ||
       cache.labels[3] !== 'Net "total"' || missing.fileBytes(name)) throw new Error("Cached subtotal series " + JSON.stringify(cache));
   missing.free();
+  const mixed = openWorkbook(new Uint8Array(customIcons), name);
+  const hidden = mixed.cellStyle(0, 2, 0);
+  if (hidden?.iconSet || !hidden?.hideValue || mixed.cellStyle(0, 0, 0)?.iconIndex !== 4 || mixed.fileBytes(name))
+    throw new Error("Custom Excel icon list");
+  mixed.free();
+  for (const data of [histogram, aggregate, treemap]) {
+    const input = openWorkbook(new Uint8Array(data), name);
+    const plot = input.chart(0, 0)?.plots[0];
+    if (!plot || (data === histogram && (plot.underflow !== 0 || plot.overflow !== 5 || plot.binWidth !== 2)) ||
+        (data === aggregate && !plot.aggregate) || (data === treemap && plot.series[0].labels.length !== 6) ||
+        input.fileBytes(name) || input.fileBytes("chart.ods") || input.fileBytes("chart.gnumeric"))
+      throw new Error("ChartEx layout or unsafe export");
+    input.free();
+  }
 }
