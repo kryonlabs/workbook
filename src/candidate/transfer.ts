@@ -55,7 +55,7 @@ export function stageTransfer(folder: Workspace, book: Workbook, name: string) {
   stageBytes(folder, bytes);
 }
 
-function stageBytes(folder: Workspace, bytes: Uint8Array | number[]) {
+function stageBytes(folder: Workspace, bytes: ArrayLike<number>) {
   if (bytes.length > maxBytes) throw new Error("Export too large");
   const file = folder.create("outgoing", maxBytes);
   try {
