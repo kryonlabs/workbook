@@ -174,7 +174,12 @@ export function workbookClient(request: (raw: string) => string | undefined) {
         const reply = invoke("copyRange", [sheet, r0, c0, r1, c1]) as
           { token: number; rows: number; columns: number } | undefined;
         const range: RangeToken | null = reply
-          ? { token: reply.token, rows: () => reply.rows, columns: () => reply.columns }
+          ? {
+              token: reply.token,
+              rows: () => reply.rows,
+              columns: () => reply.columns,
+              release: () => { invoke("releaseRange", [reply.token]); }
+            }
           : null;
         return range;
       },

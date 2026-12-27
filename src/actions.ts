@@ -43,9 +43,13 @@ function compareRows(first: SortRow, second: SortRow, descending: boolean): numb
 // Copy each complete row before moving any cells. The document's paste operation
 // keeps formatting with the sorted values and relocates relative references.
 export function sortRows(wb: WorkbookState, descending: boolean): void {
+  if (sortSelection(wb, descending)) focusGrid();
+}
+
+export function sortSelection(wb: WorkbookState, descending: boolean): boolean {
   const book = wb.book;
   if (!book) {
-    return;
+    return false;
   }
   leaveEdit(wb);
   const sheet = wb.view.sheet;
@@ -55,51 +59,55 @@ export function sortRows(wb: WorkbookState, descending: boolean): void {
   const right = rightColumn(wb);
   if (top === bottom) {
     setStatus(wb, "Select two or more rows to sort by the first column");
-    return;
+    return false;
   }
   if ((bottom - top + 1) * (right - left + 1) > 100000) {
     setStatus(wb, "Select at most 100,000 cells to sort");
-    return;
+    return false;
   }
   const rows: SortRow[] = [];
-  for (let row = top; row <= bottom; row++) {
-    for (let column = left; column <= right; column++) {
-      if (book.cellMerge(sheet, row, column)) {
-        setStatus(wb, "Split merged cells before sorting");
-        return;
+  try {
+    for (let row = top; row <= bottom; row++) {
+      for (let column = left; column <= right; column++) {
+        if (book.cellMerge(sheet, row, column)) {
+          setStatus(wb, "Split merged cells before sorting");
+          return false;
+        }
+      }
+      const cells = book.copyRange(sheet, row, left, row, right);
+      if (!cells) {
+        setStatus(wb, "Could not copy rows for sorting");
+        return false;
+      }
+      const raw = book.cellText(sheet, row, left);
+      const value = raw.startsWith("=") ? book.cellDisplay(sheet, row, left) : raw;
+      rows.push({ cells, position: row, key: value.trim().toLowerCase() });
+    }
+    rows.sort((first: SortRow, second: SortRow) =>
+      compareRows(first, second, descending)
+    );
+    if (!recordChange(wb)) {
+      setStatus(wb, "Could not save undo before sorting");
+      return false;
+    }
+    for (let index = 0; index < rows.length; index++) {
+      if (
+        rows[index].position !== index + top &&
+        !book.pasteRange(sheet, top + index, left, rows[index].cells)
+      ) {
+        const previous = wb.undo[wb.undo.length - 1];
+        book.restore(previous.snapshot);
+        releaseStep(previous);
+        wb.undo = withoutLast(wb.undo);
+        setStatus(wb, "Could not move the selected rows");
+        return false;
       }
     }
-    const cells = book.copyRange(sheet, row, left, row, right);
-    if (!cells) {
-      setStatus(wb, "Could not copy rows for sorting");
-      return;
-    }
-    const raw = book.cellText(sheet, row, left);
-    const value = raw.startsWith("=") ? book.cellDisplay(sheet, row, left) : raw;
-    rows.push({ cells, position: row, key: value.trim().toLowerCase() });
+    settleChange(wb);
+    return true;
+  } finally {
+    for (const row of rows) row.cells.release?.();
   }
-  rows.sort((first: SortRow, second: SortRow) =>
-    compareRows(first, second, descending)
-  );
-  if (!recordChange(wb)) {
-    setStatus(wb, "Could not save undo before sorting");
-    return;
-  }
-  for (let index = 0; index < rows.length; index++) {
-    if (
-      rows[index].position !== index + top &&
-      !book.pasteRange(sheet, top + index, left, rows[index].cells)
-    ) {
-      const previous = wb.undo[wb.undo.length - 1];
-      book.restore(previous.snapshot);
-      releaseStep(previous);
-      wb.undo = withoutLast(wb.undo);
-      setStatus(wb, "Could not move the selected rows");
-      return;
-    }
-  }
-  settleChange(wb);
-  focusGrid();
 }
 
 export function insertFunction(wb: WorkbookState, name: string): void {

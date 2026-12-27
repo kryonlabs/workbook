@@ -47,9 +47,11 @@ export function copyCells(wb: WorkbookState): boolean {
   );
   const text = format(selectedRows(wb), Tab);
   if (!range || !wb.clipboard.write(text)) {
+    range?.release?.();
     setStatus(wb, "Cannot copy cell range");
     return false;
   }
+  wb.copied.range?.release?.();
   wb.copied = { range, sheet: wb.view.sheet, row: top, column: left, text };
   invalidate(wb);
   return true;
@@ -110,5 +112,6 @@ export function pasteCells(wb: WorkbookState): void {
 }
 
 export function forgetCopiedCells(wb: WorkbookState): void {
+  wb.copied.range?.release?.();
   wb.copied = freshCopied();
 }

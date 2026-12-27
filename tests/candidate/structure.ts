@@ -1,3 +1,4 @@
+import { rangeChecks } from "./ranges";
 import { connectGuest } from "./guest";
 if (connectGuest(() => undefined).open() !== undefined) throw new Error("Disconnected guest");
 import "./legacy";
@@ -89,5 +90,6 @@ finish();
 chartChecks();
 noticeChecks();
 excelChecks();
+rangeChecks();
 print("XLSX editor replacement and refusal passed");
 print("end");

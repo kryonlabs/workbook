@@ -178,8 +178,9 @@ export type EditorSnapshot = Snapshot & {
 };
 
 // The editor and the guest protocol use the same subset of both engines.
-// The host owns the current clipboard range. A new copy invalidates its token.
+// Native range handles and host tokens need releasing after the last paste.
 export interface EditorRange {
+  release?: () => void;
   rows: () => number;
   columns: () => number;
 }

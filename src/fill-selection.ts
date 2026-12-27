@@ -43,30 +43,34 @@ export function fillSelection(wb: WorkbookState): void {
     selection.row,
     selection.column
   );
-  if (!source || (!wb.edit.recorded && !recordChange(wb))) {
-    setStatus(wb, "Could not prepare the selected range");
-    return;
-  }
-  endEdit(wb);
-  // The step now represents a range edit, even when its first cell stayed
-  // unchanged. Finishing the single-cell edit must not discard that step.
-  wb.edit.recorded = false;
-  for (let row = top; row <= bottom; row++) {
-    for (let column = left; column <= right; column++) {
-      if (row === selection.row && column === selection.column) {
-        continue;
-      }
-      if (!book.pasteRange(sheet, row, column, source)) {
-        const previous = wb.undo[wb.undo.length - 1];
-        book.restore(previous.snapshot);
-        releaseStep(previous);
-        wb.undo = withoutLast(wb.undo);
-        settleChange(wb);
-        setStatus(wb, "Could not fill the selected cells");
-        return;
+  try {
+    if (!source || (!wb.edit.recorded && !recordChange(wb))) {
+      setStatus(wb, "Could not prepare the selected range");
+      return;
+    }
+    endEdit(wb);
+    // The step now represents a range edit, even when its first cell stayed
+    // unchanged. Finishing the single-cell edit must not discard that step.
+    wb.edit.recorded = false;
+    for (let row = top; row <= bottom; row++) {
+      for (let column = left; column <= right; column++) {
+        if (row === selection.row && column === selection.column) {
+          continue;
+        }
+        if (!book.pasteRange(sheet, row, column, source)) {
+          const previous = wb.undo[wb.undo.length - 1];
+          book.restore(previous.snapshot);
+          releaseStep(previous);
+          wb.undo = withoutLast(wb.undo);
+          settleChange(wb);
+          setStatus(wb, "Could not fill the selected cells");
+          return;
+        }
       }
     }
+    settleChange(wb);
+    focusGrid();
+  } finally {
+    source?.release?.();
   }
-  settleChange(wb);
-  focusGrid();
 }
