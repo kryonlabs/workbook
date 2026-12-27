@@ -96,7 +96,11 @@ Spreadsheet and a private synthetic XLSX file. The first process edits A1 and
 saves. The second must find A1 doubled to 642 in A2, the same result on Totals
 and literal text beginning with `=` in B1. The harness refuses to replace an
 existing file. Both launches also verify the four edited files and a separate
-confirmed pivot XLSX export with a second source edit after reopening. The
+confirmed pivot XLSX export with a second source edit after reopening. They
+also open a cached result for an unknown function, edit an unrelated cell,
+save to Gnumeric and invalidate both the cached and dependent values by
+changing the input. This also exercises binary search, delimiter functions,
+number formatting and host isolation after a process restart. The
 second Linux launch also opens the GTK chooser, cancels both dialogs, edits a
 synthetic JSON document and exports the changed copy to a private destination.
 The test compares all saved fields and checks the original is unchanged. The

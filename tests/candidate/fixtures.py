@@ -42,3 +42,17 @@ import hostile
 with zipfile.ZipFile('build/rule-with-areas.xlsx', 'w', compression=zipfile.ZIP_DEFLATED) as package:
     for name, content in hostile.XLSX['rule-with-areas'].items():
         package.writestr(name, content)
+
+# Tiny synthetic unsupported-function and dependent-value fixture.
+cache = (Path(pivots.__file__).parent / 'cases/kept.xlsx').read_bytes()
+if hashlib.sha256(cache).hexdigest() != '6a4bfcc03519992e89ab1637b9ea490e10483824b7df38de01422b06a4f16075':
+    raise ValueError('Unexpected cached workbook')
+# PDURATION now calculates. Use a deliberately unknown function so that 77
+# can only have come from the file, then invalidate it by changing A1.
+with zipfile.ZipFile(io.BytesIO(cache)) as source, io.BytesIO() as out:
+    with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED) as package:
+        for item in source.namelist():
+            data = source.read(item).replace(b'PDURATION(0.025,A1,A2)*0+77', b'SYNTHETICMISSING(A1)')
+            package.writestr(zipfile.ZipInfo(item), data, zipfile.ZIP_DEFLATED)
+    with Path('build/fixtures.ts').open('a') as module:
+        module.write(f'export const cached = {list(out.getvalue())};\n')

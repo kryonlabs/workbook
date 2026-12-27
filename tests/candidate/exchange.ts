@@ -2,7 +2,7 @@ import { parseJson } from "ziran";
 import { openWorkbook, type Workbook } from "ziran/spreadsheet/workbook";
 import { encodeUtf8, decodeUtf8 } from "ziran/text/utf8";
 import { openLegacyJson, legacyJson } from "../../src/candidate/legacy";
-import { android, browser, linux, old } from "./build/fixtures";
+import { android, browser, cached, linux, old } from "./build/fixtures";
 
 function check(ok: boolean, label: string) {
   if (!ok) throw new Error("Saved workbook mismatch in " + label);
@@ -111,6 +111,44 @@ export function exchangeLegacy(
     verify(saved, name);
     saved.free();
   }
+  // Check the same results across process boundaries, including 32-bit hosts.
+  const path = "cached.gnumeric";
+  const cases = [
+    ['=XLOOKUP(3,{1;3;5},{2;4;6},1/0,0,2)', "4"],
+    ['=XMATCH(3,{5;3;1},0,-2)', "2"],
+    ['=INDEX(TEXTSPLIT("a,b;c",",",";"),2,1)', "c"],
+    ['=TEXTAFTER("a:b:c",":",-1)', "c"],
+    ['=TEXTBEFORE("a:b:c",":",2)', "a:b"],
+    ['=TEXT(NORM.DIST(1,0,1,TRUE),"0.00000000")', "0.84134475"],
+    ['=GETENV("HOME")', "#N/A"],
+    ['=ATL_LAST("room")', "#N/A"]
+  ];
+  if (fresh) {
+    const book = openWorkbook(cached, "kept.xlsx");
+    check(book.cellDisplay(0, 1, 1) === "77", "cached original");
+    for (let i = 0; i < cases.length; i++) {
+      check(book.setCell(0, 9, i, cases[i][0]), cases[i][0]);
+    }
+    book.evaluateChanged(0);
+    check(book.cellDisplay(0, 1, 1) === "77", "unrelated calculation");
+    const data = book.fileBytes(path)!;
+    const bytes: number[] = [];
+    for (let i = 0; i < data.length; i++) bytes.push(data[i]);
+    write(path, bytes);
+    book.free();
+  }
+  const saved = openWorkbook(read(path), path);
+  check(saved.cellDisplay(0, 1, 1) === "77", "cached result on reopen");
+  check(saved.setCell(0, 0, 0, "13"), "cached input edit");
+  saved.evaluateChanged(0);
+  check(saved.cellDisplay(0, 1, 1) === "#NAME?" &&
+    saved.cellDisplay(0, 1, 2) === "#NAME?", "dependent results " + saved.cellDisplay(0, 1, 1) + " and " + saved.cellDisplay(0, 1, 2));
+  saved.evaluate();
+  for (let i = 0; i < cases.length; i++) {
+    const actual = saved.cellDisplay(0, 9, i);
+    check(actual === cases[i][1], cases[i][0] + " gave " + actual);
+  }
+  saved.free();
 }
 
 import { pivot } from "./build/fixtures";
