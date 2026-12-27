@@ -5,4 +5,5 @@ export WORKBOOK_SAMPLES=${1:?Pass the absolute path to the Workbook sample direc
 node browser-cells.mjs
 output=$(mktemp -d "${TMPDIR:-/tmp}/workbook.XXXXXXXX")
 trap 'rm -rf -- "$output"' EXIT
+python3 candidate/cached_fixture.py "$output/kept.xlsx"
 TMPDIR=$output ../../../ziran/ziran run .

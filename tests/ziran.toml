@@ -7,10 +7,10 @@ api = 1
 structure = "structure.ts"
 
 [dependencies]
-"ziran/spreadsheet" = "5d12c78b64de5ebb2bcae9b78d5562746c9de8b9"
+"ziran/spreadsheet" = "3e1d6b44c94e49e9ed531b6e2fdad7e1b0779e01"
 "ziran/process" = "851a322b1784ee21dd57593b5a50558dec868330"
-"ziran/formula" = "b3ee189bf70190ebb082c296445762baaeecc85a"
-"ziran/gnumeric" = "209ff339e2d4314153f90c68158567a480ee8c32"
+"ziran/formula" = "ca2c6af4691026ba45171356072641a5015c6fb8"
+"ziran/gnumeric" = "5aac0d137bd4bba2b943a90f06c2f652a92f2c15"
 
 [sources]
 "ziran/process" = "../../../ziran/modules/process"

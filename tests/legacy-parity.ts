@@ -120,11 +120,12 @@ export function legacyParity(samples: string, output: string, portable: boolean)
   exchange(tool, output + "/werkzeug-edited.gnumeric", portable, "250hello", checkWerkzeug);
 }
 
-// The JSON samples contain formulas but no serialized results. Use the engine's
-// XLSX fixture to distinguish a saved result from a fresh calculation.
+// The JSON samples contain formulas but no serialized results. Use an XLSX
+// fixture with an unknown formula to distinguish a saved result from a fresh calculation.
 export function cachedResults(path: string, output: string): void {
   let book = load(path, true);
   equal("saved B2", book.cellDisplay(0, 1, 1), "77");
+  equal("saved dependent C2", book.cellDisplay(0, 1, 2), "154");
   if (!book.setCell(0, 8, 5, "1")) throw new Error("F9 edit failed");
   book.evaluateChanged(0);
   equal("unrelated edit", book.cellDisplay(0, 1, 1), "77");
@@ -132,11 +133,12 @@ export function cachedResults(path: string, output: string): void {
   save(book, saved);
   book = load(saved, true);
   equal("saved cache after reopen", book.cellDisplay(0, 1, 1), "77");
+  equal("saved dependent after reopen", book.cellDisplay(0, 1, 2), "154");
   equal("saved unrelated edit", book.cellText(0, 8, 5), "1");
   if (!book.setCell(0, 0, 0, "13")) throw new Error("A1 edit failed");
   book.evaluateChanged(0);
-  equal("invalidated B2", book.cellDisplay(0, 1, 1), "#UNSUPPORTED!");
-  equal("dependent C2", book.cellDisplay(0, 1, 2), "#UNSUPPORTED!");
+  equal("invalidated B2", book.cellDisplay(0, 1, 1), "#NAME?");
+  equal("dependent C2", book.cellDisplay(0, 1, 2), "#NAME?");
   const formulas = [
     '=TEXT(_xlfn.NORM.DIST(A12,0,1,TRUE),"0.00000000")',
     '=TEXT(_xlfn.T.TEST(A12:A14,B12:B14,2,1),"0.00000000")',
@@ -177,7 +179,8 @@ export function cachedResults(path: string, output: string): void {
   equal("reopened LET", book.cellDisplay(0, 9, 7), "7");
   equal("reopened FILTER sum", book.cellDisplay(0, 9, 8), "10");
   equal("reopened AGGREGATE", book.cellDisplay(0, 9, 9), "12");
-  equal("reopened invalidated cache", book.cellDisplay(0, 1, 1), "#UNSUPPORTED!");
+  equal("reopened invalidated cache", book.cellDisplay(0, 1, 1), "#NAME?");
+  equal("reopened invalidated dependent", book.cellDisplay(0, 1, 2), "#NAME?");
   equal("unknown function", book.cellDisplay(0, 8, 1), "#NAME?");
   book.free();
 }

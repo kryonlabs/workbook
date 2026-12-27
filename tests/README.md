@@ -7,7 +7,7 @@ inputs such as divisors and lookup keys retain a visible `#REF!` error.
 The tests cover absolute markers, other sheets, nested calls and string literals.
 `structure-cases.ts` runs the same edits on the native and portable Gnumeric
 adapters and on the replacement Spreadsheet engine. The replacement has its
-own test entry point because it depends on a newer Formula revision. Its
+own test entry point so it can run without the native Gnumeric libraries. Its
 in-memory Gnumeric and ODS round trips check saved formulas, cross-sheet
 recalculation, a second deletion and undo.
 
@@ -34,11 +34,13 @@ Each engine reopens its own output. The other engine then edits and saves
 the same file, and the original engine checks the new formula and result
 along with the existing values and styles.
 
-The suite checks cached results separately with Spreadsheet's `tests/cases/kept.xlsx`.
-It saves to `.gnumeric` before and after invalidation and checks NORM.DIST, T.TEST,
+Both suites use `candidate/cached_fixture.py` to replace PDURATION in Spreadsheet's
+synthetic `tests/cases/kept.xlsx` with an unknown function. Only the saved cache
+can supply 77 until an edit changes the input and both results become `#NAME?`.
+The paired suite saves to `.gnumeric` before and after invalidation and checks NORM.DIST, T.TEST,
 LET, FILTER, AGGREGATE and all three regex functions after reopening. A second
 edit and reopen verify that the dependent calculations update. The suite distinguishes domain and sample
-size errors from unsupported functions and unknown names.
+size errors from unknown names.
 
 The Android sheet array and browser storage wrapper go through Workbook's
 editor with the candidate Spreadsheet calculator on Linux. This checks file
