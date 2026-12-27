@@ -1,3 +1,5 @@
+import { openWorkbook } from "ziran/spreadsheet/workbook";
+import { regionMap } from "./build/fixtures";
 import { cellContent } from "../../src/views/grid-cells";
 import { component, createRoot } from "ziran/react";
 import type { SheetChart, ChartSeries } from "ziran/spreadsheet/workbook";
@@ -108,9 +110,14 @@ for (const kind of ["histogram", "pareto", "funnel", "boxWhisker", "treemap", "s
     plots: [{ ...base, kind, binCount: 3, series: [kind === "treemap" || kind === "sunburst" ? tree : data] }],
   });
 }
+const atlas = openWorkbook(new Uint8Array(regionMap), "regions.xlsx");
+const map = atlas.chart(0, 0)?.plots[0];
+if (!map || map.kind !== "regionMap") throw new Error("Missing embedded region geometry");
+charts.push({ ...charts[0], left: 5, right: 395, top: 870, bottom: 1015, title: "", legend: "", axes: [], plots: [map] });
+atlas.free();
 const render = createRoot(
   component(() => (
-    <div style="position:relative;width:1280px;height:870px;background-color:#dbe4ed">
+    <div style="position:relative;width:1280px;height:1020px;background-color:#dbe4ed">
       <div style="position:absolute;left:1010px;top:288px;width:240px;height:24px">
         {cellContent({
           style: { dataBarRgba: 0xc63c33ff, dataBarStart: .4, dataBarEnd: 0, hideValue: true },
@@ -132,7 +139,7 @@ const render = createRoot(
   )),
 );
 export default (
-  <window title="Workbook chart acceptance" w={1280} h={870}>
+  <window title="Workbook chart acceptance" w={1280} h={1020}>
     {render()}
   </window>
 );

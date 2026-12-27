@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Show Excel waterfall subtotals, cached chart values, histogram limits, grouped charts, custom rating icons and data bars. Block unsafe Excel saves and keep edits open.
+- Show Excel waterfall subtotals, cached chart values, histogram limits, grouped charts, cached region maps, custom rating icons and data bars. Block unsafe Excel saves and keep edits open.
 - Browser drafts survive reloads and ask before replacement. The File menu supports CSV export.
 - Reduce undo allocations and preserve undo and redo when a row, column or formatting change fails.
 

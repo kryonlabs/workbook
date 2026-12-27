@@ -5,6 +5,7 @@ ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-screen.tsx --target zx -o build
 $sdk/ziran build build/chart-screen.zx --target native -o build/chart-screen
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py
 
+python3 fixtures.py
 ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-special.tsx --target zx -o build/chart-special.zx
 $sdk/ziran build build/chart-special.zx --target native -o build/chart-special
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py --special
@@ -68,7 +69,10 @@ finally:
 # relying on exact glyph outlines or a stored reference bitmap.
 image = Image.open(f'build/{entry}.png').convert('RGB')
 if entry == "chart-special":
-    assert image.size == (1280, 870)
+    assert image.size == (1280, 1020)
+    # Synthetic adjacent countries have values 7, -3 and 2.
+    colors = [image.getpixel((x, 930)) for x in (75, 200, 325)]
+    assert colors == [(22, 78, 128), (204, 232, 239), (80, 168, 197)], colors
     assert image.getpixel((1083, 200)) == (22, 105, 156)
     assert image.getpixel((1126, 60)) == (197, 83, 40)
     assert image.getpixel((1177, 200)) == (114, 129, 149)
@@ -106,7 +110,7 @@ if entry == "chart-special":
     wire = list(image.crop((549, 665, 975, 835)).getdata())
     assert 500 < sum(max(p) < 190 for p in wire) < 5000
     assert not colored((549, 665, 975, 835))
-    print('HLC, OHLC, contours, projected surface, wireframe, seven ChartEx layouts, data bars and ratings passed')
+    print('HLC, OHLC, contours, projected surface, wireframe, eight ChartEx layouts, data bars and ratings passed')
     sys.exit(0)
 assert image.size == (1200, 900)
 if entry == "chart-grid":

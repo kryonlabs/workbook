@@ -1,10 +1,11 @@
+import { regionMap } from "./region-map";
 import type { ChartPlot, ChartSeries } from "ziran/spreadsheet/workbook";
 
 const palette = ["#16699c", "#c55328", "#218166", "#8056ae", "#bd8022", "#bd4270"];
 const ink = "#21394c";
 
 export function extendedPlot(kind: string) {
-  return ["funnel", "histogram", "pareto", "boxWhisker", "treemap", "sunburst"].includes(kind);
+  return ["funnel", "histogram", "pareto", "boxWhisker", "treemap", "sunburst", "regionMap"].includes(kind);
 }
 
 function numbers(values: (number | null)[]) {
@@ -141,6 +142,7 @@ export function hierarchy(row: ChartSeries) {
 }
 
 export function extendedLayer(plot: ChartPlot, width: number, height: number) {
+  if (plot.kind === "regionMap") return regionMap(plot, width, height);
   const nodes: JSX.Element[] = [];
   const rows = plot.series, row = rows[0];
   const w = width - 60, h = height - 44;
