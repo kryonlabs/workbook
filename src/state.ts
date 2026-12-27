@@ -86,6 +86,7 @@ export interface CopiedCells {
 }
 
 export interface UndoStep {
+  cells: number;
   snapshot: EditorSnapshot;
   selection: Selection;
 }

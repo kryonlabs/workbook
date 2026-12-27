@@ -15,6 +15,7 @@ From this folder, run both suites (the app's pkg-config setup applies).
 
     ../../../ziran/ziran install
     ../../../ziran/ziran run .
+    ../../../ziran/ziran run history.ts
     cd candidate
     python3 fixtures.py
     ../../../../ziran/ziran install

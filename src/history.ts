@@ -7,14 +7,6 @@ import type { EditorSnapshot, Selection, UndoStep, WorkbookState } from "./state
 const UndoLimit = 100;
 const UndoCellBudget = 2000000;
 
-function withoutFirst(steps: UndoStep[]): UndoStep[] {
-  const kept: UndoStep[] = [];
-  for (let index = 1; index < steps.length; index += 1) {
-    kept.push(steps[index]);
-  }
-  return kept;
-}
-
 export function withoutLast(steps: UndoStep[]): UndoStep[] {
   const kept: UndoStep[] = [];
   for (let index = 0; index + 1 < steps.length; index += 1) {
@@ -52,18 +44,7 @@ function releaseSteps(steps: UndoStep[]): void {
 }
 
 export function releaseStep(step: UndoStep): void {
-  const release = step.snapshot.release;
-  if (release !== undefined) {
-    release();
-  }
-}
-
-function cellsHeld(steps: UndoStep[]): number {
-  let cells = 0;
-  for (let index = 0; index < steps.length; index += 1) {
-    cells += steps[index].snapshot.cells();
-  }
-  return cells;
+  step.snapshot.release?.();
 }
 
 // Keeps the document as it is now so the next change can be undone.
@@ -78,18 +59,33 @@ export function pushUndo(wb: WorkbookState): boolean {
 
 // Commit a snapshot only after a fallible change succeeds.
 export function keepUndo(wb: WorkbookState, snapshot: EditorSnapshot): void {
-  releaseSteps(wb.redo);
-  wb.redo = [];
-  wb.undo.push({ snapshot, selection: copySelection(wb.selection) });
-  let cells = cellsHeld(wb.undo);
-  while (wb.undo.length > 1 && cells > UndoCellBudget) {
-    cells -= wb.undo[0].snapshot.cells();
-    releaseStep(wb.undo[0]);
-    wb.undo = withoutFirst(wb.undo);
+  if (wb.redo.length > 0) {
+    releaseSteps(wb.redo);
+    wb.redo = [];
   }
-  while (wb.undo.length > UndoLimit) {
-    releaseStep(wb.undo[0]);
-    wb.undo = withoutFirst(wb.undo);
+  // A snapshot is immutable. Read its native cell count once and keep the
+  // newest step even if that document alone exceeds the cell budget.
+  let cells = snapshot.cells();
+  const steps = wb.undo;
+  steps.push({ snapshot, cells, selection: copySelection(wb.selection) });
+  let first = steps.length - 1;
+  while (first > 0 && steps.length - first < UndoLimit) {
+    const next = steps[first - 1].cells;
+    if (cells + next > UndoCellBudget) {
+      break;
+    }
+    cells += next;
+    first -= 1;
+  }
+  if (first > 0) {
+    for (let index = 0; index < first; index += 1) {
+      releaseStep(steps[index]);
+    }
+    const kept: UndoStep[] = [];
+    for (let index = first; index < steps.length; index += 1) {
+      kept.push(steps[index]);
+    }
+    wb.undo = kept;
   }
 }
 

@@ -68,7 +68,11 @@ function travel(wb: WorkbookState, backwards: boolean): void {
     return;
   }
   const step = from[from.length - 1];
-  const kept = { snapshot: current, selection: copySelection(wb.selection) };
+  const kept = {
+    snapshot: current,
+    cells: current.cells(),
+    selection: copySelection(wb.selection)
+  };
   if (!book.restore(step.snapshot)) {
     current.release?.();
     setStatus(wb, "Could not restore the workbook");

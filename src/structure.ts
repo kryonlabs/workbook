@@ -1,7 +1,7 @@
 // Changes to the sheet's shape and look: inserting and deleting rows and
 // columns, hiding rows, cell formats and recalculation.
 
-import { recordChange, withoutLast } from "./history";
+import { finishEditStep, keepUndo } from "./history";
 import { rowHidden } from "./layout";
 import {
   bottomRow,
@@ -17,6 +17,28 @@ import { nextVisibleRow, revealSelection } from "./viewport";
 
 export type Lines = "rows" | "columns";
 export type LinePlace = "before" | "after" | "delete";
+
+// Reserve history before changing the document. A rejected operation must
+// leave both stacks intact and release its temporary host token.
+function changeSelection(
+  wb: WorkbookState,
+  change: () => boolean,
+  error: string
+): boolean {
+  finishEditStep(wb);
+  const snapshot = wb.book?.snapshot();
+  if (!snapshot) {
+    setStatus(wb, "Could not record undo; operation not applied");
+    return false;
+  }
+  if (!change()) {
+    snapshot.release?.();
+    setStatus(wb, error);
+    return false;
+  }
+  keepUndo(wb, snapshot);
+  return true;
+}
 
 // Inserts lines before or after the selection, or deletes the selected lines.
 // Whole selected rows or columns act together; otherwise one line changes.
@@ -40,18 +62,14 @@ export function editLines(wb: WorkbookState, lines: Lines, place: LinePlace): vo
   if (place === "after") {
     at += count;
   }
-  if (!recordChange(wb)) {
-    setStatus(wb, "Could not record undo; operation not applied");
-    return;
-  }
-  if (!book.editStructure(wb.view.sheet, at, count, rows, insert)) {
-    wb.undo = withoutLast(wb.undo);
-    setStatus(
-      wb,
-      insert
-        ? "Could not insert the selected rows or columns"
-        : "Could not delete the selected rows or columns"
-    );
+  const applied = changeSelection(
+    wb,
+    () => book.editStructure(wb.view.sheet, at, count, rows, insert),
+    insert
+      ? "Could not insert the selected rows or columns"
+      : "Could not delete the selected rows or columns"
+  );
+  if (!applied) {
     return;
   }
   if (rows) {
@@ -75,8 +93,12 @@ export function setRowsHidden(
   if (!book) {
     return;
   }
-  recordChange(wb);
-  if (!book.setRowsHidden(wb.view.sheet, first, last, hidden)) {
+  const applied = changeSelection(
+    wb,
+    () => book.setRowsHidden(wb.view.sheet, first, last, hidden),
+    "Could not change row visibility"
+  );
+  if (!applied) {
     return;
   }
   settleChange(wb);
@@ -103,12 +125,14 @@ export function formatSelection(wb: WorkbookState, format: number): void {
   const left = wb.selection.axis === "rows" ? 0 : leftColumn(wb);
   const bottom = Math.max(0, bottomRow(wb));
   const right = Math.max(0, rightColumn(wb));
-  recordChange(wb);
-  if (book.formatRange(wb.view.sheet, top, left, bottom, right, format)) {
+  const applied = changeSelection(
+    wb,
+    () => book.formatRange(wb.view.sheet, top, left, bottom, right, format),
+    "Formatting is unavailable for this document"
+  );
+  if (applied) {
     settleChange(wb);
-    return;
   }
-  setStatus(wb, "Formatting is unavailable for this document");
 }
 
 export function recalculate(wb: WorkbookState): void {

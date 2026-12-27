@@ -10,7 +10,7 @@ structure = "structure.ts"
 "ziran/spreadsheet" = "3e1d6b44c94e49e9ed531b6e2fdad7e1b0779e01"
 "ziran/process" = "851a322b1784ee21dd57593b5a50558dec868330"
 "ziran/formula" = "ca2c6af4691026ba45171356072641a5015c6fb8"
-"ziran/gnumeric" = "5aac0d137bd4bba2b943a90f06c2f652a92f2c15"
+"ziran/gnumeric" = "161fabf72509a8b3af89bbf1d55b17559c396070"
 
 [sources]
 "ziran/process" = "../../../ziran/modules/process"
