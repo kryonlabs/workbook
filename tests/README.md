@@ -5,11 +5,9 @@ ranges. Deleted terms in addition and subtraction become zero. Text joins use
 empty text. Aggregates such as AVERAGE omit deleted observations, while required
 inputs such as divisors and lookup keys retain a visible `#REF!` error.
 The tests cover absolute markers, other sheets, nested calls and string literals.
-`structure-cases.ts` runs the same edits on the native and portable Gnumeric
-adapters and on the replacement Spreadsheet engine. The replacement has its
-own test entry point so it can run without the native Gnumeric libraries. Its
-in-memory Gnumeric and ODS round trips check saved formulas, cross-sheet
-recalculation, a second deletion and undo.
+`structure-cases.ts` runs the same edits directly on Spreadsheet and through
+Workbook’s editor. The in-memory Gnumeric and ODS round trips check saved
+formulas, cross-sheet recalculation, a second deletion and undo.
 
 From this folder, run both suites (the app's pkg-config setup applies).
 
@@ -24,32 +22,35 @@ From this folder, run both suites (the app's pkg-config setup applies).
 
 ## Saved workbook checks
 
-From this folder, pass the directory containing the four legacy samples.
+The four synthetic reference workbooks live under `samples/gnumeric/`.
+To regenerate them from the original synthetic fixtures, run from `tests`.
 
-    ./run.sh "$HOME/plans/reference/workbook-engine/samples"
+    export WORKBOOK_SAMPLES="$HOME/plans/reference/workbook-engine/samples"
+    export WORKBOOK_OUTPUT="$WORKBOOK_SAMPLES/gnumeric"
+    mkdir -p "$WORKBOOK_OUTPUT"
+    ../../../ziran/ziran run convert-samples.ts
+    ./run.sh "$WORKBOOK_SAMPLES"
 
-The runner creates a private temporary output directory. It tests both
-`.gnumeric` files through the native adapter and the portable Spreadsheet
-module, including the repeated formulas and the text beginning with `=`.
-Each engine reopens its own output. The other engine then edits and saves
-the same file, and the original engine checks the new formula and result
-along with the existing values and styles.
+The converter opens only the four named inputs. It checks cell text and
+calculated displays after reopening each output. It leaves the original
+fixtures in place. The test runner uses a private temporary directory for edits.
+It checks Linux and Werkzeug formulas, styles and literal text beginning with
+`=` through two saves. A separate synthetic Geld portfolio starts as ODS and
+checks that a price edit on Holdings updates the total in the Gnumeric file.
+No test opens the user's portfolio or requests live rates.
 
 Both suites use `candidate/cached_fixture.py` to replace PDURATION in Spreadsheet's
 synthetic `tests/cases/kept.xlsx` with an unknown function. Only the saved cache
 can supply 77 until an edit changes the input and both results become `#NAME?`.
-The paired suite saves to `.gnumeric` before and after invalidation and checks NORM.DIST, T.TEST,
+The writer refuses Gnumeric export while preserving this result would require
+private XML. After invalidation the suite saves and checks NORM.DIST, T.TEST,
 LET, FILTER, AGGREGATE and all three regex functions after reopening. A second
 edit and reopen verify that the dependent calculations update. The suite distinguishes domain and sample
 size errors from unknown names.
 
-The Android sheet array and browser storage wrapper go through Workbook's
-editor with the candidate Spreadsheet calculator on Linux. This checks file
-contents and editing behavior. Browser storage and phone integration still
-need their own host tests.
-
-Run `node browser-cells.mjs` here to check how browser import and export
-distinguish literal text from formulas, including B6 in the Linux fixture.
+Inline synthetic Android and browser drafts exercise the old JSON reader.
+The editor saves those drafts as `.gnumeric`. Run `node browser-cells.mjs`
+to check access to old browser storage, including denied access.
 
 ## Candidate chart data
 
@@ -59,12 +60,11 @@ line-only overlays and a centered least-squares trend with
 missing observations, large coordinates and a degenerate x axis. Run it with
 the candidate suite above. From the repository root, check the SDK types with
 `../../ziran/node_modules/.bin/tsc -p tests/candidate`. These checks cover
-chart data preparation. Rendering in the editor remains on hold.
+chart data preparation. Use the graphical checks below for the editor.
 
 `candidate/notices.ts` checks a single unsupported-function notification per
 opened workbook and the confirmation decision before replacing Excel files.
-The candidate adapter supplies messages to the caller. The production dialogs
-and engine remain unchanged.
+The adapter supplies messages to the caller.
 
 ## Candidate editor acceptance
 
@@ -89,10 +89,11 @@ From `tests/candidate`, build one image and exercise it on ZX and Chromium.
 ## Private graphical acceptance
 
 Run `python3 fixtures.py` from `tests/candidate` before compiling or type checking.
-It checks the four synthetic sample hashes and creates the shared pivot case in
-`build/fixtures.ts`. The candidate reads both JSON shapes, compares every saved
-field after editing C2, converts both Gnumeric files through JSON, and checks
-sparse edits, hidden axes, a styled blank, merged cells and invalid inputs.
+It verifies the four Gnumeric sample hashes, rejects false version metadata
+and private XML, and creates the shared pivot fixture in `build/fixtures.ts`.
+The four files cover sparse cells, formulas, hidden rows, sheet colors,
+number formats and literal text. Separate conversion tests cover styled
+blanks, merged cells and invalid draft inputs.
 
 From `tests/candidate`, compile `screen.tsx` once. It mounts WorkbookView with
 Spreadsheet and a private synthetic XLSX file. The first process edits A1 and
@@ -100,15 +101,14 @@ saves. The second must find A1 doubled to 642 in A2, the same result on Totals
 and literal text beginning with `=` in B1. The harness refuses to replace an
 existing file. Both launches also verify the four edited files and a separate
 confirmed pivot XLSX export with a second source edit after reopening. They
-also open a cached result for an unknown function, edit an unrelated cell,
-save to Gnumeric and invalidate both the cached and dependent values by
-changing the input. This also exercises binary search, delimiter functions,
-number formatting and host isolation after a process restart. The
-installed Gnumeric converter (`ssconvert`) recalculates both private Linux saves
-and inserts a formula in A8. The second Linux launch checks that formula and
-its result in both returned files. It also opens the GTK chooser, cancels both dialogs, edits a
-synthetic JSON document and exports the changed copy to a private destination.
-The test compares all saved fields and checks the original is unchanged. The
+also check that an unrelated edit keeps a cached result for an unknown
+function. After editing the input they save to Gnumeric and verify that the
+invalidated results stay invalid after a restart. These checks also exercise
+binary search, delimiter functions, number formatting and host isolation.
+On Linux `ssconvert` edits A8 in all four private saves. The second launch
+checks the returned formulas, values and formatting. GTK and Chromium open
+the converted Werkzeug file through the chooser and export a changed copy.
+The GTK test checks cancellation and verifies the original is unchanged. The
 candidate uses the system chooser for every export. A browser download keeps
 edits pending because it cannot report a successful write. The Chromium test
 disables FileSystemAccessLocal to exercise this branch and checks the bytes
@@ -121,6 +121,8 @@ For the quick Linux run, supply libcurl through pkg-config, prepare the private
 cache and use `screen.py --zx` before building the native executable.
 
     sdk=../../../../ziran
+    export LC_ALL=C.UTF-8
+    export PKG_CONFIG_PATH=$("$sdk/tools/native-env" --print-pkg-config-path)
     ZIRAN_DISTRIBUTION=direct "$sdk/ziran" build screen.tsx --target zx -o build/screen.zx
     XDG_CACHE_HOME="$PWD/build/test-cache" "$sdk/ziran" install
     env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 "$sdk/tools/private-app" python3 screen.py --zx
