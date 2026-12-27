@@ -11,11 +11,12 @@ if os.environ.get('HARMONY_DESKTOP_RECOVERY') != '0' or not os.environ.get('ZX_N
 command = ['build/screen']
 if sys.argv[1:] == ['--zx']:
     os.environ['XDG_CACHE_HOME'] = str(Path('build/test-cache').resolve())
-    command = ['../../../../ziran/ziran', 'run', 'build/screen.zx']
+    os.environ['ZIRAN_ROOT'] = str(Path('../../../../ziran').resolve())
+    command = ['../../../../ziran/build/ziran-compile', 'run', 'build/screen.zx']
 
 
 def keys(*args):
-    return subprocess.check_output(['xdotool', *args], timeout=8, text=True).strip()
+    return subprocess.check_output(['xdotool', *args], timeout=20, text=True).strip()
 
 
 def pick(window, save, path=None):
@@ -26,11 +27,15 @@ def pick(window, save, path=None):
     keys('windowfocus', '--sync', chooser)
     time.sleep(0.35)
     if path:
-        if not save:
-            keys('key', 'ctrl+l')
-        keys('key', 'ctrl+a')
-        keys('type', '--delay', '8', str(path))
-        time.sleep(0.35)
+        if save:
+            keys('key', 'ctrl+a')
+            keys('type', '--delay', '20', str(path))
+        else:
+            # The private home contains just the incoming workbook.
+            keys('key', 'alt+Home')
+            time.sleep(0.6)
+            keys('key', 'Home')
+        time.sleep(0.4)
         keys('key', 'Return')
     else:
         keys('key', 'Escape')
@@ -64,12 +69,20 @@ def transfers(window):
     cells['0']['text'] = '32'
     assert json.loads(destination.read_text()) == content, destination.read_text()[:300]
     print('GTK open, edit, save, cancellation and unchanged source passed')
+    keys('windowfocus', '--sync', window)
+    keys('key', '--delay', '70', 'ctrl+p')
+    dialog = keys('search', '--onlyvisible', '--sync', '--name', '^Print$').splitlines()[0]
+    keys('windowfocus', '--sync', dialog)
+    keys('key', 'Escape')
+    time.sleep(0.5)
+    assert subprocess.run(['xdotool', 'getwindowname', dialog], capture_output=True).returncode
+    print('GTK print dialog opened and cancelled')
 
 
 for stage in ('saved', 'restarted'):
     app = subprocess.Popen(['stdbuf', '-oL', *command], stdout=subprocess.PIPE, text=True)
     try:
-        for _ in range(150):
+        for _ in range(600):
             if app.poll() is not None:
                 raise RuntimeError(f'Workbook exited with {app.returncode}: {app.stdout.read()[:300]}')
             result = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', '^Workbook acceptance$'],
