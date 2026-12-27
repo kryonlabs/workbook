@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The test editor reopens saved Android and browser workbooks and exports supported Excel pivot edits.
+- The test editor opens Android and browser workbooks through the system picker and exports supported Excel pivot edits.
 - Preserve booleans and literal text beginning with an equals sign or apostrophe when opening and exporting .gnumeric files in the browser.
 - Open saved browser workbooks with partial cell styles or tab colors without crashing.
 - Editing text that starts with an equals sign no longer adds an extra apostrophe.

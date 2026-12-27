@@ -36,20 +36,34 @@ export function documentNotices(
   book: Pick<Workbook, "unsupportedFunctions" | "importOmissions">
 ) {
   let shown = false;
+  function allowExport(target: string, toast: (text: string) => void): boolean {
+    if (!target.toLowerCase().endsWith(".xlsx")) return true;
+    const skipped = book.importOmissions().map(omissionName);
+    if (skipped.length) {
+      toast(
+        "Workbook couldn’t import " +
+          skipped.join(", ") +
+          ". The original Excel file is unchanged."
+      );
+      return false;
+    }
+    return true;
+  }
   return {
+    allowExport,
     onOpen(toast: (text: string) => void): void {
       if (shown) return;
       shown = true;
       const names = book.unsupportedFunctions();
       if (names.length) toast("Workbook can’t calculate " + names.join(", ") + ".");
     },
-    allowReplace(target: string, confirm: (text: string) => boolean, toast: (text: string) => void): boolean {
+    allowReplace(
+      target: string,
+      confirm: (text: string) => boolean,
+      toast: (text: string) => void
+    ): boolean {
+      if (!allowExport(target, toast)) return false;
       if (!target.toLowerCase().endsWith(".xlsx")) return true;
-      const skipped = book.importOmissions().map(omissionName);
-      if (skipped.length) {
-        toast("Workbook couldn’t import " + skipped.join(", ") + ". The original Excel file is unchanged.");
-        return false;
-      }
       return confirm("Replace the original Excel file?");
     }
   };

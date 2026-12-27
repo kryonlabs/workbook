@@ -19,6 +19,7 @@ From this folder, run both suites (the app's pkg-config setup applies).
     python3 fixtures.py
     ../../../../ziran/ziran update
     ../../../../ziran/ziran run .
+    ../../../../ziran/ziran run transfer.ts
 
 ## Saved workbook checks
 
@@ -95,10 +96,20 @@ Spreadsheet and a private synthetic XLSX file. The first process edits A1 and
 saves. The second must find A1 doubled to 642 in A2, the same result on Totals
 and literal text beginning with `=` in B1. The harness refuses to replace an
 existing file. Both launches also verify the four edited files and a separate
-confirmed pivot XLSX export with a second source edit after reopening.
+confirmed pivot XLSX export with a second source edit after reopening. The
+second Linux launch also opens the GTK chooser, cancels both dialogs, edits a
+synthetic JSON document and exports the changed copy to a private destination.
+The test compares all saved fields and checks the original is unchanged. The
+candidate uses the system chooser for every export. A browser download keeps
+edits pending because it cannot report a successful write.
+
+For the quick Linux run, supply libcurl through pkg-config, prepare the private
+cache and use `screen.py --zx` before building the native executable.
 
     sdk=../../../../ziran
     ZIRAN_DISTRIBUTION=direct "$sdk/ziran" build screen.tsx --target zx -o build/screen.zx
+    XDG_CACHE_HOME="$PWD/build/test-cache" "$sdk/ziran" install
+    env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 "$sdk/tools/private-app" python3 screen.py --zx
     "$sdk/ziran" build build/screen.zx --target native -o build/screen
     env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 "$sdk/tools/private-app" python3 screen.py
     "$sdk/ziran" build build/screen.zx --target web -o build/web/screen

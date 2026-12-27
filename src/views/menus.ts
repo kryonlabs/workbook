@@ -43,6 +43,7 @@ export interface Menu {
 export interface Host {
   frame: () => boolean;
   pickDocument: (saveAs: boolean) => void;
+  saveAsOnly?: boolean;
   newDocument?: () => void;
   print?: (preview?: boolean) => void;
   notify?: (message: string) => void;
@@ -51,7 +52,7 @@ export interface Host {
 }
 
 export function saveCurrent(wb: WorkbookState, host: Host): void {
-  if (!wb.path || wb.saving.loadFailed) {
+  if (host.saveAsOnly || !wb.path || wb.saving.loadFailed) {
     host.pickDocument(true);
   } else if (saveDocument(wb, true)) {
     host.notify?.("Saved " + fileName(wb.path));

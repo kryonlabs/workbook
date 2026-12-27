@@ -1,3 +1,4 @@
+import { transferHost } from "../../src/candidate/transfer";
 import { exchangeLegacy, exchangePivot } from "./exchange";
 // Isolated device acceptance. Only the private test library and synthetic cells
 // are used. The second process must read the bytes the first process committed.
@@ -79,8 +80,7 @@ if (saved.cellText(0, 1, 0) !== "=A1*2" || saved.cellValue(0, 1, 0) !== 642 ||
     saved.cellValue(0, 0, 1) !== "=literal" || saved.cellValue(1, 0, 0) !== 642) {
   throw new Error("Candidate restart lost cells");
 }
-adoptDocument(wb, candidateDocument(saved, fail, () => false, write), path, false);
-const host = { frame: () => false, pickDocument: () => fail("No external file access") };
+const host = transferHost(wb, saved, path);
 print(fresh ? "Workbook XLSX saved 642" : "Workbook XLSX restarted 642");
 export default (
   <window title="Workbook acceptance" w={960} h={640}>

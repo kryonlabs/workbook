@@ -1,12 +1,73 @@
 """Run inside Ziran tools/private-app only. Keep both launches in one private home."""
+import json
+from pathlib import Path
+import sys
 import os
 import subprocess
 import time
 
 if os.environ.get('HARMONY_DESKTOP_RECOVERY') != '0' or not os.environ.get('ZX_NAMESPACE_ROOT'):
     raise SystemExit('Use tools/private-app')
+command = ['build/screen']
+if sys.argv[1:] == ['--zx']:
+    os.environ['XDG_CACHE_HOME'] = str(Path('build/test-cache').resolve())
+    command = ['../../../../ziran/ziran', 'run', 'build/screen.zx']
+
+
+def keys(*args):
+    return subprocess.check_output(['xdotool', *args], timeout=8, text=True).strip()
+
+
+def pick(window, save, path=None):
+    keys('windowfocus', '--sync', window)
+    keys('key', '--delay', '70', 'ctrl+s' if save else 'ctrl+o')
+    title = 'Save a copy' if save else 'Open workbook'
+    chooser = keys('search', '--onlyvisible', '--sync', '--name', '^' + title + '$').splitlines()[0]
+    keys('windowfocus', '--sync', chooser)
+    time.sleep(0.35)
+    if path:
+        if not save:
+            keys('key', 'ctrl+l')
+        keys('key', 'ctrl+a')
+        keys('type', '--delay', '8', str(path))
+        time.sleep(0.35)
+        keys('key', 'Return')
+    else:
+        keys('key', 'Escape')
+    for _ in range(80):
+        if subprocess.run(['xdotool', 'getwindowname', chooser], capture_output=True, timeout=2).returncode:
+            time.sleep(0.45)
+            return
+        time.sleep(0.1)
+    raise RuntimeError('Picker stayed open')
+
+
+def transfers(window):
+    source = Path.home() / 'incoming.json'
+    destination = Path.home() / 'chosen.json'
+    cells = {'0': {'row': 0, 'column': 0, 'text': '14'},
+             '1': {'row': 0, 'column': 1, 'text': '=A1*2'}}
+    content = [{'name': 'Käse', 'visible': True, 'hidden': {}, 'cells': cells}]
+    source.write_text(json.dumps(content))
+    pick(window, False)
+    pick(window, False, source)
+    keys('windowfocus', '--sync', window)
+    keys('key', '--delay', '80', '3', '2', 'Return')
+    pick(window, True)
+    assert not destination.exists()
+    pick(window, True, destination)
+    for _ in range(40):
+        if destination.exists():
+            break
+        time.sleep(0.1)
+    assert json.loads(source.read_text()) == content
+    cells['0']['text'] = '32'
+    assert json.loads(destination.read_text()) == content, destination.read_text()[:300]
+    print('GTK open, edit, save, cancellation and unchanged source passed')
+
+
 for stage in ('saved', 'restarted'):
-    app = subprocess.Popen(['stdbuf', '-oL', 'build/screen'], stdout=subprocess.PIPE, text=True)
+    app = subprocess.Popen(['stdbuf', '-oL', *command], stdout=subprocess.PIPE, text=True)
     try:
         for _ in range(150):
             if app.poll() is not None:
@@ -20,6 +81,8 @@ for stage in ('saved', 'restarted'):
             raise RuntimeError('Workbook window did not appear')
         time.sleep(1)
         subprocess.run(['import', '-window', result.stdout.splitlines()[0], f'build/{stage}.png'], check=True)
+        if stage == 'restarted':
+            transfers(result.stdout.splitlines()[0])
     finally:
         app.terminate()
         try:

@@ -3,6 +3,7 @@
   "include": [
     "charts.ts",
     "guest.ts",
+    "transfer.ts",
     "legacy.ts",
     "structure.ts",
     "screen.tsx",
