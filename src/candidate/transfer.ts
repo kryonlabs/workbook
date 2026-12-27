@@ -3,14 +3,12 @@ import { printableSheet } from "../printing";
 import { importFile, exportFile, poll, type TransferResult } from "ziran/files/transfer";
 import { workspace, type Workspace } from "ziran/files/workspace";
 import { openWorkbook, type Workbook } from "ziran/spreadsheet/workbook";
-import { decodeUtf8, encodeUtf8 } from "ziran/text/utf8";
 import { adoptDocument } from "../document";
 import { leaveEdit } from "../editing";
 import { setStatus, type WorkbookState } from "../state";
 import type { Host } from "../views/menus";
 import { candidateDocument } from "./document";
 import { gridCharts } from "./grid-charts";
-import { openLegacyJson, legacyJson } from "./legacy";
 import { documentNotices } from "./notices";
 
 // A system picker grants one transfer, never a reusable path. Only the provider
@@ -20,8 +18,7 @@ const mime: Record<string, string> = {
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   ods: "application/vnd.oasis.opendocument.spreadsheet",
   gnumeric: "application/x-gnumeric",
-  csv: "text/csv",
-  json: "application/json"
+  csv: "text/csv"
 };
 function extension(name: string) {
   const dot = name.lastIndexOf(".");
@@ -32,7 +29,7 @@ function extension(name: string) {
 }
 
 export function readTransfer(folder: Workspace, name: string): Workbook {
-  const ext = extension(name);
+  extension(name);
   const file = folder.open("incoming", maxBytes);
   try {
     const size = file.size();
@@ -41,11 +38,6 @@ export function readTransfer(folder: Workspace, name: string): Workbook {
       const chunk = file.read(at, Math.min(65536, size - at));
       if (!chunk.length) throw new Error("Short read");
       for (const b of chunk) bytes[at++] = b;
-    }
-    if (ext === "json") {
-      const text = decodeUtf8(Array.from(bytes));
-      if (!text) throw new Error("Invalid JSON encoding");
-      return openLegacyJson(text);
     }
     return openWorkbook(bytes, name);
   } finally {
@@ -56,7 +48,7 @@ export function readTransfer(folder: Workspace, name: string): Workbook {
 export function stageTransfer(folder: Workspace, book: Workbook, name: string) {
   const ext = extension(name);
   if (ext === "csv" && book.sheetCount() !== 1) throw new Error("Multiple sheets");
-  const bytes = ext === "json" ? encodeUtf8(legacyJson(book)) : book.fileBytes(name);
+  const bytes = book.fileBytes(name);
   if (!bytes || bytes.length > maxBytes) throw new Error("Cannot represent workbook");
   const file = folder.create("outgoing", maxBytes);
   try {
