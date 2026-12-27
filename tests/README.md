@@ -101,7 +101,12 @@ second Linux launch also opens the GTK chooser, cancels both dialogs, edits a
 synthetic JSON document and exports the changed copy to a private destination.
 The test compares all saved fields and checks the original is unchanged. The
 candidate uses the system chooser for every export. A browser download keeps
-edits pending because it cannot report a successful write.
+edits pending because it cannot report a successful write. The Chromium test
+disables FileSystemAccessLocal to exercise this branch and checks the bytes
+of the actual download and the recalculated cells in the print document.
+A third private Linux launch checks cancellation with an unsaved edit, then
+uses `pdftotext` as GTK's preview command to verify both cells in the PDF.
+No test sends a print job.
 
 For the quick Linux run, supply libcurl through pkg-config, prepare the private
 cache and use `screen.py --zx` before building the native executable.
@@ -117,7 +122,11 @@ cache and use `screen.py --zx` before building the native executable.
 
 The Moto script acquires the shared device lock, checks the APK identity,
 refuses an existing test package and removes its own debug install on exit.
-It verifies the private XLSX path and the result in each process log.
+It verifies the private XLSX path and the result in each process log. For the
+second launch it creates `test-dialogs` next to the private workbook. The test
+invokes the real Open, Save As and Print preview menu items. The script checks
+that each expected Android system activity has focus before sending Back.
+It never selects an existing file, saves to shared storage or prints.
 
-    ZIRAN_ANDROID_JOBS=2 ZIRAN_ANDROID_ABIS=armeabi-v7a ZIRAN_ANDROID_PACKAGE=xyz.waozi.workbook.candidate.test "$sdk/android/build.sh" build "$PWD/build/screen.zx"
+    ZIRAN_ANDROID_JOBS=1 ZIRAN_ANDROID_ABIS=armeabi-v7a ZIRAN_ANDROID_PACKAGE=xyz.waozi.workbook.candidate.test "$sdk/android/build.sh" build "$PWD/build/screen.zx"
     ./moto.sh

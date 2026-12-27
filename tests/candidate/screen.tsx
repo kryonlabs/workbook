@@ -1,3 +1,4 @@
+import { checkDialogs } from "./dialogs";
 import { transferHost } from "../../src/candidate/transfer";
 import { exchangeLegacy, exchangePivot } from "./exchange";
 // Isolated device acceptance. Only the private test library and synthetic cells
@@ -81,6 +82,7 @@ if (saved.cellText(0, 1, 0) !== "=A1*2" || saved.cellValue(0, 1, 0) !== 642 ||
   throw new Error("Candidate restart lost cells");
 }
 const host = transferHost(wb, saved, path);
+if (!fresh && files.list().some(file => file.name === "test-dialogs")) checkDialogs(wb, host);
 print(fresh ? "Workbook XLSX saved 642" : "Workbook XLSX restarted 642");
 export default (
   <window title="Workbook acceptance" w={960} h={640}>

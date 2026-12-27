@@ -1,4 +1,4 @@
-"""Run inside Ziran tools/private-app only. Keep both launches in one private home."""
+"""Run inside Ziran tools/private-app only. Keep all launches in one private home."""
 import json
 from pathlib import Path
 import sys
@@ -79,7 +79,32 @@ def transfers(window):
     print('GTK print dialog opened and cancelled')
 
 
-for stage in ('saved', 'restarted'):
+def preview():
+    for title in ('Open workbook', 'Save a copy'):
+        chooser = keys('search', '--onlyvisible', '--sync', '--name', '^' + title + '$').splitlines()[0]
+        keys('windowfocus', '--sync', chooser)
+        time.sleep(0.45)
+        keys('key', 'Escape')
+    for _ in range(80):
+        if output.exists() and '666' in output.read_text():
+            break
+        time.sleep(0.15)
+    assert '333' in output.read_text() and '666' in output.read_text()
+    print('GTK preview PDF contains the pending edit and recalculated total')
+
+
+for stage in ('saved', 'restarted', 'dialogs'):
+    if stage == 'dialogs':
+        paths = [path for key in ('ZX_NAMESPACE_ROOT', 'XDG_DATA_HOME')
+                 for path in Path(os.environ[key]).rglob('acceptance.xlsx')]
+        assert len(paths) == 1, paths
+        paths[0].with_name('test-dialogs').touch()
+        # Read the actual GTK preview PDF without submitting a print job.
+        output = Path.home() / 'preview.txt'
+        settings = Path(os.environ['XDG_CONFIG_HOME']) / 'gtk-3.0'
+        settings.mkdir(parents=True, exist_ok=True)
+        (settings / 'settings.ini').write_text(
+            f'[Settings]\ngtk-print-preview-command=pdftotext %f "{output}"\n')
     app = subprocess.Popen(['stdbuf', '-oL', *command], stdout=subprocess.PIPE, text=True)
     try:
         for _ in range(600):
@@ -94,6 +119,8 @@ for stage in ('saved', 'restarted'):
             raise RuntimeError('Workbook window did not appear')
         time.sleep(1)
         subprocess.run(['import', '-window', result.stdout.splitlines()[0], f'build/{stage}.png'], check=True)
+        if stage == 'dialogs':
+            preview()
         if stage == 'restarted':
             transfers(result.stdout.splitlines()[0])
     finally:
@@ -104,5 +131,8 @@ for stage in ('saved', 'restarted'):
             app.kill()
             text, _ = app.communicate()
     assert "Four legacy files and pivot verified" in text, text[:500]
-    assert f'Workbook XLSX {stage} 642' in text, text[:500]
+    if stage == 'dialogs':
+        assert 'Both file dialogs cancelled with edit pending' in text, text[:500]
+    else:
+        assert f'Workbook XLSX {stage} 642' in text, text[:500]
     print(text.strip())
