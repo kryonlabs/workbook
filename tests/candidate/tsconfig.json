@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.json",
   "include": [
     "charts.ts",
+    "guest.ts",
     "structure.ts",
     "screen.tsx",
     "notices.ts",
