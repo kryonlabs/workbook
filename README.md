@@ -2,7 +2,7 @@
 
 Workbook is the Kryon spreadsheet application, written in TypeScript for
 Ziran. It opens `.ods`, `.gnumeric` and `.csv` documents through the C
-`gnumeric` module, draws a scrolling grid with sheet tabs and charts, and
+`ziran/spreadsheet` module, draws a scrolling grid with sheet tabs and charts, and
 edits cells in place or through the formula bar. The formula bar and the
 in-cell editor always show a cell's full stored value: formulas as written
 and numbers at full precision, whatever the display format, so committing an
@@ -11,8 +11,8 @@ edit never rounds a number.
 ## Features
 
 - On Linux, use File → Open, drop a file or pass its path on the command
-  line. Changes to a named document save 500 ms after the last edit.
-  `cell copy-ods` compresses ODS files in the background. Ctrl+N creates a
+  line. Files opened by path autosave after 500 ms. The system picker
+  imports a copy and asks for a destination on save. Ctrl+N creates a
   blank workbook. Ctrl+S chooses a file for a new document. Ctrl+Shift+S
   saves a copy under a new name. Print preview and Ctrl+P use visible
   values in the active sheet, up to 100,000 cells.
@@ -73,16 +73,15 @@ fill, sheets, structure edits, charts, the grid layout and cell looks, the
 views under `src/views/`, pointer and keyboard input under `src/input/`, and
 the geld profile under `src/geld/`. Generic logic lives in C modules:
 formula references and number text in `formula`, delimited text in `csv`,
-documents in `gnumeric`. The browser view passes source text to
-`createCsvDocument` and sheet data to `createDocument`. The document imports
-CSV and formula operations directly. The view supplies calculation, display
-formatting and file saving through the browser host.
+documents in `spreadsheet`. The app and guest render chart series using
+`ziran/charts` and `ziran/react`. The CLI and desktop path writer stage an
+atomic replacement only after the complete document has been encoded.
 
 ## Building
 
 Build from `Projects/kryon/workbook` with the SDK module
 repositories under `Projects/ziran/modules/`. `ziran.toml` pins the source
-revisions used by the app, including the Gnumeric sheet operations. Run
+revisions used by the app, including Spreadsheet. Run
 
     ../../ziran/ziran install
     ../../ziran/ziran build .
@@ -91,42 +90,18 @@ The build writes `build/workbook.zx`, `build/cell.zx` and `build/guest.zx`.
 `ziran run build/workbook.zx -- [DOCUMENT]` starts the app and
 `ziran run build/cell.zx -- COMMAND ...` runs `cell`. The installed
 `workbook`, `cell` and `geld` commands are launchers for these two images;
-`geld` sets `WORKBOOK_PROFILE=geld`. ODS autosave runs `cell`, so it must be
-on `PATH`. The `gnumeric` module links `libspreadsheet-1.12` through
-pkg-config; see its README for the development files it needs.
+`geld` sets `WORKBOOK_PROFILE=geld`.
 
 ## Browser
 
-`src/browser.tsx` runs the same editor as the desktop window. It uses the
-portable `ziran/gnumeric/document` entry and compiles the existing built-in
-Workbook calculation engine into WebAssembly. No spreadsheet server is
-required. Use the Ziran checkout with Emscripten available and run from
-`../kryon/workbook`.
+Run `sh build-web.sh` to build `build/browser.zx` and the local web bundle
+under `build/web/`. No site is updated. `TMPDIR=/tmp node tests/web.mjs`
+checks the bundle with a synthetic browser profile.
 
-```sh
-../../ziran/ziran install
-sh build-web.sh
-```
-
-The build looks for `workbook__engine.c` and its headers in the checkout's
-`../harmony/harmony/native/linux/sessions` directory. Set `WORKBOOK_ENGINE_DIR`
-to use an existing engine source directory elsewhere. Serve all five files
-from `site-kryon/live/workbook/` together over HTTP. The page is `index.html`.
-The other four files are `index.js`, `index-native-module.mjs`, `index.wasm`
-and `index-web.zx`. The Kryon site embeds the directory at `#workbook`.
-
-The browser saves the current document to local storage. Ctrl+O and drag
-and drop import a local file. Ctrl+S saves in this browser. Ctrl+Shift+S
-lets you download a `.gnumeric` workbook or the first sheet's displayed
-values as `.csv`. Changes never overwrite the file you opened. Use Ctrl+V
-to paste external text. The toolbar can also paste Workbook's last copy.
-
-Browser imports cover Gnumeric v10 XML (plain or gzip), CSV and the data
-and formulas in ODS files with up to 8 MiB of ZIP data and 1 MiB of
-`content.xml`. Keep originals for documents with ODS formatting, complex
-Gnumeric styles, embedded charts, named expressions, array formulas or
-print settings. Browser export does not preserve all of those features.
-Use the native app for ODS output and the geld profile.
+The browser reads the original `kryon.workbook.v1` draft when no newer draft
+exists. It leaves that key unchanged. Edits save as `Workbook.gnumeric` in
+the origin’s private file library. Save As downloads a copy. The File menu
+can also export the first sheet’s displayed values as CSV.
 
 ## Embedding
 
@@ -134,7 +109,9 @@ Use the native app for ODS output and the geld profile.
 embeds `guest.zx` and provides the `workbook-document` service. Requests
 carry an operation, the active document ID and its arguments. The host
 owns the workbook, file imports and clipboard. The guest uses temporary
-tokens for undo snapshots, copied ranges and chart images.
+tokens for undo snapshots and copied ranges. The host returns `SheetChart`
+records for `chart(sheet, index)` and point coordinates for `chartBounds`.
+The guest uses `revision` to invalidate the plot after edits.
 
 Sheet commands return a boolean. The guest uses `addSheet(name)`,
 `renameSheet(index, name)`, `duplicateSheet(index, name)`, `moveSheet(index, to)`,

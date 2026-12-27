@@ -42,7 +42,8 @@ export interface Menu {
 // optional actions exist only where the host provides them.
 export interface Host {
   frame: () => boolean;
-  pickDocument: (saveAs: boolean) => void;
+  pickDocument: (saveAs: boolean, csv?: boolean) => void;
+  exportCsv?: () => void;
   saveAsOnly?: boolean;
   newDocument?: () => void;
   print?: (preview?: boolean) => void;
@@ -190,6 +191,7 @@ export function menuBar(wb: WorkbookState, host: Host): Menu[] {
           "Ctrl+S"
         ),
         item("Save As…", () => host.pickDocument(true), "Ctrl+Shift+S"),
+        ...(host.exportCsv ? [item("Export first sheet as CSV…", host.exportCsv)] : []),
         item("Print preview", () => host.print?.(true), "", !host.print),
         item(
           "Print",

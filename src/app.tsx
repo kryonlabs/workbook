@@ -83,6 +83,7 @@ const host: Host = {
     if (save || saveBeforeReplacing(wb)) picker.pickDocument(save);
   },
   print: picker.print,
+  exportCsv: picker.exportCsv,
   newDocument: (): void => {
     if (!saveBeforeReplacing(wb)) {
       return;

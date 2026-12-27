@@ -1,10 +1,9 @@
 # Workbook's own engine
 
-Workbook is getting a new calculation and document engine, written from public
-sources and released under BSD-3-Clause like the rest of the repository. It
-replaces the Gnumeric library on Linux and the older C engine on Android and
-the web. This page lists what Workbook offers today, where that code comes
-from and what the new engine covers.
+Workbook uses the BSD-3-Clause `ziran/spreadsheet` module for documents and
+`ziran/formula` for calculation. The desktop app, command line and browser
+share the same file codecs. The guest edits the host’s document through
+`workbook-document`. The inventory below describes the engines before migration.
 
 ## Rules for contributors
 
@@ -17,12 +16,17 @@ from and what the new engine covers.
 - Permissively licensed code needs its notice in a `NOTICE` file. There is none
   so far, because no outside code is used.
 
-## Testing the replacement engine
+## Verification and file compatibility
 
-The [candidate tests](../tests/README.md) use their own manifest and lock. They
-mount the same editor and guest client with `ziran/spreadsheet` and exercise
-private files on each host. Production still uses its existing engine. A candidate
-save never migrates a production library.
+The [tests](../tests/README.md) exercise the editor, guest client, charts and
+file transfers with synthetic data. Test libraries are separate from app data.
+The legacy reader accepts Android sheet arrays and browser draft envelopes.
+The file picker uses spreadsheet formats. A normal `.gnumeric` save writes
+standard gzip-compressed Gnumeric XML without claiming an application version.
+If a live pivot, unsupported cached result or another feature needs private XML,
+the writer refuses the conversion. Keep the edits open and the original intact.
+Use XLSX or ODS for supported live pivots. Check `importOmissions()` before
+Excel export and never replace an Excel source on a timer.
 
 Of the 653 original formula names, 651 have implementations in Formula.
 `ATL_LAST` needs an explicit host feed and `GETENV` is restricted. The candidate
@@ -30,20 +34,6 @@ returns `#N/A` for both without host data. DDE is outside that inventory and sta
 unsupported. A count of implemented names does not guarantee identical results
 for every argument. Compare synthetic inputs with the installed program and run
 the formula and document suites in their respective modules.
-
-For JSON exchange, save the edited input and any unchanged original style
-fields. A flattened list of displayed values loses formulas and references.
-The writer checks the sparse layout and refuses features the old format cannot
-represent, such as pivot tables, array formulas or defined ranges. The Linux
-integration test also uses `ssconvert` to edit the two synthetic Gnumeric files
-between launches and checks the returned formula, value and formatting.
-
-Excel replacement requires confirmation. A fixed-layout report can retain its
-pivot cache when its local source values change. Gnumeric and ODS carry private
-extensions for supported pivots. Another editor can discard those extensions.
-Check `importOmissions()` after edits and handle a null `fileBytes()` result by
-keeping both the original file and pending edits. For the supported layouts and
-refusal cases, see the Spreadsheet module's README and `tests/xlsx_pivot.py`.
 
 ## Inventory of 23 December 2026
 

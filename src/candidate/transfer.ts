@@ -1,3 +1,4 @@
+import { encodeUtf8 } from "ziran/text/utf8";
 import { fileName } from "../paths";
 import { printTable } from "ziran/print/print";
 import { printableSheet } from "../printing";
@@ -51,6 +52,11 @@ export function stageTransfer(folder: Workspace, book: Workbook, name: string) {
   if (ext === "csv" && book.sheetCount() !== 1) throw new Error("Multiple sheets");
   const bytes = book.fileBytes(name);
   if (!bytes || bytes.length > maxBytes) throw new Error("Cannot represent workbook");
+  stageBytes(folder, bytes);
+}
+
+function stageBytes(folder: Workspace, bytes: Uint8Array | number[]) {
+  if (bytes.length > maxBytes) throw new Error("Export too large");
   const file = folder.create("outgoing", maxBytes);
   try {
     for (let at = 0; at < bytes.length;) {
@@ -86,6 +92,7 @@ export function transferPicker(wb: WorkbookState, mount: (book: Workbook, path: 
   const folder = workspace("workbook-transfers");
   let pending: { id: number; save: boolean; revision: number } | undefined;
   let source = wb.book;
+  let csvOnly = false;
   const notify = (message: string) => setStatus(wb, message);
 
   function finish(result: TransferResult, save: boolean, revision: number) {
@@ -109,7 +116,7 @@ export function transferPicker(wb: WorkbookState, mount: (book: Workbook, path: 
         return;
       }
       // A copy does not commit changes to a separate autosave target.
-      if (!wb.path || wb.saving.loadFailed || wb.book?.canAutosave?.(wb.path) === false) {
+      if (!csvOnly && (!wb.path || wb.saving.loadFailed || wb.book?.canAutosave?.(wb.path) === false)) {
         wb.saving.dirty = false;
       }
       wb.saving.count++;
@@ -127,7 +134,7 @@ export function transferPicker(wb: WorkbookState, mount: (book: Workbook, path: 
     }
   }
 
-  return {
+  const host: Host = {
     saveAsOnly: true,
     print(preview = false) {
       const sheet = printableSheet(wb);
@@ -136,7 +143,8 @@ export function transferPicker(wb: WorkbookState, mount: (book: Workbook, path: 
       }
     },
     notify,
-    pickDocument(save) {
+    exportCsv: () => host.pickDocument(true, true),
+    pickDocument(save, csv = false) {
       if (pending) return;
       leaveEdit(wb);
       if (!save && wb.saving.dirty) {
@@ -144,16 +152,23 @@ export function transferPicker(wb: WorkbookState, mount: (book: Workbook, path: 
         return;
       }
       source = wb.book;
+      csvOnly = csv;
       const revision = wb.revision;
       try {
         let result: TransferResult;
         if (save) {
           if (!source) return;
           const book = source as unknown as Workbook;
-          const name = fileName(wb.path) || "Workbook.gnumeric";
+          const name = csv ? "Workbook.csv" : fileName(wb.path) || "Workbook.gnumeric";
           const ext = extension(name);
           if (!documentNotices(book).allowExport(name, notify)) return;
-          stageTransfer(folder, book, name);
+          if (csv) {
+            const text = book.csvText(0);
+            if (text === null) throw new Error("Cannot encode CSV");
+            stageBytes(folder, encodeUtf8(text));
+          } else {
+            stageTransfer(folder, book, name);
+          }
           const suggested = wb.path ? name.slice(0, name.lastIndexOf(".")) + " - copy." + ext : name;
           result = exportFile(
             {
@@ -200,4 +215,5 @@ export function transferPicker(wb: WorkbookState, mount: (book: Workbook, path: 
       return true;
     }
   };
+  return host;
 }
