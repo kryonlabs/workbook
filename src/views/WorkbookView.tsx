@@ -22,7 +22,7 @@ import { ObjectToolbar } from "../objects/toolbar";
 import { SheetObjects } from "../objects/sheet";
 import { FormulaBar } from "./FormulaBar";
 import { gridRows } from "./grid-cells";
-import { MenuBar } from "./MenuBar";
+import { activeMenu, MenuBar } from "./MenuBar";
 import type { Host } from "./menus";
 import { gridOverlays } from "./overlays";
 import { popupMenus } from "./Popups";
@@ -83,7 +83,7 @@ function Grid(props: { wb: WorkbookState; width: number; height: number }): Elem
   );
 }
 
-export function WorkbookView(props: { wb: WorkbookState; host: Host }): Element {
+export function WorkbookView(props: { wb: WorkbookState; host: Host; dialog?: Element }): Element {
   const wb = props.wb;
   const host = props.host;
   const size = viewport();
@@ -121,6 +121,8 @@ export function WorkbookView(props: { wb: WorkbookState; host: Host }): Element 
       <div className="wb-rule" />
       <SheetTabs wb={wb} />
       {popupMenus(wb)}
+      {activeMenu(wb, host)}
+      {props.dialog}
     </div>
   );
 }

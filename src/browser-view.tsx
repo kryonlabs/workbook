@@ -1,3 +1,5 @@
+import { signal } from "ziran";
+import { Dialog, DialogActions } from "ziran/ui/dialog";
 import { hasText, read, write } from "ziran/clipboard/clipboard";
 import { fileLibrary, type Workspace } from "ziran/files/workspace";
 import { readText } from "ziran/process/process";
@@ -5,7 +7,7 @@ import { createWorkbook, openWorkbook, type Workbook } from "ziran/spreadsheet/w
 import { candidateDocument } from "./candidate/document";
 import { gridCharts } from "./candidate/grid-charts";
 import { openLegacyJson } from "./candidate/legacy";
-import { transferPicker } from "./candidate/transfer";
+import { mountTransfer, transferPicker } from "./candidate/transfer";
 import { adoptDocument, saveDocument } from "./document";
 import { createState, setStatus } from "./state";
 import { theme } from "./views/menu-state";
@@ -18,7 +20,6 @@ const wb = createState({ hasText, read, write });
 const draft = "Workbook.gnumeric";
 const limit = 16 * 1024 * 1024;
 let library: Workspace | undefined;
-let initialized = false;
 
 function restore(): Workbook | null {
   library = fileLibrary("workbook");
@@ -68,31 +69,64 @@ function mount(book: Workbook, failed: boolean): void {
   if (notice) setStatus(wb, notice);
 }
 
-const host = transferPicker(wb, (book) => {
+const picker = transferPicker(wb, (book, name) => {
+  if (!book.fileBytes(draft)) {
+    mountTransfer(wb, book, name);
+    setStatus(wb, "This file cannot be stored as a browser draft. Use Save As to keep edits.");
+    return;
+  }
   mount(book, false);
   saveDocument(wb, false);
 });
-host.saveAsOnly = false;
-host.newDocument = () => {
+const replacing = signal("");
+const host = {
+  ...picker,
+  saveAsOnly: false,
+  inheritTheme: false,
+  pickDocument(save: boolean) {
+    if (save) picker.pickDocument(true);
+    else replacing.value = "open";
+  },
+  newDocument() { replacing.value = "new"; }
+};
+function cancel() { replacing.value = ""; }
+function replace() {
+  const action = replacing.value;
+  cancel();
   if (!saveBrowserWorkbook()) return;
+  if (action === "open") {
+    picker.pickDocument(false);
+    return;
+  }
   const book = createWorkbook();
   if (!book) return;
   mount(book, false);
   saveDocument(wb, false);
-};
+}
+
+// Mount persistent storage before the first synchronous UI frame.
+function initialize() {
+  theme.value = "auto";
+  let book: Workbook | null = null;
+  try { book = restore(); } catch { /* Leave unreadable drafts untouched. */ }
+  const initial = book ?? createWorkbook();
+  if (initial) mount(initial, !book);
+  if (!book) setStatus(wb, "Could not restore the browser draft. Save a copy to keep new edits.");
+}
+initialize();
 
 export function browserWorkbook(embedded: boolean) {
-  if (!initialized) {
-    initialized = true;
-    host.inheritTheme = embedded;
-    theme.value = "auto";
-    let book: Workbook | null = null;
-    try { book = restore(); } catch { /* Leave unreadable drafts untouched. */ }
-    const initial = book ?? createWorkbook();
-    if (initial) mount(initial, !book);
-    if (!book) setStatus(wb, "Could not restore the browser draft. Save a copy to keep new edits.");
-  }
-  return WorkbookView({ wb, host });
+  host.inheritTheme = embedded;
+  const dialog = <Dialog id="replace-draft" open={() => replacing.value !== ""}
+      label={() => "Replace browser draft"} width={() => 410} onCancel={cancel}>
+      <h2>Replace the workbook stored in this browser?</h2>
+      <p>Use Save As to download a copy first.</p>
+      <DialogActions>
+        <button onClick={cancel}>Cancel</button>
+        <button onClick={replace}>Continue</button>
+      </DialogActions>
+    </Dialog>;
+  return WorkbookView({ wb, host, dialog });
 }
 
 export function saveBrowserWorkbook(): boolean {

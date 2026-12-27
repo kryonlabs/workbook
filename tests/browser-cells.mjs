@@ -15,6 +15,5 @@ for (const input of [null, draft, new Error("denied")]) {
       if (input instanceof Error) throw input;
       return input;
     } } });
-  Module.preRun[0]();
   assert.equal(files.get("/tmp/workbook-v1.json"), input instanceof Error ? "" : input ?? undefined);
 }

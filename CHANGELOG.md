@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Browser drafts survive reloads and ask before replacement. The File menu supports CSV export.
 - Reduce undo allocations and preserve undo and redo when a row, column or formatting change fails.
 
 - Workbook now uses Spreadsheet for editing, calculation and charts. Ordinary .gnumeric saves refuse changes that need private extensions.

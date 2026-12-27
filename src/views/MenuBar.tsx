@@ -25,20 +25,23 @@ export function MenuBar(props: { wb: WorkbookState; host: Host }): Element {
       </div>
     );
   }
+  return <div className="wb-menubar">{buttons}</div>;
+}
+
+// Place the popup after the grid so the grid cannot cover its click targets.
+export function activeMenu(wb: WorkbookState, host: Host): Element | null {
+  const active = openMenu.value;
+  if (active < 0) return null;
+  const menus = menuBar(wb, host);
   return (
-    <div className="wb-menubar">
-      {buttons}
-      {active >= 0 ? (
-        <Popover
-          id="wb-menu"
-          anchor={"wb-menu-button-" + String(active)}
-          open={() => openMenu.value >= 0}
-          width={240}
-          onClose={closeMenus}
-        >
-          <MenuList items={menus[active].items} close={closeMenus} />
-        </Popover>
-      ) : null}
-    </div>
+    <Popover
+      id="wb-menu"
+      anchor={"wb-menu-button-" + String(active)}
+      open={() => openMenu.value >= 0}
+      width={240}
+      onClose={closeMenus}
+    >
+      <MenuList items={menus[active].items} close={closeMenus} />
+    </Popover>
   );
 }

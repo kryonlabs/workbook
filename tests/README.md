@@ -51,6 +51,10 @@ size errors from unknown names.
 Inline synthetic Android and browser drafts exercise the old JSON reader.
 The editor saves those drafts as `.gnumeric`. Run `node browser-cells.mjs`
 to check access to old browser storage, including denied access.
+From the repository root, run `sh build-web.sh` and `TMPDIR=/tmp node tests/web.mjs`
+to verify the standalone production editor with an isolated Chromium profile.
+It checks draft migration, edits across reload, replacement confirmation,
+ordinary Gnumeric downloads and CSV import and export.
 
 ## Candidate chart data
 

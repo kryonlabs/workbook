@@ -21,7 +21,7 @@ interface Cell {
 }
 interface Sheet {
   name: string;
-  visible: boolean;
+  visible?: boolean;
   cells: Record<string, Cell>;
   hidden?: Record<string, boolean>;
   hiddenColumns?: Record<string, boolean>;
