@@ -1,18 +1,15 @@
 import { parseJson } from "ziran";
 import type {
   CellStyle,
-  ChartBounds,
-  Clipboard,
-  ImageHandleLike,
   MergeRange,
   Snapshot,
   TabColor
 } from "ziran/gnumeric/workbook";
-import type { EditorDocument, EditorSnapshot, WorkbookClipboard } from "./state";
+import type { ChartBounds, ImageHandleLike, EditorRange, EditorDocument, EditorSnapshot, WorkbookClipboard } from "./state";
 
 type Argument = number | string | boolean;
 
-interface RangeToken extends Clipboard {
+interface RangeToken extends EditorRange {
   token: number;
 }
 

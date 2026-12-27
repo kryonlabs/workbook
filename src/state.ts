@@ -4,9 +4,10 @@
 import { signal } from "ziran";
 import type { Element, Signal } from "ziran";
 import type {
-  Clipboard,
-  Snapshot,
-  Workbook
+  CellStyle,
+  MergeRange,
+  TabColor,
+  Snapshot
 } from "ziran/gnumeric/workbook";
 
 export interface ImageHandleLike {
@@ -14,7 +15,7 @@ export interface ImageHandleLike {
   readonly mime: string;
 }
 
-interface ChartBounds {
+export interface ChartBounds {
   leftPts: number;
   topPts: number;
   rightPts: number;
@@ -77,7 +78,7 @@ export interface Fill {
 }
 
 export interface CopiedCells {
-  range: Clipboard | null;
+  range: EditorRange | null;
   sheet: number;
   row: number;
   column: number;
@@ -176,7 +177,53 @@ export type EditorSnapshot = Snapshot & {
   release?: () => void;
 };
 
-export interface EditorDocument extends Workbook {
+// The editor and the guest protocol use the same subset of both engines.
+// The host owns the current clipboard range. A new copy invalidates its token.
+export interface EditorRange {
+  rows: () => number;
+  columns: () => number;
+}
+
+export interface EditorDocument {
+  free: () => void;
+  revision: () => number;
+  sheetCount: () => number;
+  sheetName: (sheet: number) => string;
+  sheetVisible: (sheet: number) => boolean;
+  setSheetVisible: (sheet: number, visible: boolean) => boolean;
+  addSheet: (name: string) => boolean;
+  renameSheet: (sheet: number, name: string) => boolean;
+  duplicateSheet: (sheet: number, name: string) => boolean;
+  moveSheet: (sheet: number, to: number) => boolean;
+  deleteSheet: (sheet: number) => boolean;
+  setSheetTabColor: (sheet: number, rgba: number) => boolean;
+  sheetTabColor: (sheet: number) => TabColor | null;
+  rows: (sheet: number) => number;
+  columns: (sheet: number) => number;
+  cellCount: () => number;
+  cellText: (sheet: number, row: number, column: number) => string;
+  cellDisplay: (sheet: number, row: number, column: number) => string;
+  setCell: (sheet: number, row: number, column: number, text: string) => boolean;
+  evaluate: () => void;
+  evaluateChanged: (sheet: number) => void;
+  editStructure: (sheet: number, at: number, count: number, rows: boolean, insert: boolean) => boolean;
+  rowHidden: (sheet: number, row: number) => boolean;
+  colHidden: (sheet: number, column: number) => boolean;
+  setRowsHidden: (sheet: number, first: number, last: number, hidden: boolean) => boolean;
+  colWidth: (sheet: number, column: number) => number;
+  rowHeight: (sheet: number, row: number) => number;
+  colDistancePts: (sheet: number, from: number, to: number) => number;
+  rowDistancePts: (sheet: number, from: number, to: number) => number;
+  cellMerge: (sheet: number, row: number, column: number) => MergeRange | null;
+  cellStyle: (sheet: number, row: number, column: number) => CellStyle | null;
+  styleRange: (sheet: number, r0: number, c0: number, r1: number, c1: number, background: number, ink: number, bold: boolean) => boolean;
+  formatRange: (sheet: number, r0: number, c0: number, r1: number, c1: number, format: number) => boolean;
+  chartCount: (sheet: number) => number;
+  copyRange: (sheet: number, r0: number, c0: number, r1: number, c1: number) => EditorRange | null;
+  pasteRange: (sheet: number, row: number, column: number, range: EditorRange) => boolean;
+  restore: (snapshot: Snapshot) => boolean;
+  csvText: () => string | null;
+  isOds: () => boolean;
   save: (path: string, privateSave?: boolean) => boolean;
   chartBounds: (sheet: number, chart: number) => ChartBounds | null;
   chartView?: (sheet: number, index: number, width: number, height: number) => Element | null;

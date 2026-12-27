@@ -1,5 +1,5 @@
 import { columnName } from "ziran/formula/reference";
-import type { Clipboard } from "ziran/gnumeric/workbook";
+import type { EditorRange } from "./state";
 import { beginEdit, leaveEdit, replaceText } from "./editing";
 import { recordChange, releaseStep, withoutLast } from "./history";
 import { focusFormula, focusGrid } from "./input/pointer";
@@ -19,7 +19,7 @@ import { revealSelection } from "./viewport";
 interface SortRow {
   key: string;
   position: number;
-  cells: Clipboard;
+  cells: EditorRange;
 }
 
 function compareRows(first: SortRow, second: SortRow, descending: boolean): number {
