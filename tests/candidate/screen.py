@@ -14,8 +14,8 @@ if os.environ.get('HARMONY_DESKTOP_RECOVERY') != '0' or not os.environ.get('ZX_N
 command = ['build/screen']
 if sys.argv[1:] == ['--zx']:
     os.environ['XDG_CACHE_HOME'] = str(Path('build/test-cache').resolve())
-    os.environ['ZIRAN_ROOT'] = str(Path('../../../../ziran').resolve())
-    command = ['../../../../ziran/build/ziran-compile', 'run', 'build/screen.zx']
+    os.environ['ZIRAN_ROOT'] = str(Path('../../../../ziran/ziran').resolve())
+    command = ['../../../../ziran/ziran/build/ziran-compile', 'run', 'build/screen.zx']
 
 
 def keys(*args):

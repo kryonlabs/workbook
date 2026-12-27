@@ -1,4 +1,4 @@
-"""From tests/candidate, sdk=../../../../ziran
+"""From tests/candidate, sdk=../../../../ziran/ziran
 
 $sdk/node_modules/.bin/tsc -p chart-tsconfig.json
 ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-screen.tsx --target zx -o build/chart-screen.zx

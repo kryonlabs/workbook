@@ -30,7 +30,7 @@ Path('build/fixtures.ts').write_text(''.join(lines))
 import io
 import sys
 import zipfile
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'ziran/modules/spreadsheet/tests'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'ziran/ziran/modules/spreadsheet/tests'))
 import pivots
 
 seed = io.BytesIO()

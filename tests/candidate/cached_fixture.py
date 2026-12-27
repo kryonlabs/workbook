@@ -7,7 +7,7 @@ import zipfile
 
 
 def cached_fixture():
-    tests = Path(__file__).resolve().parents[4] / 'ziran/modules/spreadsheet/tests'
+    tests = Path(__file__).resolve().parents[4] / 'ziran/ziran/modules/spreadsheet/tests'
     cache = (tests / 'cases/kept.xlsx').read_bytes()
     if hashlib.sha256(cache).hexdigest() != '6a4bfcc03519992e89ab1637b9ea490e10483824b7df38de01422b06a4f16075':
         raise ValueError('Unexpected cached workbook')

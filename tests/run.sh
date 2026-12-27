@@ -6,4 +6,4 @@ node browser-cells.mjs
 output=$(mktemp -d "${TMPDIR:-/tmp}/workbook.XXXXXXXX")
 trap 'rm -rf -- "$output"' EXIT
 python3 candidate/cached_fixture.py "$output/kept.xlsx"
-TMPDIR=$output ../../../ziran/ziran run .
+TMPDIR=$output ../../../ziran/ziran/ziran run .

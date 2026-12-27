@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 
-sdk = Path('../../../../ziran').resolve()
+sdk = Path('../../../../ziran/ziran').resolve()
 compiler = Path(os.environ.get('ZIRAN_COMPILER', sdk / 'ziran'))
 tests = sdk / 'modules/spreadsheet/tests'
 sys.path.insert(0, str(tests))

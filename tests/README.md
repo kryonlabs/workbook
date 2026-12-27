@@ -11,14 +11,14 @@ formulas, cross-sheet recalculation, a second deletion and undo.
 
 From this folder, run both suites (the app's pkg-config setup applies).
 
-    ../../../ziran/ziran install
-    ../../../ziran/ziran run .
-    ../../../ziran/ziran run history.ts
+    ../../../ziran/ziran/ziran install
+    ../../../ziran/ziran/ziran run .
+    ../../../ziran/ziran/ziran run history.ts
     cd candidate
     python3 fixtures.py
-    ../../../../ziran/ziran install
-    ../../../../ziran/ziran run .
-    ../../../../ziran/ziran run transfer.ts
+    ../../../../ziran/ziran/ziran install
+    ../../../../ziran/ziran/ziran run .
+    ../../../../ziran/ziran/ziran run transfer.ts
 
 ## Saved workbook checks
 
@@ -28,7 +28,7 @@ To regenerate them from the original synthetic fixtures, run from `tests`.
     export WORKBOOK_SAMPLES="$HOME/plans/reference/workbook-engine/samples"
     export WORKBOOK_OUTPUT="$WORKBOOK_SAMPLES/gnumeric"
     mkdir -p "$WORKBOOK_OUTPUT"
-    ../../../ziran/ziran run convert-samples.ts
+    ../../../ziran/ziran/ziran run convert-samples.ts
     ./run.sh "$WORKBOOK_SAMPLES"
 
 The converter opens only the four named inputs. It checks cell text and
@@ -63,7 +63,7 @@ ordinary Gnumeric downloads and CSV import and export.
 line-only overlays and a centered least-squares trend with
 missing observations, large coordinates and a degenerate x axis. Run it with
 the candidate suite above. From the repository root, check the SDK types with
-`../../ziran/node_modules/.bin/tsc -p tests/candidate`. These checks cover
+`../../ziran/ziran/node_modules/.bin/tsc -p tests/candidate`. These checks cover
 chart data preparation. Use the graphical checks below for the editor.
 
 `candidate/notices.ts` checks a single unsupported-function notification per
@@ -83,12 +83,12 @@ the saved bytes.
 
 From `tests/candidate`, build one image and exercise it on ZX and Chromium.
 
-    ../../../../ziran/ziran install
-    ../../../../ziran/ziran build . --target zx
-    ../../../../ziran/ziran run build/structure.zx
+    ../../../../ziran/ziran/ziran install
+    ../../../../ziran/ziran/ziran build . --target zx
+    ../../../../ziran/ziran/ziran run build/structure.zx
     mkdir -p build/web
-    ../../../../ziran/ziran build build/structure.zx --target web -o build/web/structure
-    TMPDIR=/tmp node ../../../../ziran/modules/spreadsheet/tests/browser.ts build/web/structure
+    ../../../../ziran/ziran/ziran build build/structure.zx --target web -o build/web/structure
+    TMPDIR=/tmp node ../../../../ziran/ziran/modules/spreadsheet/tests/browser.ts build/web/structure
 
 ## Private graphical acceptance
 
@@ -124,7 +124,7 @@ No test sends a print job.
 For the quick Linux run, supply libcurl through pkg-config, prepare the private
 cache and use `screen.py --zx` before building the native executable.
 
-    sdk=../../../../ziran
+    sdk=../../../../ziran/ziran
     export LC_ALL=C.UTF-8
     export PKG_CONFIG_PATH=$("$sdk/tools/native-env" --print-pkg-config-path)
     ZIRAN_DISTRIBUTION=direct "$sdk/ziran" build screen.tsx --target zx -o build/screen.zx

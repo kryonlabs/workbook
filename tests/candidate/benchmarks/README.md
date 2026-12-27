@@ -3,7 +3,7 @@
 From `tests/candidate` after installing the locked dependencies, run
 
     python3 benchmarks/inputs.py
-    sdk=../../../../ziran
+    sdk=../../../../ziran/ziran
     "$sdk/ziran" build benchmarks/large.ts --target zx -o build/large.zx
     "$sdk/ziran" run build/large.zx
     mkdir -p build/web

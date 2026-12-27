@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { extname } from "node:path";
-import { chromium } from "../../../../ziran/node_modules/playwright-core/index.mjs";
+import { chromium } from "../../../../ziran/ziran/node_modules/playwright-core/index.mjs";
 
 const types = { ".html": "text/html", ".wasm": "application/wasm", ".zx": "application/octet-stream" };
 const server = createServer(async (request, response) => {

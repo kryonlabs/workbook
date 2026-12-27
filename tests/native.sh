@@ -1,8 +1,8 @@
 #!/bin/sh
-# Invoke from the repository root inside ziran/tools/private-app.
+# Invoke from the repository root inside ../../ziran/ziran/tools/private-app.
 set -eu
 test "$HARMONY_DESKTOP_RECOVERY" = 0 && test -n "$ZX_NAMESPACE_ROOT" || exit 2
-export WORKBOOK_DIR=$HOME/test WORKBOOK_PROFILE=workbook ZIRAN_ROOT=$(realpath ../../ziran)
+export WORKBOOK_DIR=$HOME/test WORKBOOK_PROFILE=workbook ZIRAN_ROOT=$(realpath ../../ziran/ziran)
 build/workbook &
 app=$!
 trap 'kill "$app" 2>/dev/null || true' EXIT

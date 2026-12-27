@@ -80,11 +80,11 @@ atomic replacement only after the complete document has been encoded.
 ## Building
 
 Build from `Projects/kryon/workbook` with the SDK module
-repositories under `Projects/ziran/modules/`. `ziran.toml` pins the source
+repositories under `Projects/ziran/ziran/modules/`. `ziran.toml` pins the source
 revisions used by the app, including Spreadsheet. Run
 
-    ../../ziran/ziran install
-    ../../ziran/ziran build .
+    ../../ziran/ziran/ziran install
+    ../../ziran/ziran/ziran build .
 
 The build writes `build/workbook.zx`, `build/cell.zx` and `build/guest.zx`.
 `ziran run build/workbook.zx -- [DOCUMENT]` starts the app and
