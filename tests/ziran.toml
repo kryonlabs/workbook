@@ -12,7 +12,7 @@ structure = "structure.ts"
 "ziran/print" = "b8b83397388600af1a5b0ef0d18fed9f9419f13c"
 "ziran/process" = "851a322b1784ee21dd57593b5a50558dec868330"
 "ziran/react" = "44690c5a9ef87dba42aaec753a24449500dad9f5"
-"ziran/spreadsheet" = "d793447712479a854d0b2edcb14257c1677002aa"
+"ziran/spreadsheet" = "a764db20df5fa15c0562b7798f3f5522e9cf2075"
 "ziran/ui" = "43e1fcc47c3cf12137d36db41bf2f57611ec3778"
 "ziran/zip" = "8ea6784d7bca6f939f112de76556c5bfb371bb23"
 
