@@ -28,6 +28,12 @@ the writer refuses the conversion. Keep the edits open and the original intact.
 Use XLSX or ODS for supported live pivots. Check `importOmissions()` before
 Excel export and never replace an Excel source on a timer.
 
+Spreadsheet’s `tests/excel_extensions.py` checks ChartEx, x14 icon sets and
+all 60 built-in table style names. Workbook warns about skipped rules even
+inside compatibility choices. These imports block XLSX replacement. ODS
+retains table names and stripe settings in private metadata that other
+editors may discard. Built-in table colors and borders are approximations.
+
 Of the 653 original formula names, 651 have implementations in Formula.
 `ATL_LAST` needs an explicit host feed and `GETENV` is restricted. The candidate
 returns `#N/A` for both without host data. DDE is outside that inventory and stays

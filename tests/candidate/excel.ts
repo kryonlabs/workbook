@@ -1,4 +1,5 @@
 import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
+import { extendedRules } from "./build/fixtures";
 import { candidateDocument } from "../../src/candidate/document";
 import { adoptDocument, saveDocument } from "../../src/document";
 import { beginEdit, commitEdit, endEdit } from "../../src/editing";
@@ -48,4 +49,20 @@ export function excelChecks(): void {
     throw new Error("Excel editor reopen");
   }
   back.free();
+
+  const extended = openWorkbook(new Uint8Array(extendedRules), name);
+  const messages: string[] = [];
+  const unexpected = () => { throw new Error("Offered unsafe Excel replacement"); };
+  const guarded = candidateDocument(extended, text => messages.push(text), unexpected, unexpected);
+  adoptDocument(wb, guarded, name, false);
+  selectCell(wb, 0, 0);
+  beginEdit(wb);
+  wb.edit.text = "42";
+  commitEdit(wb);
+  endEdit(wb);
+  if (saveDocument(wb, true) || !wb.saving.dirty || extended.cellValue(0, 0, 0) !== 42 ||
+      messages.length !== 2 || !messages[0].includes("conditional formatting") ||
+      !messages[1].includes("unchanged")) throw new Error("Extended Excel rule protection");
+  clearHistory(wb);
+  extended.free();
 }
