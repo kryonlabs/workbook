@@ -30,10 +30,11 @@ Excel export and never replace an Excel source on a timer.
 
 Workbook draws waterfall subtotals, funnels, histograms, Pareto charts,
 box plots and multilevel treemaps and sunbursts. Histogram limits and category
-aggregation are supported, as are custom x14 icon lists and hidden values. Worksheet values take
+aggregation are supported, as are custom x14 icon lists and hidden values.
+Worksheet values take precedence over cached ChartEx points. Separate cached
+category levels are read in document order and grouped by point index.
 Country maps use embedded geometry and attribution, with a linear color scale
 and an equirectangular projection. Missing geometry is never fetched.
-precedence over cached ChartEx points when the source is available.
 Spreadsheet’s `tests/excel_extensions.py` covers synthetic imports and
 export guards. `tests/excel_references.py` checks independent XLSX fixtures.
 Workbook also draws supported x14 icons, color scales and data bars.
