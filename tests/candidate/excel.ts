@@ -1,5 +1,5 @@
 import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
-import { extendedRules, waterfall, missingSource, histogram, aggregate, treemap, cachedTree, clearMap, regionMap, customIcons } from "./build/fixtures";
+import { extendedRules, waterfall, missingSource, histogram, aggregate, treemap, cachedTree, clearMap, noMap, regionMap, customIcons } from "./build/fixtures";
 import { candidateDocument } from "../../src/candidate/document";
 import { adoptDocument, saveDocument } from "../../src/document";
 import { beginEdit, commitEdit, endEdit } from "../../src/editing";
@@ -88,6 +88,13 @@ export function excelChecks(): void {
   if (hidden?.iconSet || !hidden?.hideValue || mixed.cellStyle(0, 0, 0)?.iconIndex !== 4 || mixed.fileBytes(name))
     throw new Error("Custom Excel icon list");
   mixed.free();
+  const uncached = openWorkbook(new Uint8Array(noMap), name);
+  if (uncached.chartCount(0) || !uncached.importOmissions().includes("chart"))
+    throw new Error("Missing map boundaries were not reported");
+  if (!uncached.setCell(0, 0, 0, "42") || uncached.fileBytes(name) ||
+      uncached.fileBytes("map.ods") || uncached.fileBytes("map.gnumeric"))
+    throw new Error("Missing map exported after edit");
+  uncached.free();
   for (const data of [histogram, aggregate, treemap, cachedTree, clearMap, regionMap]) {
     const input = openWorkbook(new Uint8Array(data), name);
     const plot = input.chart(0, 0)?.plots[0];

@@ -62,7 +62,7 @@ with Path('build/fixtures.ts').open('a') as module:
     module.write(f'export const waterfall = {list(waterfall.getvalue())};\n')
 
 with Path('build/fixtures.ts').open('a') as module:
-    for name in ['histogram', 'aggregate', 'treemap', 'cachedTree', 'clearMap', 'regionMap', 'customIcons']:
+    for name in ['histogram', 'aggregate', 'treemap', 'cachedTree', 'clearMap', 'noMap', 'regionMap', 'customIcons']:
         data = io.BytesIO()
         if name == 'customIcons':
             fixture(data, custom_rules())
