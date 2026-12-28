@@ -1,28 +1,14 @@
-"""Embed only the four made-up reference documents described in workbook-evidence.md."""
+"""Generate test inputs without reading saved user documents."""
 from cached_fixture import cached_fixture
-import hashlib
-import gzip
-import os
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from synthetic_workbooks import gnumeric
 
-data_home = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share')
-SAMPLES = Path(os.environ.get('WORKBOOK_SAMPLES') or data_home / 'harmony/plan-reference/reference/workbook-engine/samples')
-FILES = [
-    ('linux', 'linux.gnumeric', '4202f35bbd432bd0d8dd997a736f7a3388adf6068e804dbbe2ff58a4ea6882d6'),
-    ('werkzeug', 'werkzeug.gnumeric', '9232dd1981ed5689b5ea9c432a07efc39fe68f4846e4caebb1a20ca1ce269bd8'),
-    ('android', 'android.gnumeric', '6fc5b2763220f70e88e15f5dcd105cf8d4a60a699e074f022047138606da4440'),
-    ('browser', 'browser.gnumeric', '6fc5b2763220f70e88e15f5dcd105cf8d4a60a699e074f022047138606da4440'),
-]
 Path('build').mkdir(exist_ok=True)
 lines = []
-for symbol, name, digest in FILES:
-    with (SAMPLES / 'gnumeric' / name).open('rb') as sample:
-        data = sample.read(65537)
-    if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError(f'Unexpected reference file {name}')
-    xml = gzip.decompress(data)
-    if any(marker in xml for marker in (b'gnm:Version', b'ziran-lang.org/spreadsheet/', b'ResultInputs=', b'ArrayResult')):
-        raise ValueError(f'Unexpected writer metadata in {name}')
+for symbol in ('linux', 'werkzeug', 'android', 'browser'):
+    data = gnumeric(symbol)
     lines.append(f'export const {symbol} = {list(data)};\n')
     if symbol == 'werkzeug':
         Path('build/incoming.gnumeric').write_bytes(data)
@@ -30,7 +16,6 @@ Path('build/fixtures.ts').write_text(''.join(lines))
 
 # Use Spreadsheet's shared synthetic pivot fixture with a separate source sheet.
 import io
-import sys
 import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'ziran/ziran/modules/spreadsheet/tests'))
 import pivots

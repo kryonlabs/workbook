@@ -22,11 +22,11 @@ From this folder, run both suites (the app's pkg-config setup applies).
 
 ## Saved workbook checks
 
-The fixture generator reads `gnumeric/` under `WORKBOOK_SAMPLES`. Set it to an
-absolute synthetic sample directory to override the XDG location shown below.
-To regenerate them from the original synthetic fixtures, run from `tests`.
+The candidate tests generate synthetic Gnumeric inputs in memory. To run the
+separate conversion checks from `tests`, use a temporary directory.
 
-    export WORKBOOK_SAMPLES="${XDG_DATA_HOME:-$HOME/.local/share}/harmony/plan-reference/reference/workbook-engine/samples"
+    export WORKBOOK_SAMPLES="$(mktemp -d)"
+    python3 synthetic_workbooks.py "$WORKBOOK_SAMPLES"
     export WORKBOOK_OUTPUT="$WORKBOOK_SAMPLES/gnumeric"
     mkdir -p "$WORKBOOK_OUTPUT"
     ../../../ziran/ziran/ziran run convert-samples.ts
@@ -94,8 +94,7 @@ From `tests/candidate`, build one image and exercise it on ZX and Chromium.
 ## Private graphical acceptance
 
 Run `python3 fixtures.py` from `tests/candidate` before compiling or type checking.
-It verifies the four Gnumeric sample hashes, rejects false version metadata
-and private XML, and creates the shared pivot fixture in `build/fixtures.ts`.
+It generates four Gnumeric inputs and the shared pivot fixture in `build/fixtures.ts`.
 The four files cover sparse cells, formulas, hidden rows, sheet colors,
 number formats and literal text. Separate conversion tests cover styled
 blanks, merged cells and invalid draft inputs.

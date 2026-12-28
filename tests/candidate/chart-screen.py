@@ -10,7 +10,7 @@ ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-special.tsx --target zx -o buil
 $sdk/ziran build build/chart-special.zx --target native -o build/chart-special
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 $sdk/tools/private-app python3 chart-screen.py --special
 
-samples="${WORKBOOK_SAMPLES:-${XDG_DATA_HOME:-$HOME/.local/share}/harmony/plan-reference/reference/workbook-engine/samples}"
+samples="${WORKBOOK_SAMPLES:?Set WORKBOOK_SAMPLES to the chart fixture directory parent}"
 python3 surface-input.py
 ZIRAN_DISTRIBUTION=direct $sdk/ziran build chart-import.tsx --target zx -o build/chart-import.zx
 $sdk/ziran build build/chart-import.zx --target native -o build/chart-import
