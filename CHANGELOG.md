@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show themed bands, thick dividers and double totals rules across all 60 Excel table presets.
 - Show Excel waterfall subtotals, cached chart values, histogram limits, grouped charts with cached categories, region maps with compressed or plain XML boundaries, custom rating icons and data bars. Block unsafe Excel saves and keep edits open.
 - Browser drafts survive reloads and ask before replacement. The File menu supports CSV export.
 - Reduce undo allocations and preserve undo and redo when a row, column or formatting change fails.

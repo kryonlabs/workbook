@@ -56,3 +56,10 @@ with Path('build/fixtures.ts').open('a') as module:
         else:
             fixture(data, '<drawing r:id="r1"/>', name)
         module.write(f'export const {name} = {list(data.getvalue())};\n')
+
+from tables import write as write_table
+with Path('build/fixtures.ts').open('a') as module:
+    for preset in ('Light11', 'Medium9'):
+        table = io.BytesIO()
+        write_table(table, style='TableStyle' + preset)
+        module.write(f'export const table{preset} = {list(table.getvalue())};\n')

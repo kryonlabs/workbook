@@ -36,8 +36,9 @@ function size(width: number, height: number): string {
   return `width:${width}px;height:${height}px;line-height:${height}px`;
 }
 
-function border(side: string, width: number, rgba: number): string {
-  return width > 0 ? `;border-${side}:${width}px solid ${cssColor(rgba)}` : "";
+function border(side: string, width: number, rgba: number, doubleLine: number): string {
+  const line = doubleLine ? "double" : "solid";
+  return width > 0 ? `;border-${side}:${width}px ${line} ${cssColor(rgba)}` : "";
 }
 
 export function cellContent(look: CellLook, height: number) {
@@ -94,11 +95,12 @@ export function lookStyle(look: CellLook, height = 0): string {
     if (cell.wrap) {
       style += ";white-space:normal";
     }
+    const doubles = cell.doubleBorders || 0;
     style +=
-      border("top", cell.borderTopWidth || 0, cell.borderTopRgba || 0) +
-      border("bottom", cell.borderBottomWidth || 0, cell.borderBottomRgba || 0) +
-      border("left", cell.borderLeftWidth || 0, cell.borderLeftRgba || 0) +
-      border("right", cell.borderRightWidth || 0, cell.borderRightRgba || 0);
+      border("top", cell.borderTopWidth || 0, cell.borderTopRgba || 0, doubles & 1) +
+      border("bottom", cell.borderBottomWidth || 0, cell.borderBottomRgba || 0, doubles & 2) +
+      border("left", cell.borderLeftWidth || 0, cell.borderLeftRgba || 0, doubles & 4) +
+      border("right", cell.borderRightWidth || 0, cell.borderRightRgba || 0, doubles & 8);
   }
   if (look.bold) {
     style += ";font-weight:700";

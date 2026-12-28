@@ -1,5 +1,7 @@
 import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
-import { extendedRules, waterfall, missingSource, histogram, aggregate, treemap, cachedTree, clearMap, noMap, regionMap, customIcons } from "./build/fixtures";
+import { cellLook } from "../../src/cells";
+import { lookStyle } from "../../src/views/grid-cells";
+import { tableLight11, tableMedium9, extendedRules, waterfall, missingSource, histogram, aggregate, treemap, cachedTree, clearMap, noMap, regionMap, customIcons } from "./build/fixtures";
 import { candidateDocument } from "../../src/candidate/document";
 import { adoptDocument, saveDocument } from "../../src/document";
 import { beginEdit, commitEdit, endEdit } from "../../src/editing";
@@ -10,6 +12,16 @@ import { formatSelection } from "../../src/structure";
 
 export function excelChecks(): void {
   const name = "Book.XLSX";
+  for (const light of [true, false]) {
+    const input = openWorkbook(new Uint8Array(light ? tableLight11 : tableMedium9), name);
+    const grid = createState({ hasText: () => false, read: () => "", write: () => false });
+    adoptDocument(grid, candidateDocument(input, () => {}, () => false, () => false), name, false);
+    grid.view.sheet = 1;
+    const rule = lookStyle(cellLook(grid, light ? 3 : 0, 1));
+    const expected = light ? "border-top:3px double rgb(155,187,89)" : "border-bottom:3px solid rgb(255,255,255)";
+    if (!rule.includes(expected)) throw new Error("Excel table divider missing: " + rule);
+    input.free();
+  }
   const source = createWorkbook()!;
   source.renameSheet(0, "First sheet");
   source.addSheet("Totals");

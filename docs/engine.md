@@ -41,7 +41,21 @@ Workbook also draws supported x14 icons, color scales and data bars.
 Excel extension omissions block XLSX replacement. ChartEx also blocks
 ODS and Gnumeric conversion because those writers cannot preserve it. ODS
 retains table names and stripe settings in private metadata that other
-editors may discard. The linked Spreadsheet engine checks Medium 9 against the
+editors may discard.
+
+### Built-in Excel tables
+
+Spreadsheet resolves the 21 Light, 28 Medium and 11 Dark presets through the
+same regional formatting rules as custom styles. `tests/table_gallery.py` in
+Spreadsheet compares eight RGB samples per preset with the independent
+[Excel Design gallery](https://cdn.ablebits.com/_img-blog/table-styles/excel-table-styles.png).
+It also reopens 2,400 synthetic cells through ODS, including column bands,
+emphasis and totals. The gallery shows the Office theme. The comparison covers
+engine values at sampled positions, not a full-screen pixel comparison.
+[Preset definitions](https://github.com/apache/poi/blob/trunk/poi-ooxml/src/main/resources/org/apache/poi/xssf/usermodel/presetTableStyles.xml)
+provide the border weights and region rules for options outside the gallery.
+
+The engine checks Medium 9 against the
 [Excel example](https://xlsxwriter.readthedocs.io/working_with_tables.html)
 using the original Office blue theme. The [totals image](https://xlsxwriter.readthedocs.io/_images/tables12.png)
 shows alternating `#B8CCE4` and `#DCE6F1` fills after conversion from its embedded
