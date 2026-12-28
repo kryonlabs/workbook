@@ -33,7 +33,7 @@ box plots and multilevel treemaps and sunbursts. Histogram limits and category
 aggregation are supported, as are custom x14 icon lists and hidden values.
 Worksheet values take precedence over cached ChartEx points. Separate cached
 category levels are read in document order and grouped by point index.
-Country maps use embedded geometry and attribution, with a linear color scale
+Country maps use compressed or inline XML geometry and attribution, with a linear color scale
 and an equirectangular projection. Missing geometry is never fetched.
 Spreadsheet’s `tests/excel_extensions.py` covers synthetic imports and
 export guards. `tests/excel_references.py` checks independent XLSX fixtures.

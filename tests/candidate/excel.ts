@@ -1,5 +1,5 @@
 import { createWorkbook, openWorkbook } from "ziran/spreadsheet/workbook";
-import { extendedRules, waterfall, missingSource, histogram, aggregate, treemap, cachedTree, regionMap, customIcons } from "./build/fixtures";
+import { extendedRules, waterfall, missingSource, histogram, aggregate, treemap, cachedTree, clearMap, regionMap, customIcons } from "./build/fixtures";
 import { candidateDocument } from "../../src/candidate/document";
 import { adoptDocument, saveDocument } from "../../src/document";
 import { beginEdit, commitEdit, endEdit } from "../../src/editing";
@@ -88,13 +88,13 @@ export function excelChecks(): void {
   if (hidden?.iconSet || !hidden?.hideValue || mixed.cellStyle(0, 0, 0)?.iconIndex !== 4 || mixed.fileBytes(name))
     throw new Error("Custom Excel icon list");
   mixed.free();
-  for (const data of [histogram, aggregate, treemap, cachedTree, regionMap]) {
+  for (const data of [histogram, aggregate, treemap, cachedTree, clearMap, regionMap]) {
     const input = openWorkbook(new Uint8Array(data), name);
     const plot = input.chart(0, 0)?.plots[0];
     if (!plot || (data === histogram && (plot.underflow !== 0 || plot.overflow !== 5 || plot.binWidth !== 2)) ||
         (data === aggregate && !plot.aggregate) || (data === treemap && plot.series[0].labels.length !== 6) ||
         (data === cachedTree && plot.series[0].labels.join("|") !== "East|001||A,B|West|C") ||
-        (data === regionMap && !plot.geography?.includes("p\told\tM0 0L100000 0")) ||
+        ((data === clearMap || data === regionMap) && !plot.geography?.includes("p\told\tM0 0L100000 0")) ||
         input.fileBytes(name) || input.fileBytes("chart.ods") || input.fileBytes("chart.gnumeric"))
       throw new Error("ChartEx layout or unsafe export " + JSON.stringify(plot?.series[0].labels));
     input.free();
