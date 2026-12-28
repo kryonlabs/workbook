@@ -41,7 +41,14 @@ Workbook also draws supported x14 icons, color scales and data bars.
 Excel extension omissions block XLSX replacement. ChartEx also blocks
 ODS and Gnumeric conversion because those writers cannot preserve it. ODS
 retains table names and stripe settings in private metadata that other
-editors may discard. Built-in table colors and borders are approximations.
+editors may discard. The linked Spreadsheet engine checks Medium 9 against the
+[Excel example](https://xlsxwriter.readthedocs.io/working_with_tables.html)
+using the original Office blue theme. The [totals image](https://xlsxwriter.readthedocs.io/_images/tables12.png)
+shows alternating `#B8CCE4` and `#DCE6F1` fills after conversion from its embedded
+profile to sRGB. White separators measure one pixel between body rows and
+three against the header and totals. The header measures `#4E81BD`, one red
+level below the workbook accent `#4F81BD`. Keep the source accent. Other
+presets and themes remain approximate. See Spreadsheet `tests/tables.py`.
 
 Of the 653 original formula names, 651 have implementations in Formula.
 `ATL_LAST` needs an explicit host feed and `GETENV` is restricted. The candidate
