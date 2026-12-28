@@ -2,9 +2,11 @@
 from cached_fixture import cached_fixture
 import hashlib
 import gzip
+import os
 from pathlib import Path
 
-SAMPLES = Path.home() / 'plans/reference/workbook-engine/samples/gnumeric'
+data_home = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share')
+SAMPLES = Path(os.environ.get('WORKBOOK_SAMPLES') or data_home / 'harmony/plan-reference/reference/workbook-engine/samples')
 FILES = [
     ('linux', 'linux.gnumeric', '4202f35bbd432bd0d8dd997a736f7a3388adf6068e804dbbe2ff58a4ea6882d6'),
     ('werkzeug', 'werkzeug.gnumeric', '9232dd1981ed5689b5ea9c432a07efc39fe68f4846e4caebb1a20ca1ce269bd8'),
@@ -14,7 +16,7 @@ FILES = [
 Path('build').mkdir(exist_ok=True)
 lines = []
 for symbol, name, digest in FILES:
-    with (SAMPLES / name).open('rb') as sample:
+    with (SAMPLES / 'gnumeric' / name).open('rb') as sample:
         data = sample.read(65537)
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(f'Unexpected reference file {name}')

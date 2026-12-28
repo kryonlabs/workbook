@@ -22,10 +22,11 @@ From this folder, run both suites (the app's pkg-config setup applies).
 
 ## Saved workbook checks
 
-The four synthetic reference workbooks live under `samples/gnumeric/`.
+The fixture generator reads `gnumeric/` under `WORKBOOK_SAMPLES`. Set it to an
+absolute synthetic sample directory to override the XDG location shown below.
 To regenerate them from the original synthetic fixtures, run from `tests`.
 
-    export WORKBOOK_SAMPLES="$HOME/plans/reference/workbook-engine/samples"
+    export WORKBOOK_SAMPLES="${XDG_DATA_HOME:-$HOME/.local/share}/harmony/plan-reference/reference/workbook-engine/samples"
     export WORKBOOK_OUTPUT="$WORKBOOK_SAMPLES/gnumeric"
     mkdir -p "$WORKBOOK_OUTPUT"
     ../../../ziran/ziran/ziran run convert-samples.ts
