@@ -48,7 +48,9 @@ shows alternating `#B8CCE4` and `#DCE6F1` fills after conversion from its embedd
 profile to sRGB. White separators measure one pixel between body rows and
 three against the header and totals. The header measures `#4E81BD`, one red
 level below the workbook accent `#4F81BD`. Keep the source accent. Other
-presets and themes remain approximate. See Spreadsheet `tests/tables.py`.
+themes remain approximate. The [Light 11 example](https://xlsxwriter.readthedocs.io/_images/tables11.png)
+uses `#9BBB59` for the header and thin row dividers, with a double
+rule above totals. See Spreadsheet `tests/tables.py` for both presets.
 
 Of the 653 original formula names, 651 have implementations in Formula.
 `ATL_LAST` needs an explicit host feed and `GETENV` is restricted. The candidate
