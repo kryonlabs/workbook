@@ -49,7 +49,7 @@ with Path('build/fixtures.ts').open('a') as module:
     module.write(f'export const waterfall = {list(waterfall.getvalue())};\n')
 
 with Path('build/fixtures.ts').open('a') as module:
-    for name in ['histogram', 'aggregate', 'treemap', 'cachedTree', 'clearMap', 'noMap', 'regionMap', 'customIcons']:
+    for name in ['histogram', 'aggregate', 'treemap', 'cachedTree', 'liveTree', 'unevenTree', 'clearMap', 'noMap', 'regionMap', 'customIcons']:
         data = io.BytesIO()
         if name == 'customIcons':
             fixture(data, custom_rules())
@@ -63,3 +63,17 @@ with Path('build/fixtures.ts').open('a') as module:
         table = io.BytesIO()
         write_table(table, style='TableStyle' + preset)
         module.write(f'export const table{preset} = {list(table.getvalue())};\n')
+
+# A third level with sparse parents, quoted text and a trailing gap.
+seed = io.BytesIO()
+fixture(seed, '<drawing r:id="r1"/>', 'cachedTree')
+with zipfile.ZipFile(seed) as source, io.BytesIO() as out:
+    with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED) as package:
+        for item in source.namelist():
+            data = source.read(item)
+            if item == 'xl/charts/c.xml':
+                data = data.replace(b'</strDim>', b'<lvl ptCount="3"><pt idx="0">A &amp; B</pt>'
+                                    b'<pt idx="1">&quot;Q&quot;</pt></lvl></strDim>')
+            package.writestr(item, data)
+    with Path('build/fixtures.ts').open('a') as module:
+        module.write(f'export const deepTree = {list(out.getvalue())};\n')

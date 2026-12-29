@@ -1,3 +1,4 @@
+import "./hierarchy";
 import { rangeChecks } from "./ranges";
 import { connectGuest } from "./guest";
 if (connectGuest(() => undefined).open() !== undefined) throw new Error("Disconnected guest");
