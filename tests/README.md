@@ -20,13 +20,20 @@ From this folder, run both suites (the app's pkg-config setup applies).
     ../../../../ziran/ziran/ziran run .
     ../../../../ziran/ziran/ziran run transfer.ts
 
-## Offline package checks
+## Package checks
 
 Run `python3 tests/package_check.py` from the repository root with Python 3.11+
 and the pinned module commits available locally. It checks the guest entry and
 assets, compares shared pins across the app and both test projects, and reads
 manifests from Git at each locked revision. A clean registry install still needs
 separate verification after publication.
+
+Before switching the app to a registry lock, run `python3 tests/registry_check.py`
+from the root. This read-only check uses the SDK resolver to look up every
+direct pin in `ziran.toml`, including toolchain builds in the latest index.
+It lists unresolved pins together. A registry error stops the check. Passing
+only confirms manifest availability. Staging also requires removing local
+links and replacing source dependencies with a verified registry lock.
 
 `candidate/transfer.ts` expands a filtered pivot, checks that refused Excel and
 Gnumeric saves preserve the edit and earlier transfer, then reopens the ODS
