@@ -6,7 +6,7 @@ import { printableSheet } from "../../src/printing";
 import { createState } from "../../src/state";
 import { candidateDocument } from "../../src/candidate/document";
 import { adoptDocument } from "../../src/document";
-import { browser, pivot } from "./build/fixtures";
+import { browser, pivot, tabularPivot } from "./build/fixtures";
 import { print } from "ziran";
 
 const folder = workspace("workbook-test-io");
@@ -31,12 +31,39 @@ for (const name of ["report.gnumeric", "example.json"]) {
   if (!refused) throw new Error("Unsafe export accepted: " + name);
 }
 report.free();
+// Including the last sale grows the report by one row. Excel cannot yet
+// represent this layout, but the live report can still be saved as ODS.
+const expanded = openWorkbook(tabularPivot, "sales.xlsx");
+if (expanded.cellValue(0, 8, 2) !== 60 || !expanded.setCell(0, 4, 8, "Online") ||
+    expanded.cellValue(0, 9, 2) !== 110 || expanded.cellValue(0, 9, 15) !== 50)
+  throw new Error("Pivot did not expand");
+for (const name of ["sales.xlsx", "sales.gnumeric"]) {
+  let refused = false;
+  try {
+    stageTransfer(folder, expanded, name);
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== "Cannot represent workbook") throw error;
+    refused = true;
+  }
+  if (!refused || expanded.cellValue(0, 4, 8) !== "Online" || expanded.cellValue(0, 9, 2) !== 110)
+    throw new Error("Expanded pivot export lost protection: " + name);
+}
 const staged = folder.open("outgoing", 200000);
 const kept = openWorkbook(staged.read(0, staged.size()), "example.gnumeric");
 if (kept.cellValue(1, 0, 0) !== 45.5) throw new Error("Refusal replaced staged data");
 kept.free();
 staged.close();
 book.free();
+stageTransfer(folder, expanded, "sales.ods");
+expanded.free();
+const ods = folder.open("outgoing", 200000);
+const sales = openWorkbook(ods.read(0, ods.size()), "sales.ods");
+ods.close();
+if (sales.cellValue(0, 9, 2) !== 110 || !sales.setCell(0, 4, 7, "55") ||
+    sales.cellValue(0, 9, 2) !== 115 || sales.cellValue(0, 9, 15) !== 55 ||
+    sales.fileBytes("sales.xlsx") !== null)
+  throw new Error("Expanded ODS pivot lost refresh or Excel protection");
+sales.free();
 const large = createWorkbook()!;
 for (let row = 0; row < 180; row++) large.setCell(0, row, 0, "Käse".repeat(80));
 large.setCell(0, 1, 1, "hidden");

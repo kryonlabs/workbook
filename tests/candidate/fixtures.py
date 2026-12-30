@@ -19,6 +19,12 @@ import io
 import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'ziran/ziran/modules/spreadsheet/tests'))
 import pivots
+import pivot_layouts
+
+with io.BytesIO() as report:
+    pivot_layouts.write_report(report, tabular=True)
+    with Path('build/fixtures.ts').open('a') as module:
+        module.write(f'export const tabularPivot = {list(report.getvalue())};\n')
 
 seed = io.BytesIO()
 pivots.write_book(seed, True, 'present', source_sheet='Inputs')
