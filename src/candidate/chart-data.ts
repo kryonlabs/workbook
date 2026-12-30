@@ -54,15 +54,17 @@ export function linearTrend(series: ChartSeries, numericX: boolean, bubbles = fa
   return { x: [low, high], y: [first, last] };
 }
 
+type PointSeries = ScatterSeries & { data: readonly ScatterItem[] };
+
 export interface PlotData {
   plot: ChartPlot;
   bars: BarSeries[];
   lines: LineSeries[];
-  scatter: (ScatterSeries & { data: readonly ScatterItem[] })[];
+  scatter: PointSeries[];
   pies: PieSeries[];
   radar: RadarSeries[];
   trends: (Trend | null)[];
-  overlays: ScatterSeries[];
+  overlays: PointSeries[];
 }
 
 // Keep plot order and the source metadata for placement, legends and axes.

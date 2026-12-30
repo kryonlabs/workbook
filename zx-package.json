@@ -11,14 +11,14 @@
   },
   "dependencies": {
     "ziran/app": "3bdeacced203c5457c2e40cb97b7bf3c39714ae7",
-    "ziran/csv": "b1783063bba82d3b225c2a8a209f233d11e9c9de",
-    "ziran/formula": "6b25779a1a2e1d94f6110144198d94a1a2e4ceee",
-    "ziran/json": "e08032c50a003dc8671d9569d7e96a2fa93c32f9",
-    "ziran/text": "22cd27196261afe2d3bc5515da2979d1e23b197e",
-    "ziran/ui": "0f961c3a246eb0f034e4c870d5a12f2de9986ca9",
-    "ziran/charts": "4f185cf055bbf83c97a49e975051c058294107cf",
-    "ziran/react": "3625f217bdcb61d391c6fe56418212226b6d6c7d",
-    "ziran/spreadsheet": "0833755b52ce194b25dbfc2589fb67fe237e81c8"
+    "ziran/csv": "795785a78393d34e78293f31654761c4a659ff12",
+    "ziran/formula": "23e46ba4adfd6359dacdade423192099f4f39d24",
+    "ziran/json": "5ecbc7dc85cf8103499cfb85d057f824db80e771",
+    "ziran/text": "e5c77a173a5a6c02bd9ef217f4b972cad3242f13",
+    "ziran/ui": "02b87561ab4c83d1f1d6953881c078c5908f454a",
+    "ziran/charts": "f0c898fbea26679aae18c6bf75a2e3e102c18775",
+    "ziran/react": "5fc05222aca92d75b987a4fbbc2b10eb171c7065",
+    "ziran/spreadsheet": "15411ae408e298da423a0809679a87e4a68b7a3b"
   },
   "assets": [
     "LICENSE"

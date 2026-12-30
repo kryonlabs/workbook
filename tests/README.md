@@ -22,18 +22,15 @@ From this folder, run both suites (the app's pkg-config setup applies).
 
 ## Package checks
 
-Run `python3 tests/package_check.py` from the repository root with Python 3.11+
-and the pinned module commits available locally. It checks the guest entry and
-assets, compares shared pins across the app and both test projects, and reads
-manifests from Git at each locked revision. A clean registry install still needs
-separate verification after publication.
+Run `ziran install` in the root, `tests` and `tests/candidate` before running
+`python3 tests/package_check.py` from the root with Python 3.11+. It checks the
+guest entry and assets, compares shared pins and verifies cached registry
+manifests, toolchain builds and dependency edges against all three locks offline.
 
-Before switching the app to a registry lock, run `python3 tests/registry_check.py`
-from the root. This read-only check uses the SDK resolver to look up every
-direct pin in `ziran.toml`, including toolchain builds in the latest index.
-It lists unresolved pins together. A registry error stops the check. Passing
-only confirms manifest availability. Staging also requires removing local
-links and replacing source dependencies with a verified registry lock.
+Run `python3 tests/registry_check.py` to check direct pin availability online.
+It uses the SDK resolver and reports missing manifests together. A registry
+error stops the check. Installing Workbook itself as a guest package still
+requires a separate check after publication.
 
 `candidate/transfer.ts` expands a filtered pivot, checks that refused Excel and
 Gnumeric saves preserve the edit and earlier transfer, then reopens the ODS

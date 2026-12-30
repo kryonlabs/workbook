@@ -79,9 +79,10 @@ atomic replacement only after the complete document has been encoded.
 
 ## Building
 
-Build from `Projects/kryon/workbook` with the SDK module
-repositories under `Projects/ziran/ziran/modules/`. `ziran.toml` pins the source
-revisions used by the app, including Spreadsheet. Run
+Build from `Projects/kryon/workbook` with the Ziran SDK. `ziran.toml` pins
+the published package revisions, including Spreadsheet. `ziran.lock` records
+their exact builds and hashes. For a registry build, leave local development
+links disabled. Run
 
     ../../ziran/ziran/ziran install
     ../../ziran/ziran/ziran build .
