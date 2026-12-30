@@ -58,7 +58,7 @@ export interface PlotData {
   plot: ChartPlot;
   bars: BarSeries[];
   lines: LineSeries[];
-  scatter: ScatterSeries[];
+  scatter: (ScatterSeries & { data: readonly ScatterItem[] })[];
   pies: PieSeries[];
   radar: RadarSeries[];
   trends: (Trend | null)[];
