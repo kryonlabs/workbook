@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Each start opens its own window.
+- Show the spreadsheet icon of the desktop.
 - Show the app name as Workbook.
 - Show themed bands, thick dividers and double totals rules across all 60 Excel table presets.
 - Show Excel waterfall subtotals, cached chart values, histogram limits, grouped charts with cached categories, region maps with compressed or plain XML boundaries, custom rating icons and data bars. Block unsafe Excel saves and keep edits open.

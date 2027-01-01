@@ -2,8 +2,11 @@
 id = "workbook"
 source = "src/app.tsx"
 api = 1
-sequence = 9
+sequence = 10
 ui = true
+
+[desktop]
+icon = "x-office-spreadsheet"
 
 [entries]
 workbook = "src/app.tsx"
