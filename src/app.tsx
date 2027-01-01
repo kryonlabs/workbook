@@ -111,7 +111,7 @@ openStartupDocument();
 
 // The brace child is evaluated on each refresh, once the UI host exists.
 export default (
-  <window title={fileName(wb.path)} w={1280} h={800}>
+  <window title={fileName(wb.path)} w={1280} h={800} severalWindows={true}>
     {WorkbookView({ wb, host })}
   </window>
 );
